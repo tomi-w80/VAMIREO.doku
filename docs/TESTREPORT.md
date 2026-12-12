@@ -22,7 +22,7 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 |---|---|---|---|
 | Backend-Lint | `cd backend && ruff check . && ruff format --check .` | bestanden | – |
 | Backend-Tests mit SQLite | `cd backend && pytest` | bestanden | 407 / 18 / 0 (übersprungen: nur mit PostgreSQL sinnvolle Tests) |
-| Backend-Tests mit PostgreSQL | `LH_TEST_DATABASE_URL=… pytest` | @@PG@@ |
+| Backend-Tests mit PostgreSQL | `LH_TEST_DATABASE_URL=… pytest`, lokal PostgreSQL 16 | bestanden bis auf die Versionsprüfung (siehe unten) | 424 / 0 / 1 |
 | Neue Tests 0.3.0 (Teil der Backend-Tests) | `test_zwei_faktor.py`, `test_sys_rechte.py`, `test_system.py` | bestanden | 34 Testfunktionen (21 / 8 / 16 Testfälle mit Parametern) |
 | Migrationen hoch/runter, `alembic check` | lokal PostgreSQL 16 | bestanden: `upgrade head` (0001, 0002), „No new upgrade operations detected“, `downgrade base`, erneut `upgrade head` | – |
 | Frontend (Lint, Typprüfung, Tests, Build) | `cd frontend && …` | bestanden | 141 / 0 / 0 (20 Dateien) |
