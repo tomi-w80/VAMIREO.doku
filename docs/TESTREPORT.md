@@ -6,6 +6,73 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 
 ---
 
+## Version 0.4.0
+
+| | |
+|---|---|
+| Version | 0.4.0 |
+| Stand | Branch `claude/doku-0.4.0` |
+| Datum | 12.12.2026 |
+| CI-Lauf | folgt mit dem Pull Request |
+| Geprüft von | Claude Code (lokal); Abnahme durch die Projektleitung steht aus |
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Backend-Lint | `cd backend && ruff check . && ruff format --check .` | bestanden | – |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden | 625 / 21 / 0 (übersprungen: nur mit PostgreSQL oder Mailpit sinnvolle Tests) |
+| Backend-Tests mit PostgreSQL und Mailpit | `LH_TEST_DATABASE_URL=… LH_TEST_SMTP_HOST=… pytest`, lokal PostgreSQL 16 und Mailpit | bestanden bis auf die Versionsprüfung (siehe unten); die drei Mailpit-Tests liefen mit | 645 / 0 / 1 |
+| Neue Tests 0.4.0 (Teil der Backend-Tests) | `test_endpunkte.py`, `test_mail_sys.py`, `test_mailpit.py`, `test_whatsapp_simulation.py`, `test_proxy_header.py` | bestanden | 186 / 15 / 3 / 8 / 6 Testfälle |
+| Frontend (Lint, Typprüfung, Tests, Build) | `cd frontend && …` | bestanden | 172 / 0 / 0 (23 Dateien) |
+| E2E mit Playwright und axe | `e2e/browser`, gegen `vite preview` und `uvicorn` mit PostgreSQL 16 und `seed-demo` | bestanden | 52 / 0 / 0 (Desktop hell und dunkel, Telefon, Tablet) |
+| ShellCheck | alle Skripte in `scripts/`, neu `tools/handbuch-hinweis.sh` | bestanden | 0 Befunde |
+| Trivy (Abhängigkeiten, Secrets, Konfiguration; HIGH/CRITICAL) | Trivy 0.77.0, `trivy fs` wie im CI-Job | bestanden | 0 Befunde |
+| `npm audit` für `e2e/browser` | – | bestanden | 0 Befunde |
+| Teststapel mit Docker Compose, E2E im Stapel, Trivy für die Images, Probelauf | CI-Jobs `compose`, `e2e`, `images`, `probelauf` | lokal nicht ausgeführt: Docker Hub lehnte das Laden der Basis-Images ab (Rate-Limit). Ergebnis folgt mit der CI | – |
+
+**PostgreSQL-Version:** Wie bei 0.3.0 stand lokal nur PostgreSQL 16 zur Verfügung. Deshalb
+schlägt dort genau die Prüfung „Server-Version mindestens 17“ (HL-201) in `test_grundschema.py`
+fehl; der Spaltenvergleich im selben Test lief vorher durch. In der CI läuft PostgreSQL 17.
+
+**Simulation:** Die E-Mail-Tests gegen Mailpit (`test_mailpit.py`) und die WhatsApp-Tests
+(`test_whatsapp_simulation.py`, `test_messages.py`) laufen gegen nachgebildete Dienste (TA-T03).
+Ein Versand über den Mailserver der Einrichtung oder ein echtes WhatsApp-Konto ist damit
+**nicht** geprüft. Für WhatsApp steht der Ablauf der Erprobung im Administrationshandbuch (B11),
+Ort und Testgerät sind offen (Nr. 74).
+
+**E2E lokal:** Lokal liefen die Browser-Tests gegen `vite preview` statt gegen den Proxy-Container.
+Die Content-Security-Policy des Proxys war dabei nicht aktiv; das prüft erst der CI-Job `e2e`.
+Telefon- und Offline-Tests liefen zusätzlich zweimal hintereinander (`--repeat-each=2`) ohne
+Ausfall.
+
+### Handbuchbilder
+
+Alle 15 Bilder mit `tools/handbuch-bilder.cjs` gegen eine frisch angelegte Demodatenbank neu
+erzeugt und einzeln angesehen. Neu: `handbuch` (Benutzerhandbuch in der Anwendung) und
+`mailserver`; `mailversand` zeigt jetzt das Versandprotokoll. Die Bilder liegen in
+`docs/bilder/`, ein Test prüft, dass jedes Bild verwendet wird und jedes verwendete Bild
+vorhanden ist.
+
+### Abnahmetests nach Pflichtenheft §13
+
+Wie 0.3.0. Betroffen von 0.4.0 sind:
+
+| Abnahmetest | Ergebnis 0.4.0 | Bemerkung |
+|---|---|---|
+| AT-18 Mobil | bestanden (automatisch) | erstmals geprüft: Telefon 360 px und Tablet 768 px ohne waagerechtes Scrollen, Navigation als Schublade, Bedienelemente mindestens 44 px, Offline-Schnelldokumentation mit späterer Übertragung (`mobil.spec.ts`, `offline.spec.ts`). Installation auf echten Geräten steht aus (TESTPLAN §3) |
+| AT-20 Sicherheit | bestanden | zusätzlich: jeder Endpunkt mit Anmeldung und Rechten geprüft (HL-411), Sicherheits-Header genau einmal (HL-410) |
+
+### Bekannte Abweichungen und offene Punkte
+
+- Installation der App auf echten Geräten (TA-W04) ist ein manueller Test vor 1.0.0.
+- E-Mail: Abweichung zu TA-M08 und Empfängerkreis für den Hinweis auf neue Versionen (TA-M07)
+  sind in Nr. 72 und 73 beschrieben.
+- WhatsApp: nur Simulation; Erprobung mit dem Konto der Einrichtung offen (Nr. 74).
+- Kerberos (HL-403) folgt mit 0.5.0.
+
+---
+
 ## Version 0.3.0
 
 | | |

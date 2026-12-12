@@ -142,7 +142,7 @@ export function HandbookPage({ book: requested, canAdmin, onOpenBook, section }:
               </option>
             ))}
           </select>
-          <button type="button" onClick={print}>
+          <button type="button" className="secondary" onClick={print}>
             Drucken / als PDF speichern
           </button>
         </div>

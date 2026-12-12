@@ -85,6 +85,8 @@ das bisherige erhalten. Solange hier nichts gespeichert ist, gelten die Werte au
 der Hinweis über dem Formular sagt, welche gerade gelten. Zertifikatsname, eigene
 Zertifizierungsstelle und Zeitlimit stehen unter **Weitere Einstellungen** (Betriebshandbuch).
 
+![Die Einstellungen des Mailservers; hier gelten noch die Werte aus der Installation (Demodaten)](bilder/mailserver.jpg)
+
 **Testmail:** Geben Sie eine Adresse ein (leer = Ihre eigene) und wählen Sie **Testmail senden**.
 Schlägt der Versand fehl, nennt VAMIREO.doku die Ursache, z. B. Anmeldung, Zertifikat oder
 Absenderadresse.
@@ -102,7 +104,7 @@ nicht erreichbar) bis zu fünfmal mit wachsendem Abstand erneut. Das Protokoll z
 Worker-Dienst zuletzt gelaufen ist, und listet die Aufträge mit Empfänger, Art, Zustand, Versuchen
 und Zeitpunkten – ohne Inhalte. Filtern Sie nach **Zustand**, **Art** und Zeitraum (**Von**, **Bis**).
 
-![Der E-Mail-Versand mit Aufträgen in verschiedenen Zuständen (Demodaten)](bilder/mailversand.jpg)
+![Das Versandprotokoll mit Aufträgen in verschiedenen Zuständen (Demodaten)](bilder/mailversand.jpg)
 
 - **wartet** und **wird gesendet:** Der Auftrag ist noch in Arbeit.
 - **gesendet**, **unterdrückt** (z. B. Konto inzwischen gesperrt oder ohne passende Rolle) und
@@ -463,7 +465,7 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 - **Version 0.4.0** – Erste Fassung als eigenes Handbuch in der Anwendung. Teil A aus Teil D
   „Verwaltung (sys)“ des bisherigen Handbuchs (Kapitel A1–A7); Kapitel A4 „E-Mail-Versand“ um
-  Mailserver, Testmail, Vorlagen und Versandprotokoll ergänzt, Kapitel A5 „Einstellungen“ um den
+  Mailserver, Testmail, Vorlagen und Versandprotokoll ergänzt (neues Bildschirmfoto: mailserver), Kapitel A5 „Einstellungen“ um den
   Hinweis auf neue Versionen. Teil B aus dem bisherigen Betriebshandbuch `docs/ADMINISTRATION.md`
   (Kapitel B1–B14), Kapitel B7 um die E-Mail-Einstellungen in Sys ergänzt, Kapitel B9 um Name,
   Seite „Keine Verbindung“ und Updates der App, Kapitel B11 um den Ablauf der Erprobung von

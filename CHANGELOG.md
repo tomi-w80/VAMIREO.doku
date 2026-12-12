@@ -9,6 +9,39 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.4.0] - 2026-12-12 – Handbücher in der App, E-Mail nach VAMIREO.sys, App und Tests
+
+### Hinzugefügt
+
+- Zwei Handbücher in der Anwendung statt PDF: Benutzerhandbuch (auch ohne Anmeldung unter `/handbuch`) und Administrationshandbuch (nur für Administrationsrollen), mit Suche über beide Bücher, Inhaltsverzeichnis, verlinkbaren Abschnitten und Druckansicht für das ganze Buch oder ein Kapitel (HL-406, ADR 0019).
+- „?“ oben auf jeder Seite führt direkt zum passenden Abschnitt im Handbuch.
+- sys → Anbindungen → E-Mail-Versand: Mailserver in der Anwendung einstellen, Testmail an eine frei gewählte Adresse, Vorlagen mit Vorschau für alle Mailarten, Versandprotokoll mit Empfänger und Filtern (HL-407, ADR 0018).
+- sys → System → Einstellungen: Hinweis auf neue Versionen per E-Mail ein- und ausschalten.
+- Die App heißt jetzt „VAMIREO.doku“. Nach einem Update erscheint „Neue Version verfügbar“ mit „Neu laden“; ohne Verbindung und ohne gespeicherte Oberfläche erscheint die Seite „Keine Verbindung“ (HL-408).
+- Browser-Tests mit Barrierefreiheitsprüfung (axe, WCAG 2.2 AA) hell und dunkel, auf Telefon und Tablet und für die Offline-Schnelldokumentation; Trivy prüft zusätzlich die gebauten Images (HL-412, HL-601, HL-603).
+- Tests der WhatsApp-Anbindung gegen einen nachgebauten Dienst und Ablauf für die Erprobung mit dem Konto der Einrichtung im Administrationshandbuch (HL-413).
+
+### Geändert
+
+- Jeder Endpunkt ist auf Anmeldung und Rechte geprüft; Kontakte, Doku-Kategorien und die Kollegenliste verlangen jetzt eine doku-Rolle (HL-411).
+- Willkommens- und Passwort-Mails nutzen die Vorlagen und die Einstellungen aus sys.
+- Auf Telefonen passt der Seitenkopf auf 360 px Breite; „?“ und kleine Schaltflächen sind auf Touch-Geräten mindestens 44 px groß.
+
+### Entfernt
+
+- Das PDF-Handbuch (`/api/handbook.pdf`). Gedruckt wird über „Drucken / als PDF speichern“ im Handbuch.
+
+### Behoben
+
+- Ohne Verbindung startete die App in manchen Umgebungen nicht, obwohl die Programmdateien gespeichert waren.
+- Die Benutzerliste ließ auf schmalen Bildschirmen die ganze Seite waagerecht scrollen.
+- Codebeispiele im Handbuch waren nicht per Tastatur erreichbar.
+
+### Sicherheit
+
+- Das Passwort des Mailservers wird verschlüsselt gespeichert und nie angezeigt.
+- Sicherheits-Header werden für die API nicht mehr doppelt gesendet; ein Test prüft die Proxy-Konfiguration (HL-410).
+
 ## [0.3.0] - 2026-12-12 – Zwei-Faktor-Anmeldung und Sys-Bereich nach VAMIREO.sys
 
 ### Hinzugefügt

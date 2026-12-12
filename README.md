@@ -12,11 +12,11 @@ Module bleiben im Gesamtsystem und sind von der Herauslösung nicht betroffen.
 
 ## Status
 
-**Version 0.2.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
+**Version 0.4.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
 der Umstellung (Plan in [`docs/ANFORDERUNG_HERAUSLOESUNG.md`](docs/ANFORDERUNG_HERAUSLOESUNG.md),
 Abschnitt 7). Bis dahin läuft VAMIREO.doku weiter im Gesamtsystem.
 
-Vorhanden in 0.2.0:
+Vorhanden in 0.4.0:
 
 - Alle Funktionen der Betreuungsdokumentation und der Verwaltung (sys) wie in VAMIREO 0.37.5,
   ohne VAMIREO.erp und VAMIREO.project
@@ -33,12 +33,20 @@ Vorhanden in 0.2.0:
   Passwortregeln, Administrationsrollen nur für lokale Konten und getrennt von fachlichen Rollen
 - Sys-Bereich nach VAMIREO.sys mit Einstellungen (Links zu anderen VAMIREO-Anwendungen),
   Audit-Protokoll und Info; feste Navigationsfarbe mit Kontrasttest
-- CI: Backend (SQLite und PostgreSQL 17, Migrationen hin und zurück), Frontend, Teststapel mit
-  Compose, Probelauf für Übernahme, Sicherung und Wiederherstellung, ShellCheck, Trivy
+- Benutzer- und Administrationshandbuch in der Anwendung (sys → Info), durchsuchbar, mit
+  Hilfe-Knöpfen auf den Seiten und Druckansicht
+- E-Mail nach VAMIREO.sys: Mailserver, Testmail, Vorlagen und Versandprotokoll unter
+  sys → Anbindungen → E-Mail-Versand
+- Eigene App „VAMIREO.doku“ mit Seite „Keine Verbindung“ und Hinweis „Neue Version verfügbar“;
+  Bedienung auf Smartphone (ab 360 px) und Tablet
+- Sicherheits-Header genau einmal, Test „default deny“ für jeden Endpunkt
+- CI: Backend (SQLite und PostgreSQL 17, Migrationen hin und zurück, Mailpit), Frontend,
+  Teststapel mit Compose, E2E mit Playwright und axe (Desktop hell/dunkel, Telefon, Tablet,
+  offline), Probelauf für Übernahme, Sicherung und Wiederherstellung, ShellCheck, Trivy für
+  Repository und Images
 
 Noch **nicht** vorhanden (geplante Version):
 
-- Handbücher in der Anwendung, eigener App-Name, Test der WhatsApp-Anbindung, E2E-Tests mit axe (0.4.0)
 - Windows-Anmeldung über Kerberos für den Terminalserver (0.5.0)
 
 Alle Punkte von Nr. 71 sind entschieden; (e): Der Host der Einrichtung hat ausreichend

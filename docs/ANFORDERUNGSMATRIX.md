@@ -152,7 +152,8 @@ HL-602 verlangt, dass die doku-Abnahmetests im Ziel laufen und im Testreport nac
 Anmerkungen:
 - AT-17 (Sicherung und Wiederherstellung) prüft seit 0.2.0 der CI-Job `probelauf` mit den Skripten
   `backup` und `restore`, nicht eine Testdatei (³).
-- AT-18 (mobile Ansichten) folgt mit den E2E-Tests in 0.4.0 (HL-412, HL-601).
+- AT-18 (mobile Ansichten) prüfen seit 0.4.0 die E2E-Tests `e2e/browser/tests/mobil.spec.ts` und
+  `offline.spec.ts` (Telefon 360 px, Tablet 768 px; HL-412, HL-601).
 - AT-19 (Deployment) prüft die CI über einen Start mit Docker Compose und den Healthcheck,
   nicht über eine Testdatei.
 
@@ -200,7 +201,7 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-408 | MUSS | 0.4.0 | PWA mit eigenem Namen „VAMIREO.doku“, eigenem Manifest und Service … | `frontend/src/pwa/pwa.test.tsx` (Manifest, Seite „Keine Verbindung“, Service Worker, neue Version), CI-Job `compose`; Installation auf echten Geräten (TA-W04): manueller Test, siehe TESTPLAN |
 | HL-409 | MUSS | 0.3.0 | Navigationsfarbe: Das bisherige doku-Grün (#0d3d30 / #155343, … | `frontend/src/navigation-colors.test.ts`, `Sidebar.test.tsx` |
 | HL-410 | MUSS | 0.4.0 | Sicherheit: CSP default-src 'self' und Sicherheits-Header im … | `backend/tests/test_proxy_header.py`, `test_health.py`, `test_attachments.py`, CI-Job `compose` (Header genau einmal) |
-| HL-411 | MUSS | 0.4.0 | Test, dass jeder Endpunkt Authentifizierung und Autorisierung prüft … | noch ohne Test |
+| HL-411 | MUSS | 0.4.0 | Test, dass jeder Endpunkt Authentifizierung und Autorisierung prüft … | `backend/tests/test_endpunkte.py` (alle Endpunkte aus dem OpenAPI-Schema: ohne Anmeldung 401, ohne Rolle 403, Sys-Konto außerhalb von Sys 403, fachliche Leitung in Sys 403; Ausnahmen begründet) |
 | HL-412 | MUSS | 0.4.0 | Mobile Endgeräte wie in der Quelle (Nr. 71 c): Bedienung ab 360 px … | `e2e/browser/tests/mobil.spec.ts` (Telefon 360 px, Tablet 768 px: kein waagerechtes Scrollen, Schublade, 44 px), `offline.spec.ts` (Schnelldokumentation offline und Übertragung); CI-Job `e2e` |
 | HL-413 | MUSS | 0.4.0 | Mitteilungen per WhatsApp (ADR 0006) werden mit übernommen (Nr. 71 … | `backend/tests/test_whatsapp_simulation.py`, `test_messages.py` (beide **Simulation** gegen nachgebauten Dienst, TA-T03); Erprobung mit echtem Konto: `ADMINISTRATION.md` B11, Nr. 74 |
 | HL-501 | MUSS | 0.1.0 | Docker Compose mit eigenem Projektnamen vamireo-doku sowie eigenen … | noch ohne Test |
@@ -213,7 +214,7 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-508 | MUSS | 0.1.0 | Das Ziel läuft parallel zur Quelle auf demselben Host, ohne Konflikte … | noch ohne Test |
 | HL-509 | MUSS | 0.1.0 | Images sind reproduzierbar gebaut. Keine CDNs, keine Webfonts von … | noch ohne Test |
 | HL-601 | MUSS | 0.4.0 | GitHub Actions: Lint, Backend- und Frontend-Tests, Build, Migration … | `.github/workflows/ci.yml`: Jobs `backend` (Lint, Tests, Migration auf PostgreSQL 17, Mailpit), `frontend`, `compose`, `skripte`, `probelauf`, `e2e` (Playwright mit axe), `images` und `trivy` (Trivy für Images und Repository) |
-| HL-602 | MUSS | 0.4.0 | Die doku-Abnahmetests aus Pflichtenheft §13 laufen im Ziel und sind … | noch ohne Test |
+| HL-602 | MUSS | 0.4.0 | Die doku-Abnahmetests aus Pflichtenheft §13 laufen im Ziel und sind … | Tabelle „Abnahmetests nach Pflichtenheft §13“ je Version in `docs/TESTREPORT.md`; Zuordnung AT → Tests oben in diesem Dokument; AT-18 seit 0.4.0 über `e2e/browser/tests/mobil.spec.ts` und `offline.spec.ts` |
 | HL-603 | MUSS | 0.4.0 | Ziel ist WCAG 2.2 AA; axe meldet in den E2E-Tests keine schweren … | `e2e/browser/tests/barrierefreiheit.spec.ts` (axe WCAG 2.2 AA, hell und dunkel, keine schweren Verstöße), axe auch in `mobil.spec.ts` und `offline.spec.ts`; CI-Job `e2e` |
 | HL-701 | MUSS | 1.0.0 | Ablauf der Umstellung (Liste unter der Tabelle), als Checkliste in … | noch ohne Test |
 | HL-702 | MUSS | 1.0.0 | ERP und project bleiben unangetastet. Bei der Umstellung wird doku in … | noch ohne Test |
