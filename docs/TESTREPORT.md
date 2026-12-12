@@ -11,9 +11,9 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | | |
 |---|---|
 | Version | 0.4.0 |
-| Stand | Branch `claude/doku-0.4.0` |
+| Stand | Branch `claude/doku-0.4.0`, Pull Request [#6](https://github.com/tomi-w80/VAMIREO.doku/pull/6) |
 | Datum | 12.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request |
+| CI-Lauf | [Lauf 49024695147](https://github.com/tomi-w80/VAMIREO.doku/actions/runs/49024695147) auf `d3f93f8`: alle zehn Jobs grün (backend, frontend, handbuch-hinweis, skripte, compose, e2e, images, probelauf, probelauf-quelle, trivy); Backend mit PostgreSQL 17.12: 643 / 3 / 0, mit SQLite 625 / 21 / 0, Mailpit 3 / 0 / 0; E2E 52 / 0 / 0; Images api, proxy, stt ohne Befund (HIGH/CRITICAL) |
 | Geprüft von | Claude Code (lokal); Abnahme durch die Projektleitung steht aus |
 
 ### Automatische Prüfungen
@@ -29,11 +29,21 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | ShellCheck | alle Skripte in `scripts/`, neu `tools/handbuch-hinweis.sh` | bestanden | 0 Befunde |
 | Trivy (Abhängigkeiten, Secrets, Konfiguration; HIGH/CRITICAL) | Trivy 0.77.0, `trivy fs` wie im CI-Job | bestanden | 0 Befunde |
 | `npm audit` für `e2e/browser` | – | bestanden | 0 Befunde |
-| Teststapel mit Docker Compose, E2E im Stapel, Trivy für die Images, Probelauf | CI-Jobs `compose`, `e2e`, `images`, `probelauf` | lokal nicht ausgeführt: Docker Hub lehnte das Laden der Basis-Images ab (Rate-Limit). Ergebnis folgt mit der CI | – |
+| Teststapel mit Docker Compose, E2E im Stapel, Trivy für die Images, Probelauf | CI-Jobs `compose`, `e2e`, `images`, `probelauf` | lokal nicht ausgeführt (Docker Hub: Rate-Limit); in der CI bestanden, siehe CI-Lauf und unten | – |
 
 **PostgreSQL-Version:** Wie bei 0.3.0 stand lokal nur PostgreSQL 16 zur Verfügung. Deshalb
 schlägt dort genau die Prüfung „Server-Version mindestens 17“ (HL-201) in `test_grundschema.py`
 fehl; der Spaltenvergleich im selben Test lief vorher durch. In der CI läuft PostgreSQL 17.
+
+**In der CI gefunden und behoben** (erste Läufe auf `748ea4d`, `b6fdb11`, `cf318df`):
+- `compose`: Der Prüfschritt fragte `/api/health` mit HEAD ab, die API antwortet darauf mit 405.
+  Jetzt GET; die Prüfung „Header genau einmal“ ist unverändert.
+- `images`: Trivy fand im API-Image 9 HIGH-Lücken in Debian-Paketen (glibc, OpenSSL, zstd), für
+  die es Updates gab. Die Images spielen beim Bauen jetzt die Sicherheitsupdates der
+  Systempakete ein; danach alle drei ohne Befund. Der Job prüft jetzt alle Images, bevor er scheitert.
+- `e2e`: „Meine Klienten“ war auf dem Telefon 366 statt 360 px breit. Ursache war die breitere
+  Systemschrift des Runners (DejaVu Sans); lokal damit nachgestellt und behoben, alle doku-Seiten
+  auf dem Telefon mit dieser Schrift nachgemessen.
 
 **Simulation:** Die E-Mail-Tests gegen Mailpit (`test_mailpit.py`) und die WhatsApp-Tests
 (`test_whatsapp_simulation.py`, `test_messages.py`) laufen gegen nachgebildete Dienste (TA-T03).
@@ -42,7 +52,7 @@ Ein Versand über den Mailserver der Einrichtung oder ein echtes WhatsApp-Konto 
 Ort und Testgerät sind offen (Nr. 74).
 
 **E2E lokal:** Lokal liefen die Browser-Tests gegen `vite preview` statt gegen den Proxy-Container.
-Die Content-Security-Policy des Proxys war dabei nicht aktiv; das prüft erst der CI-Job `e2e`.
+Die Content-Security-Policy des Proxys war dabei nicht aktiv; das prüft der CI-Job `e2e` (bestanden).
 Telefon- und Offline-Tests liefen zusätzlich zweimal hintereinander (`--repeat-each=2`) ohne
 Ausfall.
 
