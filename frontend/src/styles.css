@@ -1267,3 +1267,9 @@ tr.reversed td { text-decoration: line-through; color: var(--muted, #5f6b7a); }
 @media (min-width: 901px) {
   .sidebar--collapsed .side-apps-title { display: none; }
 }
+
+/* Audit-Protokoll */
+.audit-details { max-width: 28rem; overflow-wrap: anywhere; }
+.audit-details summary { cursor: pointer; }
+.audit-json { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.85rem; margin: 0.4rem 0 0; }
+.sidebar a.side-link { text-decoration: none; }

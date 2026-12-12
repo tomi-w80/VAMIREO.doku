@@ -96,11 +96,11 @@ export function MfaSection({ me, onChanged }: { me: Me; onChanged: () => void })
           </p>
           {mode === "idle" && (
             <div className="button-row">
-              <button type="button" onClick={() => setMode("renew")}>
+              <button type="button" className="secondary" onClick={() => setMode("renew")}>
                 Neue Wiederherstellungscodes
               </button>
               {!me.mfa_required && (
-                <button type="button" onClick={() => setMode("disable")}>
+                <button type="button" className="secondary" onClick={() => setMode("disable")}>
                   Ausschalten
                 </button>
               )}
@@ -114,7 +114,7 @@ export function MfaSection({ me, onChanged }: { me: Me; onChanged: () => void })
                 <button type="submit" className="primary" disabled={form.busy}>
                   Codes erstellen
                 </button>
-                <button type="button" onClick={reset}>
+                <button type="button" className="secondary" onClick={reset}>
                   Abbrechen
                 </button>
               </div>
@@ -136,7 +136,7 @@ export function MfaSection({ me, onChanged }: { me: Me; onChanged: () => void })
                 <button type="submit" className="primary" disabled={form.busy}>
                   Ausschalten
                 </button>
-                <button type="button" onClick={reset}>
+                <button type="button" className="secondary" onClick={reset}>
                   Abbrechen
                 </button>
               </div>

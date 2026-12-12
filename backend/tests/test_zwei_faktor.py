@@ -45,7 +45,7 @@ def test_admin_must_set_up_second_factor_before_anything_else(client, db):
 
     setup = client.post("/api/auth/mfa/setup").json()
     assert setup["uri"].startswith("otpauth://totp/VAMIREO.doku:sys?")
-    assert setup["qr_svg"].startswith("<svg")
+    assert setup["qr_svg"].startswith("<svg") and "http://www.w3.org/2000/svg" in setup["qr_svg"]
     assert client.post("/api/auth/mfa/activate", json={"code": "000000"}).status_code == 400
     activated = client.post(
         "/api/auth/mfa/activate", json={"code": pyotp.TOTP(setup["secret"]).now()}

@@ -338,6 +338,7 @@ function UserEditor({
           {user.mfa_enabled && !isSelf && (
             <button
               type="button"
+              className="secondary"
               disabled={mfa.busy}
               onClick={() =>
                 window.confirm(

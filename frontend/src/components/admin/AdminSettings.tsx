@@ -122,6 +122,7 @@ export function AdminSettings() {
           <div className="button-row">
             <button
               type="button"
+              className="secondary"
               disabled={apps.length >= MAX_APPS}
               onClick={() => setApps([...apps, { name: "", url: "" }])}
             >

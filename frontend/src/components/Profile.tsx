@@ -287,10 +287,10 @@ export function ProfileView({
 
       <Section id="prof-info" title="Info und Handbuch">
         <div className="button-row">
-          <button type="button" onClick={() => onNavigate?.("info")}>
+          <button type="button" className="secondary" onClick={() => onNavigate?.("info")}>
             Software-Info
           </button>
-          <button type="button" onClick={() => onNavigate?.("changelog")}>
+          <button type="button" className="secondary" onClick={() => onNavigate?.("changelog")}>
             Changelog
           </button>
           <a className="button-link" href={HANDBOOK_URL} target="_blank" rel="noopener">

@@ -5,6 +5,7 @@ einmal, 10 Wiederherstellungscodes zur einmaligen Verwendung (als Argon2-Hash ge
 Kein SMS-Versand.
 """
 
+import io
 import secrets
 import time
 
@@ -35,7 +36,19 @@ def decrypt(blob: bytes) -> str:
 def provisioning(user: User, secret: str) -> tuple[str, str]:
     """otpauth-URI und QR-Code als SVG (wird nur im Browser angezeigt, nie gespeichert)."""
     uri = pyotp.TOTP(secret).provisioning_uri(name=user.username, issuer_name=ISSUER)
-    svg = segno.make(uri, error="m").svg_inline(scale=5, dark="#0d3d30", light="#ffffff")
+    # Mit SVG-Namensraum, damit die Oberfläche es als Bild (data:-Adresse) anzeigen kann
+    buffer = io.BytesIO()
+    segno.make(uri, error="m").save(
+        buffer,
+        kind="svg",
+        xmldecl=False,
+        svgns=True,
+        nl=False,
+        scale=5,
+        dark="#0d3d30",
+        light="#ffffff",
+    )
+    svg = buffer.getvalue().decode()
     return uri, svg
 
 

@@ -37,11 +37,26 @@ export const AREA_LABELS: Record<string, string> = {
 const area = (action: string) => action.split(".")[0];
 
 /** Kurze Darstellung der Details – das Protokoll enthält nur Metadaten (SEC-003). */
-function detailText(details: Entry["details"]): string {
+export function detailText(details: Entry["details"]): string {
   if (!details) return "";
   return Object.entries(details)
     .map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`)
     .join("; ");
+}
+
+const SHORT = 80;
+
+/** Lange Details (z. B. Vorher/Nachher) aufklappbar, damit die Tabelle lesbar bleibt. */
+function Details({ details }: { details: Entry["details"] }) {
+  const text = detailText(details);
+  if (!text) return <>–</>;
+  if (text.length <= SHORT) return <>{text}</>;
+  return (
+    <details>
+      <summary>{text.slice(0, SHORT)} …</summary>
+      <pre className="audit-json">{JSON.stringify(details, null, 2)}</pre>
+    </details>
+  );
 }
 
 /** Sys → System → Audit-Protokoll (TA §5.1): Anzeige und Filter, nur Systemadministration. */
@@ -158,9 +173,15 @@ export function AdminAudit() {
                   </td>
                   <td>
                     {e.entity ?? "–"}
-                    {e.entity_id && <span className="field-hint">{e.entity_id}</span>}
+                    {e.entity_id && (
+                      <span className="field-hint" title={e.entity_id}>
+                        {e.entity_id.length > 12 ? `${e.entity_id.slice(0, 8)} …` : e.entity_id}
+                      </span>
+                    )}
                   </td>
-                  <td className="audit-details">{detailText(e.details) || "–"}</td>
+                  <td className="audit-details">
+                    <Details details={e.details} />
+                  </td>
                 </tr>
               ))}
             </tbody>

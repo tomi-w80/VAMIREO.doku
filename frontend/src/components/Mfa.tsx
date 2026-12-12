@@ -72,10 +72,10 @@ export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () =
         ))}
       </ol>
       <div className="button-row">
-        <button type="button" onClick={download}>
+        <button type="button" className="secondary" onClick={download}>
           Als Textdatei speichern
         </button>
-        <button type="button" onClick={() => window.print()}>
+        <button type="button" className="secondary" onClick={() => window.print()}>
           Drucken
         </button>
       </div>
