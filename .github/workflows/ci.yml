@@ -139,7 +139,7 @@ jobs:
           echo "$headers" | grep -qi '^cache-control:.*immutable'
           curl -fsSI "$BASE/sw.js" | grep -qi '^cache-control: no-cache'
           # HL-410: Sicherheits-Header genau einmal, auch bei der API
-          api=$(curl -fsSI "$BASE/api/health")
+          api=$(curl -fsS -D - -o /dev/null "$BASE/api/health")  # GET: die API kennt kein HEAD
           test "$(echo "$api" | grep -ci '^x-frame-options:')" = 1
           test "$(echo "$api" | grep -ci '^x-content-type-options:')" = 1
           echo "$api" | grep -qi '^content-security-policy:'
