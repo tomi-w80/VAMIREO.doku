@@ -217,8 +217,7 @@ frontend/
 
 ## 9. Noch nicht vorhanden (laut Entwicklungsplan)
 
-- `scripts/` (install, update, backup, restore, uninstall, create-admin) – 0.2.0 (HL-507);
-  bis dahin legt `python -m app.cli create-admin` im Container das erste Konto an.
-- `e2e/` mit Playwright und axe, `compose.test.yaml` – 0.4.0 (HL-601).
+- `e2e/` mit Playwright und axe – 0.4.0 (HL-601); `e2e/uebernahme/` enthält seit 0.2.0 den
+  Probelauf für Übernahme und Sicherung.
 - Zwei-Faktor-Anmeldung der Administration, Sys-Pflichtgliederung – 0.3.0.
 - Kerberos-Anmeldung – 0.5.0.

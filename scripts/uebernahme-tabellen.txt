@@ -1,0 +1,41 @@
+# Tabellen der Übernahme aus VAMIREO 0.37.5 (HL-301), je Zeile eine.
+# Gleich der Liste TABLES in backend/app/uebernahme.py (Test test_uebernahme.py).
+# Nicht enthalten: auth_sessions (HL-303), mail_jobs (neu in VAMIREO.doku), alembic_version (eigens).
+app_settings
+attachments
+audit_events
+care_groups
+client_assignments
+client_consents
+client_contacts
+client_doc_types
+client_documents
+client_favorites
+client_group_memberships
+client_history
+client_notes
+client_phone_purposes
+client_phones
+clients
+consent_purposes
+contact_person_roles
+contact_persons
+contact_roles
+csv_import_jobs
+csv_import_rows
+departments
+doc_categories
+documentation_addenda
+documentation_participants
+documentation_staff
+documentation_versions
+documentations
+message_batches
+message_recipients
+message_templates
+phone_purposes
+role_permissions
+signatures
+user_group_memberships
+user_roles
+users

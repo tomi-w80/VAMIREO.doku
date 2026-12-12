@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Ausfuhr der doku-Daten aus dem VAMIREO-Gesamtsystem 0.37.5 (HL-301, HL-302).
+# Läuft auf dem Server der QUELLE, ohne Änderung an deren Code.
+#
+#   scripts/export-from-vamireo --quelle /pfad/zu/VAMIREO --ziel uebergabe.tar.gpg \
+#       [--passphrase-file datei]
+#
+# Liest per `docker compose` aus der laufenden Quelle (Dienste db und api):
+#   - pg_dump --data-only für die Tabellen in scripts/uebernahme-tabellen.txt und alembic_version,
+#   - Zeilenzahlen je Tabelle,
+#   - die Dateiordner photos, attachments, signatures, organization aus /data/files.
+# Daraus entsteht eine mit GnuPG (AES-256) verschlüsselte Übergabedatei mit .sha256 daneben.
+# Die Passphrase-Datei wird angelegt, falls sie fehlt; sie gehört getrennt von der
+# Übergabedatei zum Ziel (z. B. als dessen secrets/backup-passphrase oder per --passphrase-file).
+#
+# Für Tests: QUELLE_COMPOSE ersetzt den ganzen Compose-Aufruf der Quelle.
+source "$(dirname "$0")/lib.sh"
+SRC=""
+OUT=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --quelle) SRC="${2:-}"; shift 2 ;;
+    --ziel) OUT="${2:-}"; shift 2 ;;
+    --passphrase-file) PASSPHRASE_FILE="${2:-}"; shift 2 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    *) die "unbekannte Angabe: $1" ;;
+  esac
+done
+[ -n "$OUT" ] || die "Ziel fehlt: --ziel uebergabe.tar.gpg"
+[ ! -e "$OUT" ] || die "$OUT existiert bereits."
+need gpg; need sha256sum; need python3 "für das Manifest"
+
+if [ -n "${QUELLE_COMPOSE:-}" ]; then
+  read -r -a QC <<< "$QUELLE_COMPOSE"
+else
+  [ -n "$SRC" ] || die "Quelle fehlt: --quelle /pfad/zu/VAMIREO"
+  [ -f "$SRC/infra/compose.yaml" ] && [ -f "$SRC/infra/.env" ] || die "$SRC ist kein VAMIREO-Verzeichnis (infra/compose.yaml und infra/.env fehlen)."
+  QC=(docker compose --project-directory "$SRC/infra" -f "$SRC/infra/compose.yaml" --env-file "$SRC/infra/.env")
+fi
+qc() { "${QC[@]}" "$@"; }
+q_sql() { qc exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "$1"' sh "$1"; }
+
+if [ ! -s "$PASSPHRASE_FILE" ]; then
+  mkdir -p "$(dirname "$PASSPHRASE_FILE")"
+  openssl rand -base64 48 | tr -d '\n/+=' > "$PASSPHRASE_FILE"
+  chmod 600 "$PASSPHRASE_FILE"
+  info "Passphrase erzeugt: $PASSPHRASE_FILE – getrennt von der Übergabedatei zum Ziel bringen."
+fi
+
+mapfile -t TABLES < <(grep -vE '^(#|$)' "$ROOT/scripts/uebernahme-tabellen.txt")
+make_work
+
+revision="$(q_sql 'SELECT version_num FROM alembic_version')"
+[ "$revision" = "0042" ] || die "Quelle hat Migrationsstand '$revision', erwartet 0042 (VAMIREO 0.37.5)."
+
+info "Daten ausführen (${#TABLES[@]} Tabellen) ..."
+args=(--table=public.alembic_version)
+for t in "${TABLES[@]}"; do args+=("--table=public.$t"); done
+qc exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --data-only --no-owner --no-privileges "$@"' sh "${args[@]}" \
+  > "$WORK/daten.sql"
+sql=""
+for t in "${TABLES[@]}"; do sql+="${sql:+ UNION ALL }SELECT '$t', count(*) FROM public.$t"; done
+q_sql "$sql" | tr '|' ' ' > "$WORK/zeilen.txt"
+
+info "Dateien ausführen ..."
+mkdir -p "$WORK/dateien"
+dirs=$(qc exec -T api sh -c 'cd /data/files && for d in photos attachments signatures organization; do [ -d "$d" ] && echo "$d"; done; true' | tr '\n' ' ')
+if [ -n "${dirs// /}" ]; then
+  # shellcheck disable=SC2086
+  qc exec -T api tar -C /data/files -cf - $dirs | tar -C "$WORK/dateien" -xf -
+fi
+
+python3 -I - "$WORK" "$revision" <<'PY'
+import hashlib, json, pathlib, sys
+work, revision = pathlib.Path(sys.argv[1]), sys.argv[2]
+counts = {n: int(c) for n, c in (l.split() for l in (work / "zeilen.txt").read_text().split("\n") if l)}
+files = {}
+for folder in ("photos", "attachments", "signatures", "organization"):
+    base = work / "dateien" / folder
+    files[folder] = [
+        [p.relative_to(base).as_posix(), hashlib.sha256(p.read_bytes()).hexdigest()]
+        for p in sorted(base.rglob("*")) if p.is_file()
+    ] if base.is_dir() else []
+manifest = {"format": "vamireo-doku-uebernahme/1", "alembic": revision, "tabellen": counts, "dateien": files}
+(work / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+print(f"{sum(counts.values())} Zeilen in {len(counts)} Tabellen, "
+      f"{sum(len(v) for v in files.values())} Dateien")
+PY
+rm -f "$WORK/zeilen.txt"
+tar -C "$WORK" -cf - manifest.json daten.sql dateien | encrypt_to "$OUT"
+write_checksum "$OUT"
+chmod 600 "$OUT" "$OUT.sha256"
+info "Übergabedatei erstellt: $OUT ($(du -h "$OUT" | cut -f1)). Klartext-Zwischenstand gelöscht."

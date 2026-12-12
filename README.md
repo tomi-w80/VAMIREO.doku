@@ -12,11 +12,11 @@ Module bleiben im Gesamtsystem und sind von der Herauslösung nicht betroffen.
 
 ## Status
 
-**Version 0.1.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
+**Version 0.2.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
 der Umstellung (Plan in [`docs/ANFORDERUNG_HERAUSLOESUNG.md`](docs/ANFORDERUNG_HERAUSLOESUNG.md),
 Abschnitt 7). Bis dahin läuft VAMIREO.doku weiter im Gesamtsystem.
 
-Vorhanden in 0.1.0:
+Vorhanden in 0.2.0:
 
 - Alle Funktionen der Betreuungsdokumentation und der Verwaltung (sys) wie in VAMIREO 0.37.5,
   ohne VAMIREO.erp und VAMIREO.project
@@ -25,12 +25,15 @@ Vorhanden in 0.1.0:
 - Betrieb unter eigener, einstellbarer Adresse hinter dem nginx der Einrichtung: ein Port an
   `127.0.0.1`, Herkunftsprüfung, weitergeleitete Header nur von vertrauenswürdigen Proxys
 - Allgemeine E-Mail-Warteschlange mit Worker-Dienst und Übersicht unter sys → E-Mail-Versand
+- Übernahme der Testdaten aus VAMIREO 0.37.5 mit Übernahmeprotokoll (`scripts/export-from-vamireo`,
+  `scripts/import-from-vamireo`)
+- Betriebsskripte für Installation, Update, verschlüsselte Sicherung, Wiederherstellung,
+  Deinstallation und das erste Administratorkonto (`scripts/`)
 - CI: Backend (SQLite und PostgreSQL 17, Migrationen hin und zurück), Frontend, Teststapel mit
-  Compose, Trivy
+  Compose, Probelauf für Übernahme, Sicherung und Wiederherstellung, ShellCheck, Trivy
 
 Noch **nicht** vorhanden (geplante Version):
 
-- Übernahme der Testdaten aus dem Gesamtsystem, Skripte für Sicherung und Wiederherstellung (0.2.0)
 - Zwei-Faktor-Anmeldung für die Administration, Sys-Gliederung nach den technischen Anforderungen (0.3.0)
 - Handbücher in der Anwendung, eigener App-Name, Test der WhatsApp-Anbindung, E2E-Tests mit axe (0.4.0)
 - Windows-Anmeldung über Kerberos für den Terminalserver (0.5.0)

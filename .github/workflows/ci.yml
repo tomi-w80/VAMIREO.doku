@@ -121,6 +121,62 @@ jobs:
         if: failure()
         run: docker compose -f compose.yaml -f compose.test.yaml --env-file .env logs --no-color
 
+  skripte:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Betriebsskripte prüfen (ShellCheck, HL-507)
+        run: |
+          shellcheck --version
+          shellcheck -x -s bash scripts/lib.sh scripts/install scripts/update scripts/backup \
+            scripts/restore scripts/uninstall scripts/create-admin \
+            scripts/export-from-vamireo scripts/import-from-vamireo e2e/uebernahme/probelauf.sh
+
+  probelauf:
+    # Übernahme aus einer simulierten Quelle (doku-Schema mit Migrationsstand 0042 wie
+    # VAMIREO 0.37.5), danach Sicherung, Neuinstallation und Wiederherstellung – nur Demodaten.
+    runs-on: ubuntu-latest
+    needs: [backend, frontend, skripte]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Abbilder bauen
+        run: docker compose -f compose.yaml -f compose.test.yaml --env-file .env.example build api proxy
+      - name: Probelauf Übernahme, Sicherung und Wiederherstellung (HL-301–308, HL-507)
+        run: e2e/uebernahme/probelauf.sh simuliert
+      - name: Logs bei Fehler
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.test.yaml --env-file .env logs --no-color
+
+  probelauf-quelle:
+    # Wie "probelauf", aber mit der echten Quelle VAMIREO 0.37.5. Das Repository ist privat:
+    # Der Job braucht das Secret VAMIREO_QUELLE_TOKEN (nur Leserecht auf tomi-w80/VAMIREO).
+    # Ohne Secret wird er sichtbar übersprungen.
+    runs-on: ubuntu-latest
+    needs: [probelauf]
+    env:
+      QUELLE_TOKEN: ${{ secrets.VAMIREO_QUELLE_TOKEN }}
+    steps:
+      - name: Übersprungen ohne Secret
+        if: env.QUELLE_TOKEN == ''
+        run: echo "::notice title=Probelauf echte Quelle::übersprungen – Secret VAMIREO_QUELLE_TOKEN ist nicht eingerichtet."
+      - uses: actions/checkout@v4
+        if: env.QUELLE_TOKEN != ''
+      - name: VAMIREO 0.37.5 auschecken
+        if: env.QUELLE_TOKEN != ''
+        uses: actions/checkout@v4
+        with:
+          repository: tomi-w80/VAMIREO
+          ref: 25d33ecfea261be92c41610d85989eea584105e3
+          token: ${{ secrets.VAMIREO_QUELLE_TOKEN }}
+          path: quelle
+          persist-credentials: false
+      - name: Abbilder bauen
+        if: env.QUELLE_TOKEN != ''
+        run: docker compose -f compose.yaml -f compose.test.yaml --env-file .env.example build api proxy
+      - name: Probelauf mit echter Quelle
+        if: env.QUELLE_TOKEN != ''
+        run: e2e/uebernahme/probelauf.sh echt quelle
+
   trivy:
     runs-on: ubuntu-latest
     env:

@@ -9,6 +9,22 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.2.0] - 2026-12-12 – Übernahme aus VAMIREO, Sicherung und Betriebsskripte
+
+### Hinzugefügt
+
+- Übernahme der doku-Daten aus VAMIREO 0.37.5: `scripts/export-from-vamireo` erstellt auf dem Server von VAMIREO ohne Änderung an dessen Code eine verschlüsselte Übergabedatei, `scripts/import-from-vamireo` spielt sie im Ziel in einer Transaktion ein (HL-301–305). Benutzer behalten ihre Passwörter; ERP- und project-Rollen, -Rechte und -Protokolleinträge, Anmeldesitzungen und die E-Mail-Warteschlange werden nicht übernommen.
+- Übernahmeprotokoll nur mit Zeilenzahlen und Prüfsummen; jede Abweichung bricht ab, ohne im Ziel etwas zu ändern. Die Übergabedatei wird danach gelöscht und das im Protokoll vermerkt (HL-306, HL-308).
+- Betriebsskripte `install`, `update`, `backup`, `restore`, `uninstall` und `create-admin` unter `scripts/` (HL-507). `install` erzeugt die Geheimnisse und die Passphrase für Sicherungen, `update` sichert vor jedem Update.
+- Verschlüsselte Sicherungen (GnuPG, AES-256) mit Datenbank und gesamter Dateiablage; die Wiederherstellung prüft Prüfsumme, Passphrase und Migrationsstand und misst die Dauer (ADR 0016).
+- CI-Job `probelauf`: Übernahme aus einer Quelle mit Demodaten, Prüfung im Ziel, Sicherung, Neuinstallation und Wiederherstellung mit gemessener Dauer (HL-307, HL-507). Optionaler Job `probelauf-quelle` gegen die echte Quelle VAMIREO 0.37.5, wenn das Secret `VAMIREO_QUELLE_TOKEN` eingerichtet ist. ShellCheck für alle Skripte.
+- `docs/INSTALLATION.md`: Abschnitt 9 „Datensicherung und Wiederherstellung“ und Abschnitt 16 mit der Checkliste für die Umstellung (HL-701).
+
+### Geändert
+
+- Installation, Update und das erste Administratorkonto laufen über die Skripte; die Befehle von Hand in `docs/INSTALLATION.md` und `docs/ADMINISTRATION.md` sind ersetzt.
+- Handbuch Kapitel 5: Hinweise für Anwender zur Umstellung von VAMIREO.
+
 ## [0.1.0] - 2026-12-12 – Eigenständige Anwendung
 
 ### Hinzugefügt

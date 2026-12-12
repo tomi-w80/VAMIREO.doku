@@ -1,6 +1,6 @@
 # Testplan
 
-Stand: VAMIREO.doku 0.1.0 (in Arbeit). Der Plan beschreibt, was wo geprüft wird – vorhanden und
+Stand: VAMIREO.doku 0.2.0. Der Plan beschreibt, was wo geprüft wird – vorhanden und
 geplant. Ergebnisse je Version stehen im [`TESTREPORT.md`](TESTREPORT.md), die Zuordnung von
 Anforderungen zu Tests in der [`ANFORDERUNGSMATRIX.md`](ANFORDERUNGSMATRIX.md).
 
@@ -37,7 +37,11 @@ cd backend && pytest
   Klientenstamm und -akte, Kontakte, Fachbereiche, CSV-Import, Dokumentation, Unterschriften,
   Anhänge mit nachgebildetem Virenscanner, PDF-Berichte, Mitteilungen mit nachgebildetem
   Meta-Server, Spracherfassung mit nachgebildetem Whisper-Dienst, E-Mail und Warteschlange,
-  Logging ohne Inhalte, Handbuch, Herkunftsprüfung, Version und Changelog, Kommandozeile.
+  Logging ohne Inhalte, Handbuch, Herkunftsprüfung, Version und Changelog, Kommandozeile,
+  Übernahme aus VAMIREO (`test_uebernahme.py`, nur mit PostgreSQL: vollständige Übernahme ohne
+  erp/project, Protokoll nur mit Zahlen, Startwerte für fehlende Rechte, Abbruch bei falschem
+  Migrationsstand, befülltem Ziel, abweichenden Zeilenzahlen, geänderter Datei, fremder Tabelle,
+  Verweisen im Archiv; Rücknahme von Datenbank und Dateien bei Abweichung).
 
 ### 1.2 Migrationen
 
@@ -72,25 +76,46 @@ cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 - `npm run build`: `tsc -b` und Vite-Build; liest `VERSION` und `CHANGELOG.md` aus dem
   Wurzelverzeichnis.
 
-### 1.5 CI
+### 1.5 Betriebsskripte und Probelauf
+
+```bash
+shellcheck -x -s bash scripts/lib.sh scripts/install …   # alle Skripte, siehe CI-Job skripte
+e2e/uebernahme/probelauf.sh simuliert                     # braucht gebaute Abbilder
+```
+
+Der Probelauf (HL-307, HL-507, AT-17) startet eine **Quelle** mit Demodaten (`seed-demo`, ein über
+die API hochgeladener Anhang, ERP-Rolle, ERP-Recht und erp-/project-Protokolleinträge aus
+`e2e/uebernahme/quelle_erp.sql`). Im Modus `simuliert` ist das VAMIREO.doku mit Migrationsstand
+`0042`, im Modus `echt` eine Arbeitskopie von VAMIREO 0.37.5. Dann läuft er nur über die Skripte:
+1. `install` des Ziels, `export-from-vamireo`, `import-from-vamireo`;
+2. Prüfung über die API (`e2e/uebernahme/probelauf.py pruefen`): Anmeldung mit übernommenem
+   Passwort, Klienten, Dokumentation, Anhang inhaltsgleich, PDF-Bericht, keine ERP-Rollen und
+   -Rechte, falsches Passwort abgelehnt;
+3. Übergabedatei gelöscht (HL-308), zweite Übernahme abgewiesen und Datei dann erhalten;
+4. `backup`, `uninstall --alles`, `install`, `restore`, danach dieselbe Prüfung.
+Die Dauer der Schritte steht in der Zusammenfassung des CI-Laufs (TA-B06).
+
+### 1.6 CI
 
 `.github/workflows/ci.yml` führt bei jedem Pull Request und auf `main` aus:
 - Backend: Lint, Format, pytest mit SQLite, pytest mit PostgreSQL 17, Migrationen hoch/runter
   und `alembic check`;
 - Oberfläche: Lint, Typprüfung, Tests, Build;
-- Gesamtsystem: Start mit Docker Compose und Prüfung über den veröffentlichten Port.
+- Gesamtsystem: Start mit Docker Compose und Prüfung über den veröffentlichten Port;
+- Betriebsskripte: ShellCheck (Job `skripte`), Probelauf mit simulierter Quelle (Job `probelauf`),
+  Probelauf mit der echten Quelle VAMIREO 0.37.5 (Job `probelauf-quelle`, nur mit dem Secret
+  `VAMIREO_QUELLE_TOKEN`, sonst sichtbar übersprungen);
+- Trivy für Abhängigkeiten, Secrets und Konfiguration.
 
 Änderungen nur per Pull Request mit grüner CI (HL-007).
 
 ## 2. Geplant – noch nicht vorhanden
 
-Diese Prüfungen gibt es in 0.1.0 **noch nicht**. Sie kommen mit den genannten Versionen
+Diese Prüfungen gibt es in 0.2.0 **noch nicht**. Sie kommen mit den genannten Versionen
 ([`ENTWICKLUNGSPLAN.md`](ENTWICKLUNGSPLAN.md)).
 
 | Prüfung | Inhalt | Anforderung | Version |
 |---|---|---|---|
-| Probelauf der Übernahme | Quelle mit den Demodaten des Handbuchs befüllen, ausführen, im Ziel einspielen; Übernahmeprotokoll ohne Abweichung; danach doku-Abnahmetests grün | HL-307 | 0.2.0 |
-| Sicherung und Wiederherstellung | Skripte `backup` und `restore` in der CI: Datenbank und Datei-Volume, verschlüsselt; danach Signaturen und Anhänge nutzbar und geschützt (AT-17) | HL-507 | 0.2.0 |
 | Endpunkt-Test | Jeder Endpunkt prüft Anmeldung und Autorisierung (default deny) | HL-411 | 0.4.0 |
 | E-Mail mit Mailpit | Versand in den Tests gegen Mailpit | HL-407 | 0.4.0 |
 | WhatsApp in der CI | Anbindung gegen einen simulierten Dienst (heute schon in pytest mit nachgebautem Meta-Server) | HL-413 | 0.4.0 |

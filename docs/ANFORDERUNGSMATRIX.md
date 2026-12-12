@@ -1,6 +1,6 @@
 # Anforderungsmatrix
 
-Stand: VAMIREO.doku 0.1.0 (in Arbeit), erzeugt am 12.12.2026 aus dem Quelltext der Tests.
+Stand: VAMIREO.doku 0.2.0, erzeugt am 12.12.2026 aus dem Quelltext der Tests.
 
 Die Matrix ordnet jeder Anforderung die Testdateien zu, die ihre Kennung nennen (im Testnamen,
 Docstring oder Kommentar). Durchsucht werden `backend/tests/**/*.py` und
@@ -27,7 +27,7 @@ grep -rhoE "\b(AT-[0-9]{2}|HL-[0-9]{3}|[A-Z]{2,4}-[0-9]{3})\b" backend/tests fro
 |---|---:|---:|
 | Pflichtenheft-Anforderungen | 42 | 83 |
 | Abnahmetests (Pflichtenheft §13) | 17 | 20 |
-| Anforderungen der Herauslösung (HL) ¹ | 9 | 54 |
+| Anforderungen der Herauslösung (HL) ¹ | 16 | 54 |
 
 ¹ Ohne HL-801: Diese Anforderung ist eine begründete Abweichung (ADR 0015) und wird nicht getestet.
 
@@ -144,13 +144,14 @@ HL-602 verlangt, dass die doku-Abnahmetests im Ziel laufen und im Testreport nac
 | AT-14 | PDF-Ausgabe | `backend/tests/test_care_and_pdf.py` |
 | AT-15 | Schreibkonflikt | `backend/tests/test_documentation.py` |
 | AT-16 | Logging | `backend/tests/test_auth.py`<br>`backend/tests/test_documentation.py`<br>`backend/tests/test_logging.py` |
-| AT-17 | Backup/Restore | noch ohne Test |
+| AT-17 | Backup/Restore | – (CI-Job `probelauf`) ³ |
 | AT-18 | Mobil | noch ohne Test |
 | AT-19 | Deployment | noch ohne Test |
 | AT-20 | Sicherheit | `backend/tests/test_access.py`<br>`backend/tests/test_documentation.py` |
 
 Anmerkungen:
-- AT-17 (Sicherung und Wiederherstellung) folgt mit den Skripten in 0.2.0 (HL-507).
+- AT-17 (Sicherung und Wiederherstellung) prüft seit 0.2.0 der CI-Job `probelauf` mit den Skripten
+  `backup` und `restore`, nicht eine Testdatei (³).
 - AT-18 (mobile Ansichten) folgt mit den E2E-Tests in 0.4.0 (HL-412, HL-601).
 - AT-19 (Deployment) prüft die CI über einen Start mit Docker Compose und den Healthcheck,
   nicht über eine Testdatei.
@@ -181,14 +182,14 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-202 | MUSS | 0.1.0 | Eine neue Grundmigration 0001 erzeugt das doku-Schema auf dem Stand … | `backend/tests/test_grundschema.py` |
 | HL-203 | MUSS | 0.1.0 | Ein Test vergleicht die Spalten (Name, Typ, Nullbarkeit) aller … | `backend/tests/test_grundschema.py` |
 | HL-204 | MUSS | 0.1.0 | Kundennummern bleiben Text (VARCHAR, DB-001, CSV-002). Kennungen … | `backend/tests/test_grundschema.py` |
-| HL-301 | MUSS | 0.2.0 | Übernommen werden alle Tabellen aus 3.1 mit allen Zeilen, außer den … | noch ohne Test |
-| HL-302 | MUSS | 0.2.0 | Ausfuhr ohne Codeänderung an der Quelle: Die Daten werden mit einem … | noch ohne Test |
-| HL-303 | MUSS | 0.2.0 | Benutzer, Rollen und Rechte werden übernommen, damit Verfasser und … | noch ohne Test |
-| HL-304 | MUSS | 0.2.0 | Aus dem Audit-Protokoll werden alle Einträge übernommen, deren Aktion … | noch ohne Test |
-| HL-305 | MUSS | 0.2.0 | Einspielen mit scripts/import-from-vamireo im Ziel: Das Skript prüft … | noch ohne Test |
-| HL-306 | MUSS | 0.2.0 | Ein Übernahmeprotokoll zeigt nur Zeilenzahlen je Tabelle in Quelle … | noch ohne Test |
-| HL-307 | MUSS | 0.2.0 | Probelauf in der CI: Die Quelle wird mit den Demodaten des Handbuchs … | noch ohne Test |
-| HL-308 | SOLL | 0.2.0 | Die Übergabedatei wird nach erfolgreicher Übernahme gelöscht; das … | noch ohne Test |
+| HL-301 | MUSS | 0.2.0 | Übernommen werden alle Tabellen aus 3.1 mit allen Zeilen, außer den … | `backend/tests/test_uebernahme.py` |
+| HL-302 | MUSS | 0.2.0 | Ausfuhr ohne Codeänderung an der Quelle: Die Daten werden mit einem … | `backend/tests/test_uebernahme.py` |
+| HL-303 | MUSS | 0.2.0 | Benutzer, Rollen und Rechte werden übernommen, damit Verfasser und … | `backend/tests/test_uebernahme.py` |
+| HL-304 | MUSS | 0.2.0 | Aus dem Audit-Protokoll werden alle Einträge übernommen, deren Aktion … | `backend/tests/test_uebernahme.py` |
+| HL-305 | MUSS | 0.2.0 | Einspielen mit scripts/import-from-vamireo im Ziel: Das Skript prüft … | `backend/tests/test_uebernahme.py` |
+| HL-306 | MUSS | 0.2.0 | Ein Übernahmeprotokoll zeigt nur Zeilenzahlen je Tabelle in Quelle … | `backend/tests/test_uebernahme.py` |
+| HL-307 | MUSS | 0.2.0 | Probelauf in der CI: Die Quelle wird mit den Demodaten des Handbuchs … | `backend/tests/test_uebernahme.py` ³ |
+| HL-308 | SOLL | 0.2.0 | Die Übergabedatei wird nach erfolgreicher Übernahme gelöscht; das … | – (CI-Job `probelauf`) ³ |
 | HL-401 | MUSS | 0.3.0 | Lokale Administration mit nicht abschaltbarer Zwei-Faktor-Anmeldung … | noch ohne Test |
 | HL-402 | MUSS | 0.3.0 | Sys-Rechte nur für lokale Konten. AD-Konten erhalten keine … | noch ohne Test |
 | HL-403 | MUSS | 0.5.0 | Windows-Anmeldung über Kerberos (nur AES, ohne Sys-Rechte) für … | noch ohne Test |
@@ -208,7 +209,7 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-504 | MUSS | 0.1.0 | Das Backend wertet weitergeleitete Header nur von konfigurierten … | noch ohne Test |
 | HL-505 | MUSS | 0.1.0 | Die Adresse der Anwendung ist anpassbar und steht nur in … | `backend/tests/test_herkunft.py` |
 | HL-506 | MUSS | 0.1.0 | Für Kerberos werden in docs/INSTALLATION.md beschrieben: SPN … | `backend/tests/test_handbuch.py` ² |
-| HL-507 | MUSS | 0.2.0 | Skripte install, update, backup, restore, uninstall und create-admin … | noch ohne Test |
+| HL-507 | MUSS | 0.2.0 | Skripte install, update, backup, restore, uninstall und create-admin … | – (CI-Job `probelauf`) ³ |
 | HL-508 | MUSS | 0.1.0 | Das Ziel läuft parallel zur Quelle auf demselben Host, ohne Konflikte … | noch ohne Test |
 | HL-509 | MUSS | 0.1.0 | Images sind reproduzierbar gebaut. Keine CDNs, keine Webfonts von … | noch ohne Test |
 | HL-601 | MUSS | 0.4.0 | GitHub Actions: Lint, Backend- und Frontend-Tests, Build, Migration … | noch ohne Test |
@@ -222,3 +223,9 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 ² `backend/tests/test_handbuch.py` nennt im Docstring „HL-506“. HL-506 betrifft aber die
 Kerberos-Beschreibung in `INSTALLATION.md`; der Test prüft das Handbuch. Vermutlich ist HL-406
 gemeint – der Verweis im Test ist zu prüfen.
+
+³ Geprüft im CI-Job `probelauf` (`e2e/uebernahme/probelauf.sh`), nicht in einer Testdatei und
+deshalb nicht mitgezählt: Ausfuhr aus einer Quelle mit Demodaten, Übernahme, Prüfung über die API,
+Löschen der Übergabedatei (HL-308), Abweisen einer zweiten Übernahme, Sicherung, Neuinstallation
+und Wiederherstellung mit gemessener Dauer (HL-507, AT-17). Ergebnisse im
+[`TESTREPORT.md`](TESTREPORT.md).

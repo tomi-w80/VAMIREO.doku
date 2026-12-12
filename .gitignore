@@ -9,10 +9,14 @@ secrets/
 
 # Daten, Backups, Uploads
 *.sql
+!e2e/uebernahme/*.sql
 !backend/migrations/grundschema_*.sql
 *.dump
 *.backup
 backups/
+protokolle/
+*.gpg
+*.gpg.sha256
 data/
 uploads/
 
@@ -44,5 +48,5 @@ test-results/
 Thumbs.db
 
 # Zertifikate für die AD-Verbindung nur auf dem Server
-infra/certs/*
-!infra/certs/README.md
+certs/*
+!certs/README.md

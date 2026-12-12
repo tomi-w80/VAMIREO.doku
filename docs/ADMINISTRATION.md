@@ -47,10 +47,11 @@ Healthchecks:
 ## 3. Erstes Administratorkonto
 
 ```bash
-docker compose --env-file .env exec api python -m app.cli create-admin vorname.nachname --name "Vorname Nachname"
+scripts/create-admin vorname.nachname --name "Vorname Nachname"
 ```
 
-Das Passwort wird verdeckt abgefragt. Das Konto hat System- **und** Organisationsadministration.
+Bei der Umstellung von VAMIREO entfällt dieser Schritt: Die Übernahme bringt alle Konten mit
+(`docs/INSTALLATION.md`, Abschnitt 16). Das Passwort wird verdeckt abgefragt. Das Konto hat System- **und** Organisationsadministration.
 Die Rolle Verzeichnis-Administration (AD) vergibt die erste Person über die Server-Konsole:
 
 ```bash
@@ -59,8 +60,7 @@ docker compose --env-file .env exec api python -m app.cli grant-directory-admin 
 
 Demodaten (`python -m app.cli seed-demo`) sind im Betrieb gesperrt.
 
-Das Skript `scripts/create-admin` und die Zwei-Faktor-Anmeldung der Administration folgen mit
-0.2.0 bzw. 0.3.0 (HL-507, HL-401).
+Die Zwei-Faktor-Anmeldung der Administration folgt mit 0.3.0 (HL-401).
 
 ## 4. Benutzer und Rollen
 
@@ -202,16 +202,16 @@ Diese Variablen stehen nicht in `compose.yaml`; wer sie ändern will, muss sie d
 
 ## 14. Datensicherung
 
-Die Skripte `backup` und `restore` mit verschlüsselten, in der CI geprüften Sicherungen folgen mit
-**Version 0.2.0** (HL-507). In 0.1.0 gibt es noch kein getestetes Sicherungsverfahren.
+Sicherung und Wiederherstellung laufen über die Skripte `scripts/backup` und `scripts/restore`
+(HL-507). Die Schritte stehen in `docs/INSTALLATION.md`, Abschnitt 9; das Verfahren begründet ADR 0016.
 
-Bis dahin gilt: Ein VM-Snapshot allein reicht **nicht**. Gesichert werden müssen immer alle drei
-Teile:
-- die **Datenbank** (Volume `vamireo-doku_db-data`, am besten als `pg_dump` aus dem Container `db`),
-- das Volume **`vamireo-doku_files`** mit Profilfotos, Unterschriftsbildern, Anhängen und
-  Dokumenten der Klientenakte sowie dem Organisationslogo – ohne dieses Volume sind die Verweise in
-  der Datenbank nach einer Wiederherstellung ungültig,
-- die Datei **`.env`**.
-
-Vor jedem Update sichern. Ein Rollback braucht den alten Versionsstand **und** die Sicherung von
-vor dem Update, weil die Datenbank beim Start bereits migriert wird.
+- Eine Sicherung enthält **Datenbank und Dateiablage** (Profilfotos, Unterschriftsbilder, Anhänge,
+  Dokumente der Klientenakte, Organisationslogo). Ein VM-Snapshot allein reicht nicht.
+- Sie ist mit GnuPG (AES-256) verschlüsselt. Die Passphrase steht in `secrets/backup-passphrase`
+  und gehört **getrennt** von den Sicherungen in den Passwort-Tresor; ohne sie ist keine
+  Wiederherstellung möglich. Auch `.env` getrennt aufbewahren.
+- Vor jedem Update sichert `scripts/update` automatisch. Ein Rollback braucht den alten
+  Versionsstand **und** die Sicherung von vor dem Update, weil die Datenbank beim Start bereits
+  migriert wird.
+- Sicherungen auf ein System außerhalb der VM kopieren und die Wiederherstellung regelmäßig auf
+  einer Test-VM üben; die CI prüft sie bei jeder Änderung mit Demodaten.
