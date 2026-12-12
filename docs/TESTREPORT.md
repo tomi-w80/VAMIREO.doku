@@ -11,9 +11,9 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | | |
 |---|---|
 | Version | 0.3.0 |
-| Stand | Branch `claude/doku-0.3.0` |
+| Stand | Branch `claude/doku-0.3.0`, Pull Request [#5](https://github.com/tomi-w80/VAMIREO.doku/pull/5) |
 | Datum | 12.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request (die CI läuft erst dort) |
+| CI-Lauf | [Lauf 49011548041](https://github.com/tomi-w80/VAMIREO.doku/actions/runs/49011548041) auf `67cba4f`: alle sieben Jobs grün (backend, frontend, skripte, compose, probelauf, probelauf-quelle, trivy); Backend mit PostgreSQL 17.12: 425 / 0 / 0, mit SQLite 407 / 18 / 0 |
 | Geprüft von | Claude Code (lokal); Abnahme durch die Projektleitung steht aus |
 
 ### Automatische Prüfungen
@@ -28,11 +28,11 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | Frontend (Lint, Typprüfung, Tests, Build) | `cd frontend && …` | bestanden | 141 / 0 / 0 (20 Dateien) |
 | ShellCheck | alle Skripte in `scripts/`, neu `scripts/reset-2fa` | bestanden | 0 Befunde |
 | Trivy (Abhängigkeiten, Secrets, Konfiguration; HIGH/CRITICAL) | Trivy 0.77.0, `trivy fs` wie im CI-Job | bestanden | 0 Befunde |
-| Teststapel mit Docker Compose, Probelauf | CI-Jobs `compose`, `skripte`, `probelauf` | lokal nicht ausgeführt (Docker in der Arbeitsumgebung nicht verfügbar) | folgt mit dem CI-Lauf |
+| Teststapel mit Docker Compose, Probelauf | CI-Jobs `compose`, `skripte`, `probelauf` | in der CI bestanden; lokal nicht ausgeführt (Docker in der Arbeitsumgebung nicht verfügbar) | – |
 
 **PostgreSQL-Version:** Lokal stand nur PostgreSQL 16 zur Verfügung. Deshalb schlägt dort genau
 die Prüfung „Server-Version mindestens 17“ (HL-201) in `test_grundschema.py` fehl; der
-Spaltenvergleich im selben Test lief vorher durch. In der CI läuft PostgreSQL 17.
+Spaltenvergleich im selben Test lief vorher durch. In der CI mit PostgreSQL 17.12 ist der Test bestanden.
 
 ### Handbuchbilder
 
