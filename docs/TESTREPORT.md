@@ -11,12 +11,12 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | | |
 |---|---|
 | Version | 0.1.0 |
-| Stand | Branch `claude/doku-0.1.0`, erster Commit des Repositorys |
+| Stand | Branch `claude/doku-0.1.0`, Commit `2a2cd5d` (erster Commit von 0.1.0), Pull Request [#2](https://github.com/tomi-w80/VAMIREO.doku/pull/2) |
 | Datum | 12.12.2026 |
-| CI-Lauf | folgt mit dem ersten Lauf im Pull Request; die Ergebnisse unten sind lokale Läufe |
+| CI-Lauf | [Lauf 48980146757](https://github.com/tomi-w80/VAMIREO.doku/actions/runs/48980146757) auf `2a2cd5d`: alle vier Jobs grün (backend, frontend, compose, trivy); Zahlen wie lokal |
 | Geprüft von | Claude Code (lokal); Abnahme durch die Projektleitung steht aus |
 
-### Automatische Prüfungen (lokal ausgeführt)
+### Automatische Prüfungen (lokal und in der CI ausgeführt)
 
 | Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
 |---|---|---|---|
@@ -33,8 +33,8 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | Trivy (Abhängigkeiten, Secrets, Konfiguration; HIGH/CRITICAL) | Trivy 0.77.0, `trivy fs` wie im CI-Job | bestanden nach Ergänzung von `USER 101` im Frontend-Dockerfile (vorher 1 Befund DS-0002) | 0 Befunde |
 
 Hinweis: Im lokalen Teststapel wurden die Container-Abbilder mit einer Hilfsdatei gebaut, die nur
-die Zertifikate des Netzwerk-Proxys der Arbeitsumgebung ergänzt; die Dockerfiles im Repository
-baut erst die CI.
+die Zertifikate des Netzwerk-Proxys der Arbeitsumgebung ergänzt. Die Dockerfiles des Repositorys
+hat der CI-Job `compose` gebaut und erfolgreich gestartet.
 
 ### Noch nicht vorhanden in 0.1.0
 
@@ -72,7 +72,7 @@ mit vitest).
 | AT-16 Logging | bestanden | |
 | AT-17 Backup/Restore | nicht geprüft | Skripte folgen mit 0.2.0 |
 | AT-18 Mobil | nicht automatisch geprüft | E2E-Tests folgen mit 0.4.0 |
-| AT-19 Deployment | bestanden (lokal) | Teststapel mit Docker Compose; CI-Lauf steht aus |
+| AT-19 Deployment | bestanden | Teststapel mit Docker Compose, lokal und im CI-Job `compose` |
 | AT-20 Sicherheit | bestanden | zusätzlich Herkunftsprüfung (`test_herkunft.py`) und Trivy |
 
 ### Manuelle Prüfungen
