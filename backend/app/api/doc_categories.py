@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app import audit
-from app.auth.deps import CurrentUser, DbSession
+from app.auth.deps import DbSession, DokuUser
 from app.models import DocCategory
 from app.permissions import Perm
 
@@ -30,7 +30,7 @@ class CategoryIn(BaseModel):
 
 
 @router.get("/doc-categories", response_model=list[CategoryOut], summary="Aktive Kategorien")
-def active_categories(_: CurrentUser, db: DbSession) -> list[DocCategory]:
+def active_categories(_: DokuUser, db: DbSession) -> list[DocCategory]:
     stmt = select(DocCategory).where(DocCategory.is_active.is_(True)).order_by(DocCategory.name)
     return list(db.execute(stmt).scalars())
 
