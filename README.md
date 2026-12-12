@@ -38,7 +38,8 @@ Noch **nicht** vorhanden (geplante Version):
 - Handbücher in der Anwendung, eigener App-Name, Test der WhatsApp-Anbindung, E2E-Tests mit axe (0.4.0)
 - Windows-Anmeldung über Kerberos für den Terminalserver (0.5.0)
 
-Offen ist noch Nr. 71 (e): Host und Ausstattung des neuen Servers
+Alle Punkte von Nr. 71 sind entschieden; (e): Der Host der Einrichtung hat ausreichend
+Kapazität, auch für die lokale Spracherkennung
 ([`docs/OFFENE_ENTSCHEIDUNGEN.md`](docs/OFFENE_ENTSCHEIDUNGEN.md)).
 
 ## Schnellstart

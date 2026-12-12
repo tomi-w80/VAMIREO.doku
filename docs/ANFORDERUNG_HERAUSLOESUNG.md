@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Stand | 12.12.2026, Fassung 1.1 (Entscheidungen zu Nr. 71 a–d eingearbeitet) |
+| Stand | 12.12.2026, Fassung 1.2 (Entscheidungen zu Nr. 71 a–e eingearbeitet) |
 | Auftrag | Projektleitung, 12.12.2026 |
 | Quelle | Repository `tomi-w80/VAMIREO`, Version 0.37.5 (Commit `25d33ec`) |
 | Ziel | Repository `tomi-w80/VAMIREO.doku` |
@@ -259,9 +259,6 @@ Die Entscheidungen stehen als **Nr. 71** in `docs/offene-fragen.md` der Quelle. 
 | (b) | Zeitpunkt der Umstellung | **Vor dem ERP-Pilot**, der auf der bisherigen Instanz weiterläuft (HL-702, Abschnitt 7). |
 | (c) | Terminalserver und mobile Geräte | Ja, VAMIREO.doku wird auf dem Terminalserver genutzt: Kerberos vor 1.0.0 (HL-403). Außerdem auf mobilen Geräten mit den Eigenschaften der Quelle: Offline-Schnelldokumentation und Anpassung an mobile Displays (HL-408, HL-412). |
 | (d) | WhatsApp-Mitteilungen | Ja, die Anbindung kommt wieder mit (HL-413). Sie ist derzeit weder konfiguriert noch erprobt; es gehen keine Daten verloren. |
+| (e) | Host und Ausstattung | Der Host der Einrichtung hat ausreichend Kapazität, auch für die lokale Spracherkennung der Diktierfunktion. Die Mindestausstattung steht in `INSTALLATION.md` Abschnitt 1. |
 
-Noch offen:
-
-| Punkt | Frage |
-|---|---|
-| (e) | Auf welchem **Host** läuft der Server? Reicht seine Ausstattung (CPU, RAM) für die Spracherkennung neben den übrigen Diensten? |
+Damit sind alle Punkte von Nr. 71 entschieden.

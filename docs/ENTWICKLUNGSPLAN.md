@@ -44,4 +44,3 @@ nach 1.0.0 eingeplant; Reihenfolge und Aufwand sind noch nicht geschätzt.
 
 ## Offen
 
-- Host und Ausstattung des Servers, insbesondere für die Spracherkennung (Nr. 71 e).
