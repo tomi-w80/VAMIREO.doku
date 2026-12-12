@@ -27,7 +27,9 @@ from sqlalchemy import or_, select, update
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
+from app.mail import config as mail_config
 from app.mail import smtp
+from app.mail.config import MailConfig
 from app.models import MailJob, User
 
 log = logging.getLogger(__name__)
@@ -138,7 +140,7 @@ def message_id(job: MailJob) -> str:
     return f"vamireo-doku-{digest}"
 
 
-def process(db: Session, job: MailJob, now: datetime) -> str:
+def process(db: Session, job: MailJob, now: datetime, config: MailConfig) -> str:
     """Einen übernommenen Auftrag prüfen und senden. Gibt den neuen Status zurück."""
     kind = KINDS.get(job.kind)
     user = db.get(User, job.recipient_id)
@@ -158,7 +160,7 @@ def process(db: Session, job: MailJob, now: datetime) -> str:
     job.attempts += 1
     db.commit()
     try:
-        smtp.send(address, subject, body, message_id=message_id(job))
+        smtp.send(address, subject, body, config=config, message_id=message_id(job))
     except smtp.MailError as exc:
         job.last_error_category, job.last_error_at = exc.code, now
         if exc.code in smtp.TRANSIENT and job.attempts < MAX_ATTEMPTS:
@@ -186,14 +188,15 @@ def run_once(session_factory, now: datetime) -> RunResult:  # noqa: ANN001
     """Ein Worker-Lauf: Hängende prüfen, fällige Aufträge senden."""
     result = RunResult()
     now = now.astimezone(UTC)  # gespeichert und verglichen wird in UTC
-    if not smtp.enabled():
-        return result
     with session_factory() as db:
+        config = mail_config.load(db)
+        if not smtp.enabled(config):
+            return result
         result.to_review = recover_stuck(db, now)
     for _ in range(BATCH):
         with session_factory() as db:
             job = claim_next(db, now)
             if job is None:
                 break
-            result.count(process(db, job, now))
+            result.count(process(db, job, now, config))
     return result

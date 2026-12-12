@@ -18,7 +18,8 @@ from app.changelog import releases_between
 from app.core.config import get_settings
 from app.db.session import get_sessionmaker
 from app.files import organization as ORG
-from app.mail import outbox, smtp
+from app.mail import config as mail_config
+from app.mail import outbox, smtp, templates
 from app.models import AppSetting, MailJob, Role, User, UserRole, utcnow
 
 log = logging.getLogger("lh.mail")
@@ -53,32 +54,31 @@ def without_address(db: Session) -> list[User]:
     return _notified(db, with_address=False)
 
 
+#: Schalter in Sys → Einstellungen (TA-M07): "0" = keine Update-Mitteilung
+ENABLED_SETTING = "version_notice_enabled"
+
+
+def notices_enabled(db: Session) -> bool:
+    return ORG.get(db, ENABLED_SETTING) != "0"
+
+
 def compose(
-    name: str, previous: str | None, current: str, organization: str | None
+    db: Session, name: str, previous: str | None, current: str, organization: str | None
 ) -> tuple[str, str]:
-    subject = f"VAMIREO.doku wurde auf Version {current} aktualisiert"
-    lines = [
-        f"Guten Tag {name},",
-        "",
-        f"VAMIREO.doku{f' ({organization})' if organization else ''} wurde auf Version {current} "
-        f"aktualisiert{f' (bisher {previous})' if previous else ''}.",
-    ]
+    blocks = []
     for release in releases_between(previous, current):
-        lines += ["", f"Neu in Version {release.version} – {release.title}:"]
+        lines = [f"Neu in Version {release.version} – {release.title}:"]
         lines += [f"  - {change}" for change in release.changes]
-    lines += ["", "Alle Änderungen finden Sie in VAMIREO.doku unter „Software-Info“."]
-    public_url = get_settings().public_url
-    if public_url:
-        lines.append(public_url)
-    lines += [
-        "",
-        "Falls die Oberfläche noch die alte Version zeigt, laden Sie die Seite bitte einmal neu.",
-        "",
-        "Diese Nachricht wurde automatisch verschickt, weil für Ihr Konto (Leitung oder "
-        "Administration) eine E-Mail-Adresse hinterlegt ist. Sie können die Adresse in "
-        "VAMIREO.doku unter „Mein Profil“ ändern oder entfernen.",
-    ]
-    return subject, "\n".join(lines)
+        blocks.append("\n".join(lines))
+    values = {
+        "name": name,
+        "einrichtung_zusatz": f" ({organization})" if organization else "",
+        "version": current,
+        "bisher_zusatz": f" (bisher {previous})" if previous else "",
+        "aenderungen": "\n\n".join(blocks),
+        "adresse_link": get_settings().public_url,
+    }
+    return templates.render(db, "version_notice", values)
 
 
 def _claim(db: Session, previous: str | None) -> bool:
@@ -110,7 +110,9 @@ def announce(db: Session) -> dict[str, object]:
         return {"announced": False, "reason": "claimed"}
 
     queued = 0
-    if smtp.enabled():
+    mail_on = smtp.enabled(mail_config.load(db))
+    wanted = notices_enabled(db)
+    if mail_on and wanted:
         for user in recipients(db):
             if outbox.queue(
                 db,
@@ -127,7 +129,8 @@ def announce(db: Session) -> dict[str, object]:
         details={
             "version": __version__,
             "previous": previous,
-            "mail": smtp.enabled(),
+            "mail": mail_on,
+            "notice": wanted,
             "queued": queued,
         },
     )
@@ -146,6 +149,7 @@ def _stale(db: Session, job: MailJob, user: User) -> str | None:
 
 def _compose(db: Session, job: MailJob, user: User) -> tuple[str, str]:
     return compose(
+        db,
         user.display_name,
         job.meta.get("previous"),
         job.meta.get("version", __version__),
