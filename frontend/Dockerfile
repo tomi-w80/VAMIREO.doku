@@ -11,6 +11,9 @@ COPY . .
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
+# Sicherheitsupdates der Systempakete beim Bauen (HL-601: Trivy prüft das fertige Image)
+USER root
+RUN apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/security-headers.conf /etc/nginx/vamireo/security-headers.conf
 COPY --chmod=755 docker/15-realip.sh /docker-entrypoint.d/15-realip.sh

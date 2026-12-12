@@ -279,12 +279,15 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" trivy
       - name: Images prüfen (Trivy)
         run: |
-          set -eu
+          set -u
+          # Alle drei Images prüfen und erst danach scheitern, damit jeder Befund sichtbar ist
+          fehler=0
           for image in vamireo-doku-api vamireo-doku-proxy vamireo-doku-stt; do
             echo "== $image"
             "$RUNNER_TEMP/trivy" image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
-              --exit-code 1 --format table "$image:latest"
+              --exit-code 1 --format table "$image:latest" || fehler=1
           done
+          exit "$fehler"
 
   trivy:
     runs-on: ubuntu-latest
