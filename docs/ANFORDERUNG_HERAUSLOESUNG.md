@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Stand | 12.12.2026, Fassung 1.0 |
+| Stand | 12.12.2026, Fassung 1.1 (Entscheidungen zu Nr. 71 a–d eingearbeitet) |
 | Auftrag | Projektleitung, 12.12.2026 |
 | Quelle | Repository `tomi-w80/VAMIREO`, Version 0.37.5 (Commit `25d33ec`) |
 | Ziel | Repository `tomi-w80/VAMIREO.doku` |
@@ -165,15 +165,17 @@ Was in der Quelle vorhanden ist (TA §16.1), wird übernommen. Folgende Lücken 
 |---|---|---|---|
 | HL-401 | Lokale Administration mit **nicht abschaltbarer Zwei-Faktor-Anmeldung** (TOTP) und 10 Wiederherstellungscodes, Skript `create-admin`, Passwortregeln nach TA §7.3. | TA-P01–P06, TA-OE-02 | MUSS |
 | HL-402 | **Sys-Rechte nur für lokale Konten.** AD-Konten erhalten keine Sys-Rechte, die Sys-Administration hat keine fachlichen Rechte. | TA-OE-01, §7.1 | MUSS |
-| HL-403 | **Windows-Anmeldung über Kerberos** (nur AES, ohne Sys-Rechte) für Terminalserver und Domänen-PCs. | TA-SSO19–SSO27 | MUSS, Zeitpunkt siehe Nr. 71 (c) |
+| HL-403 | **Windows-Anmeldung über Kerberos** (nur AES, ohne Sys-Rechte) für Terminalserver und Domänen-PCs. VAMIREO.doku wird auf dem Terminalserver genutzt (Nr. 71 c), daher **vor 1.0.0** Pflicht. | TA-SSO19–SSO27 | MUSS |
 | HL-404 | Sys-Bereich in der **Pflichtgliederung** nach TA §5.1. Bisherige Einträge, z. B. Klienten und Gruppen sowie Kontakte und Kataloge, werden einsortiert; Fachliches bleibt im Reiter doku. | §5.1 | MUSS |
 | HL-405 | **Links zu anderen VAMIREO-Anwendungen** in Sys → Einstellungen frei pflegbar, mindestens VAMIREO (erp, project) und VAMIREO.recruiting. | TA-Q01–Q04 | MUSS |
 | HL-406 | **Info:** Software-Info aus `VERSION`, Changelog-Seite aus `CHANGELOG.md`. Zwei Handbücher als Markdown in der Anwendung, durchsuchbar, mit Inhaltsverzeichnis und Druckansicht: `docs/BENUTZERHANDBUCH.md` (heute Teil A und B) und `docs/ADMINISTRATION.md` (heute Teil D ohne Kapitel 34). Handbuchbilder und Bildunterschriften mit „(Demodaten)“ bleiben. Das bisherige PDF-Handbuch entfällt (TA-OE-06). | §9 | MUSS |
 | HL-407 | **E-Mail:** Die vorhandene Mail-Funktion wird mit TA §8 abgeglichen. Lücken werden geschlossen: Vorlagen in Sys bearbeitbar, Versandprotokoll, Testmail, Mailpit in den Tests. | TA-M01–M09 | MUSS |
-| HL-408 | **PWA** mit eigenem Namen „VAMIREO.doku“, eigenem Manifest und Service Worker. Die Offline-Schnelldokumentation (ADR 0007) bleibt erhalten. | TA-W01–W05 | MUSS |
+| HL-408 | **PWA** mit eigenem Namen „VAMIREO.doku“, eigenem Manifest und Service Worker. Die Offline-Schnelldokumentation (ADR 0007) bleibt wie in der Quelle erhalten (Nr. 71 c). | TA-W01–W05 | MUSS |
 | HL-409 | **Navigationsfarbe:** Das bisherige doku-Grün (`#0d3d30` / `#155343`, Markierung `#3fd6a8`) wird die feste Farbe der Anwendung. Kontrast messen und in `ARCHITEKTUR.md` dokumentieren; Eintrag in TA §16.2 nachziehen. | TA-F01–F04 | MUSS |
 | HL-410 | **Sicherheit:** CSP `default-src 'self'` und Sicherheits-Header im Proxy-Container, Uploads mit Typprüfung und ClamAV, Audit nur anfügbar, JSON-Logs ohne Inhalte. | §12 | MUSS |
 | HL-411 | Test, dass **jeder Endpunkt** Authentifizierung und Autorisierung prüft (Default deny). | §7, TA-T02 | MUSS |
+| HL-412 | **Mobile Endgeräte** wie in der Quelle (Nr. 71 c): Bedienung ab 360 px Breite ohne waagerechtes Scrollen, Navigation als Schublade, Bedienelemente auf Touch-Geräten mindestens 44 × 44 px. Nachweis mit E2E-Tests in Telefon- und Tablet-Größe, auch für die Offline-Schnelldokumentation. | TA-D02, TA-N04 | MUSS |
+| HL-413 | **Mitteilungen per WhatsApp** (ADR 0006) werden mit übernommen (Nr. 71 d). Standard bleibt **aus**: ohne Konfiguration keine Verbindung nach außen (TECH-006). Die Anbindung war in der Quelle weder konfiguriert noch mit dem echten Dienst erprobt; Daten gehen dadurch nicht verloren. In der CI wird sie gegen einen simulierten Dienst getestet. Vor dem ersten Einschalten folgt eine Erprobung mit dem Konto der Einrichtung, deren Ablauf in `ADMINISTRATION.md` steht. | – | MUSS |
 
 ### 4.6 Betrieb hinter nginx unter eigener Domain
 
@@ -183,7 +185,7 @@ Was in der Quelle vorhanden ist (TA §16.1), wird übernommen. Folgende Lücken 
 | HL-502 | Genau **ein** veröffentlichter Port, standardmäßig nur an `127.0.0.1` gebunden und in `.env` änderbar. Er ist für den vorgeschalteten nginx der Einrichtung bestimmt. | MUSS |
 | HL-503 | Der **vorgeschaltete nginx** beendet TLS und leitet an den Proxy-Container weiter. `docs/INSTALLATION.md` enthält eine geprüfte Beispielkonfiguration mit: `X-Forwarded-Proto`, `X-Forwarded-For` und `Host`; `client_max_body_size` passend zur Uploadgrenze (Anhänge, Fotos, Diktate); `proxy_read_timeout` passend zur Spracherkennung. Sicherheits-Header und HSTS setzt nur **eine** Stelle, damit sie nicht doppelt gesendet werden. | MUSS |
 | HL-504 | Das Backend wertet weitergeleitete Header nur von konfigurierten Proxy-Adressen aus (`LH_TRUSTED_PROXIES`). Begrenzung der Anmeldeversuche und Audit sehen die echte Client-Adresse. Heute steht in der Quelle `--forwarded-allow-ips=*`; das wird ersetzt. | MUSS |
-| HL-505 | Die Adresse der Anwendung steht in `LH_PUBLIC_URL` (Links in Mails, Kerberos, PWA). Cookies sind `Secure`, `HttpOnly`, `SameSite=Strict` und ohne `Domain`-Attribut, also nur für die eigene Domain gültig. | MUSS |
+| HL-505 | Die Adresse der Anwendung ist **anpassbar** und steht nur in `LH_PUBLIC_URL`. Im Echtbetrieb lautet sie `https://doku.vamireo.meine-lebenshilfe.cloud` (Nr. 71 a). Davon hängen ab: Links in Mails, die erlaubte Herkunft für Anfragen, PWA und Kerberos. Code und Images enthalten keine fest eingetragene Domain. `INSTALLATION.md` beschreibt, was bei einem Wechsel der Domain zu tun ist: Zertifikat, SPN und Keytab, App neu installieren. Cookies sind `Secure`, `HttpOnly`, `SameSite=Strict` und ohne `Domain`-Attribut, also nur für die eigene Domain gültig. | MUSS |
 | HL-506 | Für Kerberos werden in `docs/INSTALLATION.md` beschrieben: SPN `HTTP/<domain>`, Keytab (nur lesbar eingebunden), DNS als A-Record (kein CNAME). | MUSS |
 | HL-507 | Skripte `install`, `update`, `backup`, `restore`, `uninstall` und `create-admin` unter `scripts/` (TA-B01–B08). Secrets werden bei der Installation erzeugt. Sicherungen sind verschlüsselt und schließen die Datenbank und das Datei-Volume ein; die Wiederherstellung wird in der CI geprüft. | MUSS |
 | HL-508 | Das Ziel läuft parallel zur Quelle auf demselben Host, ohne Konflikte bei Namen, Ports und Volumes (TA-G04). | MUSS |
@@ -208,7 +210,7 @@ Was in der Quelle vorhanden ist (TA §16.1), wird übernommen. Folgende Lücken 
 | Nr. | Anforderung | Stufe |
 |---|---|---|
 | HL-701 | Ablauf der Umstellung (Liste unter der Tabelle), als Checkliste in `docs/INSTALLATION.md`. | MUSS |
-| HL-702 | **ERP und project bleiben unangetastet.** In der Quelle wird nach der Umstellung in einer eigenen Version nur der **doku-Bereich** abgeschaltet: Reiter, Endpunkte und Rechte von doku. Die doku-Daten werden dort gelöscht, mit Löschnachweis. Tabellen und Funktionen von ERP und project sowie die gemeinsame Benutzer-, AD- und sys-Verwaltung bleiben unverändert. | MUSS |
+| HL-702 | **ERP und project bleiben unangetastet.** Bei der Umstellung wird doku in der Quelle **ohne neue Version** gesperrt: Allen Benutzern werden die doku-Rollen entzogen. Vorher wird geprüft, dass danach kein doku-Zugriff mehr besteht. So ändert sich an der Instanz, auf der der ERP-Pilot läuft, kein Code (Nr. 71 b). Das Entfernen von Reitern, Endpunkten und Rechten von doku und das Löschen der doku-Daten mit Löschnachweis folgen in einer eigenen Version der Quelle **nach dem ERP-Pilot**. Es sind nur Testdaten, deshalb ist der Aufschub unkritisch. Tabellen und Funktionen von ERP und project sowie die gemeinsame Benutzer-, AD- und sys-Verwaltung bleiben dabei unverändert. **Achtung Fachbereiche:** Das Recht „Fachbereiche pflegen“ hat heute nur die Organisationsadministration, also eine doku-Rolle. Die Fachbereiche werden aber auch von ERP-Standorten genutzt. Sie müssen deshalb vor der Sperre fertig gepflegt sein. Spätere Änderungen in der Quelle brauchen bis zur Folgeversion die vorübergehende Vergabe dieser Rolle an eine Person aus der Administration. | MUSS |
 | HL-703 | Nach der Abschaltung verweist der bisherige doku-Reiter der Quelle nicht mehr auf die alte Funktion. Statt dessen kann die Quelle über die Links zu anderen Anwendungen auf die neue Adresse verweisen. | SOLL |
 
 Ablauf der Umstellung zu HL-701:
@@ -218,13 +220,13 @@ Ablauf der Umstellung zu HL-701:
 4. Ausfuhr nach HL-302, Einspielen nach HL-305, Protokoll nach HL-306.
 5. Stichprobe durch die Projektleitung im Ziel, danach Freigabe.
 6. Die Anwender installieren die App unter der neuen Adresse und melden sich neu an.
-7. Abschaltung des doku-Bereichs in der Quelle (HL-702).
+7. Sperre von doku in der Quelle durch Entzug der doku-Rollen (HL-702); Entfernen und Löschen in der Quelle nach dem ERP-Pilot.
 
 ## 6. Abnahme
 
 Das Ziel ist abgenommen, wenn alle vier Punkte erfüllt sind:
 1. Alle MUSS-Anforderungen dieses Dokuments sind erfüllt und im Testreport nachgewiesen.
-2. Die Checkliste Grundausstattung (TA §15) ist vollständig abgehakt. Für Kerberos gilt Nr. 71 (c).
+2. Die Checkliste Grundausstattung (TA §15) ist vollständig abgehakt, einschließlich Kerberos.
 3. Das Übernahmeprotokoll (HL-306) aus dem Probelauf und aus der echten Übernahme zeigt keine Abweichung.
 4. Die Projektleitung hat die Stichprobe nach HL-701 Schritt 5 bestätigt.
 
@@ -237,19 +239,29 @@ Die Aufwände sind grobe Schätzungen in Arbeitstagen (AT). Sie werden im `ENTWI
 | 0.1.0 | Lauffähiges Ziel: Code herausgelöst, Kopplungen gelöst, Grundmigration, PostgreSQL 17, Compose mit Proxy-Container, Betrieb hinter nginx, CI-Grundgerüst | HL-001–007, 101–107, 201–204, 501–506, 508, 509 | 8–12 AT |
 | 0.2.0 | Übernahme der Testdaten mit Probelauf in der CI; Skripte für Betrieb, Sicherung und Wiederherstellung | HL-301–308, 507 | 4–6 AT |
 | 0.3.0 | Zwei-Faktor für die Administration, Sys-Rechte nur lokal, Sys-Pflichtgliederung, Links zu anderen Anwendungen, Navigationsfarbe | HL-401, 402, 404, 405, 409 | 4–6 AT |
-| 0.4.0 | Handbücher in der Anwendung, E-Mail nach TA §8, PWA-Name, Sicherheits-Header, Endpunkt-Test, E2E mit axe, Trivy, Dokumente nach TA §13.2 | HL-406–408, 410, 411, 601–603 | 5–8 AT |
+| 0.4.0 | Handbücher in der Anwendung, E-Mail nach TA §8, PWA-Name, mobile Endgeräte, WhatsApp-Anbindung mit Test, Sicherheits-Header, Endpunkt-Test, E2E mit axe, Trivy, Dokumente nach TA §13.2 | HL-406–408, 410–413, 601–603 | 5–8 AT |
 | 0.5.0 | Windows-Anmeldung über Kerberos | HL-403 | 3–5 AT |
-| 1.0.0 | Umstellung und Echtbetrieb; danach Abschaltung des doku-Bereichs in der Quelle (eigene Version dort) | HL-701–703 | 1–3 AT |
+| 1.0.0 | Umstellung und Echtbetrieb vor dem ERP-Pilot; Sperre von doku in der Quelle (Entfernen dort nach dem Pilot) | HL-701–703 | 1–3 AT |
 
 Gesamt: **ca. 25–40 Arbeitstage.**
 
-## 8. Offene Punkte
+**Zeitplan (Nr. 71 b):** Die Umstellung soll vor dem ERP-Pilot stattfinden, weil der Pilot auf der bisherigen Instanz weiterläuft. Kerberos (0.5.0) gehört wegen des Terminalservers vor 1.0.0 (Nr. 71 c). Der Pilot kann deshalb erst nach 1.0.0 von VAMIREO.doku beginnen, wenn die Reihenfolge streng gelten soll.
 
-Diese Punkte sind als **Nr. 71** in `docs/offene-fragen.md` der Quelle eingetragen. Nach dem Aufbau des Ziels ziehen sie in dessen `OFFENE_ENTSCHEIDUNGEN.md` um.
+Muss der Pilot früher starten, ist auch eine Umstellung während des Pilots möglich. Dann berührt sie die Quelle nur durch den Entzug der doku-Rollen (HL-702): kein neuer Code und keine Ausfallzeit für ERP.
+
+## 8. Entscheidungen und offene Punkte
+
+Die Entscheidungen stehen als **Nr. 71** in `docs/offene-fragen.md` der Quelle. Nach dem Aufbau des Ziels ziehen sie in dessen `OFFENE_ENTSCHEIDUNGEN.md` um.
+
+| Punkt | Frage | Entscheidung (12.12.2026, Projektleitung) |
+|---|---|---|
+| (a) | Domain | `doku.vamireo.meine-lebenshilfe.cloud`, muss anpassbar bleiben (HL-505). |
+| (b) | Zeitpunkt der Umstellung | **Vor dem ERP-Pilot**, der auf der bisherigen Instanz weiterläuft (HL-702, Abschnitt 7). |
+| (c) | Terminalserver und mobile Geräte | Ja, VAMIREO.doku wird auf dem Terminalserver genutzt: Kerberos vor 1.0.0 (HL-403). Außerdem auf mobilen Geräten mit den Eigenschaften der Quelle: Offline-Schnelldokumentation und Anpassung an mobile Displays (HL-408, HL-412). |
+| (d) | WhatsApp-Mitteilungen | Ja, die Anbindung kommt wieder mit (HL-413). Sie ist derzeit weder konfiguriert noch erprobt; es gehen keine Daten verloren. |
+
+Noch offen:
 
 | Punkt | Frage |
 |---|---|
-| (a) | Unter welcher **Domain** läuft VAMIREO.doku (z. B. `doku.<domäne>`)? Auf welchem Host läuft der Server? Bekommt er dieselbe Ausstattung wie die Quelle? Die Spracherkennung braucht Rechenleistung. |
-| (b) | **Zeitpunkt der Umstellung** und der Abschaltung in der Quelle: Vorschlag ist nach dem ERP-Pilot, damit der Pilot nicht gestört wird. |
-| (c) | Wird VAMIREO.doku auf dem **Terminalserver** genutzt? Dann ist Kerberos vor 1.0.0 Pflicht (TA-SSO19). Sonst kann HL-403 nach 1.0.0 folgen. |
-| (d) | Bleiben die **Mitteilungen per WhatsApp** (ADR 0006, heute standardmäßig aus) in doku erhalten? |
+| (e) | Auf welchem **Host** läuft der Server? Reicht seine Ausstattung (CPU, RAM) für die Spracherkennung neben den übrigen Diensten? |
