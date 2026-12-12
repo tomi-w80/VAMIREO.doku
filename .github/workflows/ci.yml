@@ -138,6 +138,16 @@ jobs:
           headers=$(curl -fsSI "$BASE$asset")
           echo "$headers" | grep -qi '^cache-control:.*immutable'
           curl -fsSI "$BASE/sw.js" | grep -qi '^cache-control: no-cache'
+          # HL-410: Sicherheits-Header genau einmal, auch bei der API
+          api=$(curl -fsSI "$BASE/api/health")
+          test "$(echo "$api" | grep -ci '^x-frame-options:')" = 1
+          test "$(echo "$api" | grep -ci '^x-content-type-options:')" = 1
+          echo "$api" | grep -qi '^content-security-policy:'
+          curl -fsSI "$BASE/handbuch" | grep -qi '^content-security-policy:'
+          # HL-408: eigener Name, Seite „Keine Verbindung“
+          curl -fsS "$BASE/manifest.webmanifest" | grep -q '"name": "VAMIREO.doku"'
+          curl -fsS "$BASE/offline.html" | grep -q 'Keine Verbindung'
+          curl -fsSI "$BASE/offline.css" | grep -qi '^content-type: text/css'
       - name: Logs bei Fehler
         if: failure()
         run: docker compose -f compose.yaml -f compose.test.yaml --env-file .env logs --no-color

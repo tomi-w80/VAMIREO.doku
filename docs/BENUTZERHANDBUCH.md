@@ -130,12 +130,24 @@ Name, Benutzername und Rollen ändert die Administration.
 
 ## 5. Als App nutzen und ohne Verbindung arbeiten
 
-VAMIREO.doku lässt sich auf Smartphone, Tablet und PC wie eine App installieren (im Browser „Zum
-Startbildschirm hinzufügen“ bzw. „App installieren“).
+VAMIREO.doku lässt sich auf Smartphone, Tablet und PC wie eine App installieren. Die App heißt
+„VAMIREO.doku“ und nutzt dieselbe Anmeldung wie die Webseite, auch mit Zwei-Faktor-Anmeldung.
+
+| Gerät | So installieren Sie die App |
+|---|---|
+| Android (Chrome) | VAMIREO.doku öffnen, Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“. |
+| iPhone, iPad (Safari) | VAMIREO.doku öffnen, Teilen-Symbol → „Zum Home-Bildschirm“ → „Hinzufügen“. |
+| Windows, macOS (Chrome, Edge) | VAMIREO.doku öffnen, in der Adresszeile auf das Symbol „App installieren“ klicken. |
 
 Ohne Verbindung zum Server zeigt VAMIREO.doku die **Schnelldokumentation**: Kurznotizen werden verschlüsselt
 auf dem Gerät gespeichert und automatisch übertragen, sobald wieder Verbindung besteht und Sie
-angemeldet sind. Alles andere funktioniert nur mit Verbindung.
+angemeldet sind. Alles andere funktioniert nur mit Verbindung. Haben Sie VAMIREO.doku auf dem Gerät noch
+nie mit Verbindung geöffnet, erscheint stattdessen die Seite **„Keine Verbindung“** mit dem Link
+„Erneut versuchen“.
+
+**Neue Version:** Wurde VAMIREO.doku aktualisiert, erscheint unten der Hinweis **„Neue Version
+verfügbar.“** Speichern Sie, was Sie gerade bearbeiten, und wählen Sie dann **„Neu laden“**. Bis dahin
+arbeiten Sie mit der bisherigen Version weiter; alte und neue Programmteile werden nie gemischt.
 
 Die App gehört zur Adresse von VAMIREO.doku. Wechselt die Adresse, installieren Sie die App unter der
 neuen Adresse neu. Übertragen Sie vorher alle noch nicht gesendeten Schnelldokumentationen – dazu
@@ -355,7 +367,9 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 - **Version 0.4.0** – Das Handbuch steht jetzt in der Anwendung statt als PDF, durchsuchbar, mit
   Inhaltsverzeichnis und Druckansicht. Es ist in zwei Handbücher geteilt: dieses Benutzerhandbuch
   (bisher Teil A bis C) und das Administrationshandbuch (bisher Teil D „Verwaltung (sys)“). Neues
-  Kapitel 15 „Handbuch, Info und Changelog“. Neues Bildschirmfoto: handbuch.
+  Kapitel 15 „Handbuch, Info und Changelog“. Kapitel 5: Installation je Gerät, Seite „Keine
+  Verbindung“ und Hinweis „Neue Version verfügbar“; die App heißt jetzt „VAMIREO.doku“. Neues
+  Bildschirmfoto: handbuch.
 
 - **Version 0.3.0** – Zwei-Faktor-Anmeldung und Passwortregeln (Kapitel 2 und 4). Kapitel 3 um die
   feste Menüfarbe, die Links zu anderen VAMIREO-Anwendungen und Info ergänzt. Neuer Teil C

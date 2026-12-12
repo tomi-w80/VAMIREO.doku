@@ -197,9 +197,9 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-405 | MUSS | 0.3.0 | Links zu anderen VAMIREO-Anwendungen in Sys → Einstellungen frei … | `backend/tests/test_system.py`, `frontend/src/components/Sidebar.test.tsx`, `admin/AdminSystem.test.tsx` |
 | HL-406 | MUSS | 0.4.0 | Info: Software-Info aus VERSION, Changelog-Seite aus CHANGELOG.md. … | `backend/tests/test_handbuch.py`, `frontend/src/help/help.test.tsx`, `frontend/src/navigation.test.tsx` (TA-H09), CI-Hinweis TA-H03 im Job `frontend`; ADR 0019 |
 | HL-407 | MUSS | 0.4.0 | E-Mail: Die vorhandene Mail-Funktion wird mit TA §8 abgeglichen. … | `backend/tests/test_mail_sys.py`, `test_mail.py`, `test_mailpit.py` (Simulation, TA-M09), `frontend/src/components/admin/AdminMail.test.tsx`; Abweichungen TA-M08 und Empfängerkreis TA-M07: Nr. 72, 73 |
-| HL-408 | MUSS | 0.4.0 | PWA mit eigenem Namen „VAMIREO.doku“, eigenem Manifest und Service … | noch ohne Test |
+| HL-408 | MUSS | 0.4.0 | PWA mit eigenem Namen „VAMIREO.doku“, eigenem Manifest und Service … | `frontend/src/pwa/pwa.test.tsx` (Manifest, Seite „Keine Verbindung“, Service Worker, neue Version), CI-Job `compose`; Installation auf echten Geräten (TA-W04): manueller Test, siehe TESTPLAN |
 | HL-409 | MUSS | 0.3.0 | Navigationsfarbe: Das bisherige doku-Grün (#0d3d30 / #155343, … | `frontend/src/navigation-colors.test.ts`, `Sidebar.test.tsx` |
-| HL-410 | MUSS | 0.4.0 | Sicherheit: CSP default-src 'self' und Sicherheits-Header im … | noch ohne Test |
+| HL-410 | MUSS | 0.4.0 | Sicherheit: CSP default-src 'self' und Sicherheits-Header im … | `backend/tests/test_proxy_header.py`, `test_health.py`, `test_attachments.py`, CI-Job `compose` (Header genau einmal) |
 | HL-411 | MUSS | 0.4.0 | Test, dass jeder Endpunkt Authentifizierung und Autorisierung prüft … | noch ohne Test |
 | HL-412 | MUSS | 0.4.0 | Mobile Endgeräte wie in der Quelle (Nr. 71 c): Bedienung ab 360 px … | noch ohne Test |
 | HL-413 | MUSS | 0.4.0 | Mitteilungen per WhatsApp (ADR 0006) werden mit übernommen (Nr. 71 … | noch ohne Test |

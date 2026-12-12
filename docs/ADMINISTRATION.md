@@ -345,8 +345,15 @@ arbeitet VAMIREO.doku normal; die E-Mails warten dann.
 ## B9. Installierbare App (PWA) und Offline-Schnelldokumentation
 
 - Die App lässt sich über den Browser installieren; Voraussetzung ist HTTPS.
+- Name der App: „VAMIREO.doku“, Farbe der Titelleiste: die Navigationsfarbe (HL-408).
 - Der Service Worker (`/sw.js`) speichert **nur** statische Programmdateien; Anfragen an `/api/`
-  werden nie zwischengespeichert.
+  werden nie zwischengespeichert. Ohne Verbindung und ohne gespeicherte Oberfläche zeigt er die
+  Seite „Keine Verbindung“ (`/offline.html`).
+- **Updates:** Der Service Worker wird mit der Versionsnummer angemeldet und hat je Version einen
+  eigenen Zwischenspeicher. Nach einem Update sehen angemeldete Personen „Neue Version verfügbar“
+  und laden selbst neu; die App prüft beim Zurückkehren in den Vordergrund und alle 30 Minuten.
+  `sw.js`, `manifest.webmanifest` und die Startseite liefert der Proxy mit `Cache-Control: no-cache`
+  aus – ein vorgeschalteter nginx darf sie nicht länger zwischenspeichern.
 - Ohne Verbindung steht nur die Schnelldokumentation bereit (ADR 0007): Notizen liegen verschlüsselt
   in der Browser-Datenbank des Geräts und werden automatisch übertragen. Das Gerät muss
   VAMIREO.doku vorher mindestens einmal mit Verbindung geöffnet haben; Geräte brauchen eine
@@ -433,4 +440,5 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
   „Verwaltung (sys)“ des bisherigen Handbuchs (Kapitel A1–A7); Kapitel A4 „E-Mail-Versand“ um
   Mailserver, Testmail, Vorlagen und Versandprotokoll ergänzt, Kapitel A5 „Einstellungen“ um den
   Hinweis auf neue Versionen. Teil B aus dem bisherigen Betriebshandbuch `docs/ADMINISTRATION.md`
-  (Kapitel B1–B14), Kapitel B7 um die E-Mail-Einstellungen in Sys ergänzt.
+  (Kapitel B1–B14), Kapitel B7 um die E-Mail-Einstellungen in Sys ergänzt, Kapitel B9 um Name,
+  Seite „Keine Verbindung“ und Updates der App.

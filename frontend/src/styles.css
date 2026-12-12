@@ -1339,3 +1339,22 @@ tr.reversed td { text-decoration: line-through; color: var(--muted, #5f6b7a); }
   .hb-body .table-wrap { overflow: visible; }
   .handbook-page mark { background: none; color: inherit; }
 }
+
+/* Hinweis „Neue Version verfügbar“ (TA-W03) */
+.update-banner {
+  position: fixed;
+  z-index: 1000;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px var(--shadow);
+}

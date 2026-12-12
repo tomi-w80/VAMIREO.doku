@@ -134,3 +134,7 @@ Diese Prüfungen gibt es in 0.3.0 **noch nicht**. Sie kommen mit den genannten V
 - Jedes neue oder geänderte Handbuchbild vor dem Einchecken ansehen (nur Demodaten).
 - Vor einer Version: Abnahmetests nach Pflichtenheft §13 im Testreport abhaken (HL-602).
 - Vor 1.0.0: Stichprobe der Projektleitung nach der Übernahme (HL-701 Schritt 5).
+- Vor 1.0.0: Installation der App auf echten Geräten (TA-W04, HL-408): Android mit Chrome,
+  iPhone/iPad mit Safari („Zum Home-Bildschirm“), Windows oder macOS mit Chrome/Edge. Je Gerät:
+  installieren, anmelden mit Zwei-Faktor (TA-W05), Schnelldokumentation ohne Verbindung,
+  „Neue Version verfügbar“ nach einem Update. Ergebnis im Testreport eintragen.
