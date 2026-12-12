@@ -129,7 +129,7 @@ jobs:
         run: |
           shellcheck --version
           shellcheck -x -s bash scripts/lib.sh scripts/install scripts/update scripts/backup \
-            scripts/restore scripts/uninstall scripts/create-admin \
+            scripts/restore scripts/uninstall scripts/create-admin scripts/reset-2fa \
             scripts/export-from-vamireo scripts/import-from-vamireo e2e/uebernahme/probelauf.sh
 
   probelauf:
