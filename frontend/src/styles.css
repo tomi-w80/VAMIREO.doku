@@ -1273,3 +1273,9 @@ tr.reversed td { text-decoration: line-through; color: var(--muted, #5f6b7a); }
 .audit-details summary { cursor: pointer; }
 .audit-json { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.85rem; margin: 0.4rem 0 0; }
 .sidebar a.side-link { text-decoration: none; }
+
+/* Sys → E-Mail: Platzhalter und Vorschau der Vorlagen (TA-M05) */
+.placeholder-list { margin: 0.25rem 0 0; padding-left: 1.2rem; font-size: 0.92rem; }
+.placeholder-list li { margin: 0.15rem 0; }
+.mail-preview { border: 1px solid var(--border); border-radius: 6px; padding: 0.75rem 1rem; background: var(--surface); }
+.mail-preview pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; margin: 0.5rem 0 0; }

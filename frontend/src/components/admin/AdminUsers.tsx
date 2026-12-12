@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, ApiError, formatDateTime, ROLE_LABELS, SYS_ROLES, type AdminUser, type MailStatus, type Me } from "../../api";
+import { api, ApiError, formatDateTime, ROLE_LABELS, SYS_ROLES, type AdminUser, type Me } from "../../api";
 import { Section, useSubmit } from "./common";
 
 function grantableRoles(me: Me): string[] {
@@ -483,66 +483,6 @@ function UserEditor({
   );
 }
 
-// ------------------------------------------------------------------ E-Mail-Versand
-
-/** Wer wird über neue Versionen informiert – und funktioniert der Versand? (ADR 0008) */
-export function MailNotice() {
-  const [mail, setMail] = useState<MailStatus | null>(null);
-  const test = useSubmit();
-  useEffect(() => {
-    api<MailStatus>("/admin/mail").then(setMail).catch(() => setMail(null));
-  }, []);
-  if (!mail) return null;
-  return (
-    <Section id="adm-mail" title="Hinweis auf neue Versionen per E-Mail">
-      <p>
-        Nach einem Update informiert VAMIREO.doku alle aktiven Konten mit der Rolle Leitung,
-        Organisations- oder Systemadministration, die eine E-Mail-Adresse hinterlegt haben. Die
-        E-Mail nennt nur Versionsnummer und Neuerungen; verschickt wird sie über die
-        E-Mail-Warteschlange.
-      </p>
-      <dl className="facts">
-        <dt>E-Mail-Versand</dt>
-        <dd>
-          {mail.enabled
-            ? "eingeschaltet"
-            : "ausgeschaltet – Einrichtung in .env (siehe Installationsanleitung)"}
-        </dd>
-        <dt>Empfänger mit Adresse</dt>
-        <dd>{mail.recipients}</dd>
-        <dt>Ohne Adresse</dt>
-        <dd>
-          {mail.without_address}
-          {mail.without_address > 0 && " – Adresse im Konto oder im eigenen Profil eintragen"}
-        </dd>
-      </dl>
-      {mail.enabled && (
-        <>
-          <button
-            type="button"
-            className="small"
-            disabled={test.busy || !mail.own_address}
-            onClick={() =>
-              void test.run(
-                () => api("/admin/mail/test", { method: "POST" }),
-                "Testnachricht an Ihre eigene Adresse verschickt.",
-              )
-            }
-          >
-            Testnachricht an mich senden
-          </button>
-          {!mail.own_address && (
-            <p className="muted">
-              Für die Testnachricht bitte zuerst unter „Mein Profil“ eine E-Mail-Adresse hinterlegen.
-            </p>
-          )}
-          {test.feedback}
-        </>
-      )}
-    </Section>
-  );
-}
-
 // ------------------------------------------------------------------ Liste + Anlegen
 
 export function AdminUsers({ me }: { me: Me }) {
@@ -775,7 +715,6 @@ export function AdminUsers({ me }: { me: Me }) {
       {feedback}
       <MailNote user={created} />
     </Section>
-    <MailNotice />
     </>
   );
 }

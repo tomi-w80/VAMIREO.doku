@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, ApiError } from "../../api";
+import { MailNotice } from "./AdminMailServer";
 import { Section, useSubmit } from "./common";
 
 type App = { name: string; url: string };
@@ -7,11 +8,20 @@ type App = { name: string; url: string };
 const MAX_APPS = 20;
 
 /**
- * Sys → System → Einstellungen (TA §5.1). Zurzeit: Links zu anderen VAMIREO-Anwendungen
- * (HL-405, TA-Q01–Q04). Ein Link erscheint unten in der Navigation, sobald eine Adresse
+ * Sys → System → Einstellungen (TA §5.1): Links zu anderen VAMIREO-Anwendungen
+ * (HL-405, TA-Q01–Q04) und Hinweis auf neue Versionen per E-Mail (TA-M07). Ein Link erscheint unten in der Navigation, sobald eine Adresse
  * eingetragen ist. Erlaubt sind nur https-Adressen; geprüft wird im Server.
  */
 export function AdminSettings() {
+  return (
+    <>
+      <AppLinks />
+      <MailNotice />
+    </>
+  );
+}
+
+function AppLinks() {
   const [apps, setApps] = useState<App[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 

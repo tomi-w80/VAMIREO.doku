@@ -196,7 +196,7 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-404 | MUSS | 0.3.0 | Sys-Bereich in der Pflichtgliederung nach TA §5.1. Bisherige … | `frontend/src/navigation.test.tsx`, `backend/tests/test_system.py`, `test_anpassungen_024.py` |
 | HL-405 | MUSS | 0.3.0 | Links zu anderen VAMIREO-Anwendungen in Sys → Einstellungen frei … | `backend/tests/test_system.py`, `frontend/src/components/Sidebar.test.tsx`, `admin/AdminSystem.test.tsx` |
 | HL-406 | MUSS | 0.4.0 | Info: Software-Info aus VERSION, Changelog-Seite aus CHANGELOG.md. … | noch ohne Test |
-| HL-407 | MUSS | 0.4.0 | E-Mail: Die vorhandene Mail-Funktion wird mit TA §8 abgeglichen. … | noch ohne Test |
+| HL-407 | MUSS | 0.4.0 | E-Mail: Die vorhandene Mail-Funktion wird mit TA §8 abgeglichen. … | `backend/tests/test_mail_sys.py`, `test_mail.py`, `test_mailpit.py` (Simulation, TA-M09), `frontend/src/components/admin/AdminMail.test.tsx`; Abweichungen TA-M08 und Empfängerkreis TA-M07: Nr. 72, 73 |
 | HL-408 | MUSS | 0.4.0 | PWA mit eigenem Namen „VAMIREO.doku“, eigenem Manifest und Service … | noch ohne Test |
 | HL-409 | MUSS | 0.3.0 | Navigationsfarbe: Das bisherige doku-Grün (#0d3d30 / #155343, … | `frontend/src/navigation-colors.test.ts`, `Sidebar.test.tsx` |
 | HL-410 | MUSS | 0.4.0 | Sicherheit: CSP default-src 'self' und Sicherheits-Header im … | noch ohne Test |

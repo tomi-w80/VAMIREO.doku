@@ -129,21 +129,30 @@ Demodaten (`python -m app.cli seed-demo`) sind im Betrieb gesperrt.
 - Der vorgeschaltete nginx darf `Permissions-Policy` nicht mit `microphone=()` überschreiben,
   sonst funktioniert das Diktat nicht. Die Kamera ist bewusst gesperrt (`camera=()`).
 
-## 7. E-Mail (optional, ADR 0008)
+## 7. E-Mail (optional, ADR 0008, ADR 0018)
 
-- Schalter `LH_MAIL=smtp|disabled` (Standard: aus – dann keine E-Mails). Versand nur über den
-  Mailserver der Einrichtung (`LH_SMTP_*`, `LH_MAIL_FROM`), STARTTLS oder SSL mit
-  Zertifikatsprüfung. Links in E-Mails nutzen `LH_PUBLIC_URL`.
+- **Mailserver in Sys** (TA-M01): sys → **E-Mail-Versand** → Mailserver. Gespeichert in
+  `app_settings` (`mail_server`), das Passwort nur verschlüsselt mit `LH_SECRET_KEY`. Solange dort
+  nichts gespeichert ist, gelten `LH_MAIL=smtp|disabled` (Standard: aus), `LH_SMTP_*` und
+  `LH_MAIL_FROM` aus `.env`. Versand nur über den Mailserver der Einrichtung, STARTTLS oder SSL mit
+  Zertifikatsprüfung, optional eigene Zertifizierungsstelle (PEM). Links in E-Mails nutzen
+  `LH_PUBLIC_URL`.
+- **Nach Wechsel von `LH_SECRET_KEY`** ist das gespeicherte Mailpasswort unlesbar; der Versand meldet
+  `password_unreadable`, bis es in Sys neu eingegeben ist.
+- **Vorlagen** (TA-M05): sys → E-Mail-Versand → Vorlagen. Angepasste Texte liegen in `app_settings`
+  (`mail_template:<art>`); ohne Eintrag gilt der Standardtext aus dem Code.
 - **Hinweis auf neue Versionen:** Beim Start einer neuen Version erhalten aktive Konten mit Rolle
   Leitung, Organisations- oder Systemadministration und hinterlegter Adresse einmalig eine E-Mail mit
   Version und Neuerungen aus `CHANGELOG.md`. Die API legt dafür Versandaufträge in der
-  Warteschlange an; der Worker verschickt sie (Abschnitt 8).
+  Warteschlange an; der Worker verschickt sie (Abschnitt 8). Abschaltbar unter sys → Einstellungen
+  (TA-M07, `version_notice_enabled`).
 - **Zugangsdaten und Begrüßung** (neues Konto, neues Passwort, Begrüßung für AD-Konten) gehen
   sofort direkt hinaus, nicht über die Warteschlange – das Passwort wird nie gespeichert
   (ADR 0015 c). Schlägt der Versand fehl, bleibt das Konto angelegt; die Oberfläche meldet den
   Grund.
-- **Prüfen:** sys → Einstellungen → **E-Mail-Versand** (nur Systemadministration): Status,
-  Testnachricht an die eigene Adresse, Liste der Versandaufträge.
+- **Prüfen:** sys → **E-Mail-Versand** (nur Systemadministration): Testmail an eine frei
+  eingegebene Adresse (TA-M02), Versandprotokoll mit Empfänger, Art, Zustand und Zeitpunkten,
+  filterbar nach Zustand, Art und Datum (TA-M06). Inhalte werden nicht gespeichert.
 - Fehlerkategorien in Logs und Oberfläche, ohne Adressen: `auth`, `tls_cert`, `tls`,
   `sender_refused`, `recipient_refused`, `not_supported`, `disconnected`, `timeout`, `refused`,
   `dns`, `unreachable`, `smtp_temp`, `smtp`.
@@ -151,17 +160,19 @@ Demodaten (`python -m app.cli seed-demo`) sind im Betrieb gesperrt.
   `LH_MAIL=smtp`, `LH_SMTP_HOST=mailpit`, `LH_SMTP_PORT=1025`, `LH_SMTP_SECURITY=none`,
   `LH_SMTP_USER=` setzen und mit `--profile mailpit` starten (Ansicht: http://localhost:8025).
   Mailpit gehört nie in den Betrieb.
+- **Tests gegen Mailpit** (TA-M09): `backend/tests/test_mailpit.py` läuft mit
+  `LH_TEST_SMTP_HOST=127.0.0.1` gegen einen laufenden Mailpit; in der CI als Dienst im Job
+  `backend`. Ergebnis im Testreport als **Simulation** gekennzeichnet.
 
 ## 8. Worker-Dienst und E-Mail-Warteschlange (HL-103)
 
 Der Dienst **`worker`** (`python -m app.worker`, gleiches Image wie die API) verschickt die
-Aufträge aus der Tabelle `mail_jobs`. Ohne `LH_MAIL=smtp` sendet er nichts. Ohne laufenden Worker
+Aufträge aus der Tabelle `mail_jobs`. Ist der E-Mail-Versand aus (in Sys bzw. `LH_MAIL`), sendet er nichts. Ohne laufenden Worker
 arbeitet VAMIREO.doku normal; die E-Mails warten dann.
 
 - **Takt:** `LH_WORKER_INTERVAL_S` (Standard 60 s). Ohne `LH_PUBLIC_URL` warnt der Worker beim Start.
-- **Zustand:** sys → Organisation & Benutzer → E-Mail-Versand zeigt den letzten Lauf des Workers sowie Art,
-  Zustand, Versuche, Zeitpunkte und Fehlerkategorie jedes Auftrags – ohne Namen, Adressen oder
-  Inhalte.
+- **Zustand:** sys → E-Mail-Versand → Versandprotokoll zeigt den letzten Lauf des Workers sowie
+  Empfänger, Art, Zustand, Versuche, Zeitpunkte und Fehlerkategorie jedes Auftrags – ohne Inhalte.
 - **Wiederholung:** vorübergehende Fehler (`timeout`, `refused`, `unreachable`, `dns`,
   `disconnected`, `smtp_temp` = SMTP 4xx) bis zu 5 Versuche nach 1, 5, 15 und 60 Minuten;
   dauerhafte Fehler (z. B. `auth`, `tls`, `recipient_refused`, `smtp`) sofort „fehlgeschlagen“.

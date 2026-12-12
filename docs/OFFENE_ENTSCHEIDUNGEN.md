@@ -7,7 +7,7 @@
 > übernommen und der Eintrag gekennzeichnet. Eine Nr. 37 gibt es in der Quelle nicht.
 
 Aus Pflichtenheft §16. Diese Punkte werden **nicht** von Claude Code entschieden. Bitte Antwort,
-Datum und Verantwortliche eintragen. Neue Einträge erhalten die nächste freie Nummer ab 72.
+Datum und Verantwortliche eintragen. Neue Einträge erhalten die nächste freie Nummer ab 74.
 
 | # | Thema | Frage | Antwort / Entscheidung | Wer / Wann |
 |---|---|---|---|---|
@@ -69,3 +69,5 @@ Datum und Verantwortliche eintragen. Neue Einträge erhalten die nächste freie 
 | (e) | Der **Host** der Einrichtung hat ausreichend Kapazität, auch für die lokale Spracherkennung (Diktierfunktion, Container `stt`) neben den übrigen Diensten; Mindestausstattung in `INSTALLATION.md` Abschnitt 1 | entschieden, 12.12.2026 |
 
 Einzelheiten: [`ANFORDERUNG_HERAUSLOESUNG.md`](ANFORDERUNG_HERAUSLOESUNG.md) Abschnitt 8, ADR 0014.
+| 72 | Benachrichtigungen | TA-M08 verlangt, dass Benachrichtigungen aus der Anwendung (z. B. bei Zuweisung) zusätzlich per E-Mail gehen können, je Person und Art an- und abschaltbar. VAMIREO.doku hat bisher keine solchen Ereignisse: die Glocke zeigt berechnete Hinweise (offene Entwürfe, fällige Wiedervorlagen, abgelaufene Dokumente, Nr. 28). Welche Ereignisse sollen per E-Mail gehen, wie oft (sofort oder als tägliche Zusammenfassung), und dürfen Namen von Klienten darin stehen? | offen – bis zur Entscheidung als Abweichung von TA-M08 geführt (ADR 0018). Vorschlag: nur Anzahl und Link, keine Namen (SEC-003) | |
+| 73 | Benachrichtigungen | TA-M07 sieht die Update-Mitteilung für **alle aktiven Personen** mit E-Mail-Adresse vor. Nach Nr. 36 erhalten sie bisher nur Leitung, Organisations- und Systemadministration. Soll der Empfängerkreis erweitert werden? | offen – umgesetzt bleibt Nr. 36; die Mitteilung ist seit 0.4.0 in Sys → Einstellungen abschaltbar (ADR 0018) | |

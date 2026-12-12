@@ -332,7 +332,8 @@ auch fachlich arbeitet, hat zwei Konten.
 - **Auf AD umstellen** bzw. **AD-Zuordnung lösen** bei Konten, die mit dem Active Directory verbunden
   werden. Konten mit Administrationsrollen bleiben lokal.
 - Der **Hinweis auf neue Versionen per E-Mail** geht an Leitung, Organisations- und
-  Systemadministration mit hinterlegter Adresse (Kapitel 18).
+  Systemadministration mit hinterlegter Adresse. Ein- und ausschalten lässt er sich unter
+  sys → Einstellungen (Kapitel 19).
 
 ![Die Benutzerliste (Demodaten)](bilder/benutzer.jpg)
 
@@ -366,14 +367,33 @@ sys → Anbindungen → **Verzeichnisdienst (LDAP)**:
 
 Nur für die Systemadministration (sys → Anbindungen → **E-Mail-Versand**).
 
-VAMIREO.doku verschickt E-Mails über den Mailserver der Einrichtung. Ist der Versand nicht
-eingerichtet, entstehen keine E-Mails. Hinweise auf eine neue Version stellt VAMIREO.doku in eine
-**Warteschlange**; der Dienst „worker“ verschickt sie und versucht es bei vorübergehenden Störungen
-(z. B. Mailserver nicht erreichbar) bis zu fünfmal mit wachsendem Abstand erneut.
+VAMIREO.doku verschickt E-Mails über den Mailserver der Einrichtung: Zugangsdaten für neue Konten,
+neue Passwörter, Begrüßungen und den Hinweis auf neue Versionen. Ist der Versand ausgeschaltet,
+entstehen keine E-Mails.
 
-Die Seite zeigt, ob der Versand eingeschaltet ist und wann der Worker-Dienst zuletzt gelaufen ist,
-und listet die Versandaufträge mit Art, Zustand, Versuchen und Zeitpunkten – ohne Namen, Adressen
-oder Inhalte. Mit **Zustand** filtern Sie die Liste.
+**Mailserver:** Tragen Sie Name, Verschlüsselung, Port, Benutzername und Passwort des Postfachs sowie
+die Absenderadresse ein, kreuzen Sie **E-Mail-Versand eingeschaltet** an und speichern Sie. Das
+Passwort wird verschlüsselt gespeichert und nicht wieder angezeigt; lassen Sie das Feld leer, bleibt
+das bisherige erhalten. Solange hier nichts gespeichert ist, gelten die Werte aus der Installation;
+der Hinweis über dem Formular sagt, welche gerade gelten. Zertifikatsname, eigene
+Zertifizierungsstelle und Zeitlimit stehen unter **Weitere Einstellungen** (Betriebshandbuch).
+
+**Testmail:** Geben Sie eine Adresse ein (leer = Ihre eigene) und wählen Sie **Testmail senden**.
+Schlägt der Versand fehl, nennt VAMIREO.doku die Ursache, z. B. Anmeldung, Zertifikat oder
+Absenderadresse.
+
+**Vorlagen:** Wählen Sie eine Vorlage, ändern Sie Betreff und Text und speichern Sie. Platzhalter in
+doppelten geschweiften Klammern, z. B. `{{name}}`, ersetzt VAMIREO.doku beim Versand; die Liste unter
+dem Text nennt alle Platzhalter der Vorlage. Mit „Pflicht“ markierte Platzhalter müssen enthalten
+sein – in den Zugangsdaten etwa Benutzername und Passwort. **Vorschau** zeigt die E-Mail mit
+Beispielwerten, ohne etwas zu senden. **Standardtext verwenden** stellt den mitgelieferten Text
+wieder her.
+
+**Versandprotokoll:** Hinweise auf eine neue Version stellt VAMIREO.doku in eine **Warteschlange**;
+der Dienst „worker“ verschickt sie und versucht es bei vorübergehenden Störungen (z. B. Mailserver
+nicht erreichbar) bis zu fünfmal mit wachsendem Abstand erneut. Das Protokoll zeigt, wann der
+Worker-Dienst zuletzt gelaufen ist, und listet die Aufträge mit Empfänger, Art, Zustand, Versuchen
+und Zeitpunkten – ohne Inhalte. Filtern Sie nach **Zustand**, **Art** und Zeitraum (**Von**, **Bis**).
 
 ![Der E-Mail-Versand mit Aufträgen in verschiedenen Zuständen (Demodaten)](bilder/mailversand.jpg)
 
@@ -390,7 +410,8 @@ Bei „fehlgeschlagen“ und „zur Prüfung“ entscheiden Sie: **Erneut senden
 erneuten Senden prüft VAMIREO.doku noch einmal, ob die Nachricht noch passt.
 
 Willkommens-E-Mails mit Startpasswort laufen nicht über die Warteschlange: Das Passwort wird nie
-gespeichert, die E-Mail geht sofort hinaus.
+gespeichert, die E-Mail geht sofort hinaus. Sie stehen deshalb nicht im Versandprotokoll, sondern im
+Protokoll.
 
 ## 19. Einstellungen
 
@@ -405,6 +426,12 @@ mit den Pfeilen legen Sie die Reihenfolge fest, **Anwendung hinzufügen** ergän
   steht mit dem vorherigen und dem neuen Stand im Audit-Protokoll.
 
 ![Die Einstellungen mit den Links zu anderen VAMIREO-Anwendungen (Demodaten)](bilder/einstellungen.jpg)
+
+Abschnitt **Hinweis auf neue Versionen:** Ist das Häkchen gesetzt, erhalten nach einem Update alle
+aktiven Konten mit der Rolle Leitung, Organisations- oder Systemadministration und hinterlegter
+E-Mail-Adresse einmalig eine E-Mail mit Version und Neuerungen. Darunter steht, wie viele Empfänger
+eine Adresse haben, wie viele nicht und welche Version zuletzt gemeldet wurde. Ohne eingeschalteten
+E-Mail-Versand (Kapitel 18) geht nichts hinaus.
 
 ## 20. Audit-Protokoll
 
