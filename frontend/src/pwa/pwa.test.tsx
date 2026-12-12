@@ -128,7 +128,7 @@ describe("Service Worker im Ablauf (TA-W02, TA-W03)", () => {
       const entries = stores.get(name)!;
       const key = (r: unknown) => (typeof r === "string" ? r : new URL((r as { url: string }).url).pathname);
       return {
-        match: async (r: unknown) => entries.get(key(r)),
+        match: async (r: unknown, opts?: { ignoreVary?: boolean }) => (opts?.ignoreVary ? entries.get(key(r)) : undefined),
         put: async (r: unknown, v: string) => void entries.set(key(r), v),
         add: async (r: string) => void entries.set(r, `netz:${r}`),
         addAll: async (list: string[]) => list.forEach((r) => entries.set(r, `netz:${r}`)),

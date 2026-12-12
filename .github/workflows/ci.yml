@@ -209,6 +209,83 @@ jobs:
         if: env.QUELLE_TOKEN != ''
         run: e2e/uebernahme/probelauf.sh echt quelle
 
+  e2e:
+    # Browser-Tests mit axe (HL-601, HL-603, TA-T01): hell und dunkel, Telefon 360 px und Tablet,
+    # Offline-Schnelldokumentation (HL-412). Nur synthetische Demodaten in einer frischen Datenbank.
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    env:
+      E2E_BASE_URL: http://127.0.0.1:8090
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testkonfiguration aus .env.example erzeugen (nur CI, keine echten Werte)
+        run: |
+          set -eu
+          cp .env.example .env
+          sed -i "s/^LH_SECRET_KEY=.*/LH_SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')/" .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')/" .env
+      - name: Teststapel starten und Demodaten anlegen
+        run: |
+          set -eu
+          docker compose -f compose.yaml -f compose.test.yaml --env-file .env up -d --build --wait --wait-timeout 300 db api proxy
+          docker compose -f compose.yaml -f compose.test.yaml --env-file .env exec -T api python -m app.cli seed-demo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: e2e/browser/package-lock.json
+      - name: Playwright installieren
+        working-directory: e2e/browser
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Browser-Tests (Playwright mit axe)
+        working-directory: e2e/browser
+        run: npx playwright test
+      - name: Bericht bei Fehler
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-bericht
+          path: |
+            e2e/browser/bericht
+            e2e/browser/ergebnisse
+          retention-days: 7
+      - name: Logs bei Fehler
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.test.yaml --env-file .env logs --no-color api proxy
+
+  images:
+    # Images bauen und mit Trivy prüfen (TA-T01): API (auch Worker), Proxy, Spracherkennung
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    env:
+      TRIVY_VERSION: "0.77.0"
+      TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Images bauen
+        run: |
+          set -eu
+          cp .env.example .env
+          docker compose --env-file .env build api proxy stt
+          docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep vamireo-doku
+      - name: Trivy installieren
+        run: |
+          set -eu
+          f="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$f" "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/$f"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" trivy
+      - name: Images prüfen (Trivy)
+        run: |
+          set -eu
+          for image in vamireo-doku-api vamireo-doku-proxy vamireo-doku-stt; do
+            echo "== $image"
+            "$RUNNER_TEMP/trivy" image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+              --exit-code 1 --format table "$image:latest"
+          done
+
   trivy:
     runs-on: ubuntu-latest
     env:

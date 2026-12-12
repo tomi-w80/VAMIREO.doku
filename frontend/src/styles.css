@@ -407,6 +407,10 @@ button.small {
   padding: 0.3rem 0.7rem;
   min-height: 36px;
 }
+/* Touch-Geräte: alle Bedienelemente mindestens 44 × 44 px (HL-412) */
+@media (pointer: coarse) {
+  button.small, .help-link { min-height: 44px; min-width: 44px; }
+}
 button.link {
   background: none; border: none; padding: 0.25rem 0; color: var(--link);
   text-decoration: underline; min-height: 44px;
@@ -440,7 +444,7 @@ button.link {
 .facts dt { font-weight: 600; }
 .facts dd { margin: 0; }
 
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; position: relative; } /* hält auch absolut positionierte Kinder (sr-only) im Rahmen */
 table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
 th { color: var(--muted); font-size: 0.9rem; }
@@ -760,10 +764,13 @@ button.small.dictate-button--on:hover { background: var(--danger-strong); }
   .header-center { font-size: 0.95rem; }
 }
 @media (max-width: 600px) {
-  .app-header { grid-template-columns: auto 1fr; row-gap: 0.25rem; }
+  /* Schmale Telefone (360 px, HL-412): Logo darf schrumpfen, Werkzeuge rücken zusammen */
+  .app-header { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.25rem; column-gap: 0.25rem; padding: 0.5rem 0.75rem; }
+  .brand { min-width: 0; }
+  .brand-logo { height: auto; max-height: 32px; max-width: 100%; }
   .header-center { grid-column: 1 / -1; grid-row: 2; padding: 0; }
-  .header-tools { justify-self: end; }
-  .brand-logo { height: 32px; }
+  .header-tools { justify-self: end; gap: 0.15rem; }
+  .header-user { margin-left: 0; }
 }
 
 /* ---------- Meine Klienten (Kacheln, Filter, Favoriten) */
@@ -1282,7 +1289,7 @@ tr.reversed td { text-decoration: line-through; color: var(--muted, #5f6b7a); }
 
 /* ---------------------------------------------------------- Handbücher (HL-406, TA-H04–H07) */
 .help-link {
-  justify-self: end; width: 2.25rem; height: 2.25rem; min-height: 0; padding: 0; border-radius: 50%;
+  justify-self: end; width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%;
   font-weight: 700; font-size: 1.05rem; line-height: 1; margin-bottom: -0.5rem;
 }
 .handbook-page { display: grid; gap: 1rem; min-width: 0; }

@@ -26,7 +26,7 @@ export function OfflineView({
       <main id="main" className="app-main">
         <Section id="offline-info" title="Keine Verbindung zum Server">
           <p>
-            Guten Tag, {profile.display_name}. VAMIREO erreicht den Server gerade nicht. Sie können
+            Guten Tag, {profile.display_name}. VAMIREO.doku erreicht den Server gerade nicht. Sie können
             trotzdem eine <strong>Schnelldokumentation</strong> schreiben – sie wird auf diesem
             Gerät gespeichert und übertragen, sobald wieder Verbindung besteht.
           </p>

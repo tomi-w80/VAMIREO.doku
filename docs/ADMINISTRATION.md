@@ -385,9 +385,34 @@ arbeitet VAMIREO.doku normal; die E-Mails warten dann.
   132001 = Vorlage unbekannt oder nicht freigegeben, 190 = Token ungültig).
 - `LH_WHATSAPP_API_URL` enthält die Version der Schnittstelle; bei Umstellungen von Meta anpassen.
 - **Wichtig:** Die Anbindung war in VAMIREO weder konfiguriert noch mit dem echten Dienst erprobt
-  (Nr. 71 d). Vor dem ersten Einschalten ist eine Erprobung mit dem Konto der Einrichtung
-  vorgesehen (HL-413). Ihr Ablauf wird mit Version 0.4.0 hier ergänzt; bis dahin bleibt der
-  Schalter aus.
+  (Nr. 71 d). Die automatischen Tests sprechen nur mit einem **nachgebauten** Dienst
+  (`backend/tests/test_messages.py`, `test_whatsapp_simulation.py`). Vor dem ersten Einschalten
+  im Betrieb folgt deshalb die Erprobung unten. Bis dahin bleibt der Schalter aus.
+
+### Erprobung mit dem Konto der Einrichtung (HL-413)
+
+Wo die Erprobung läuft und welches Testgerät Empfänger ist, ist noch offen
+(`docs/OFFENE_ENTSCHEIDUNGEN.md` Nr. 74). Nur mit einem dienstlichen Testgerät und einem
+synthetischen Testklienten, nie mit Klientendaten.
+
+1. **Bei Meta vorbereiten:** WhatsApp Business Platform mit eigener Telefonnummer, App mit
+   App-Secret, dauerhaftes Zugriffstoken eines Systembenutzers, mindestens eine **freigegebene**
+   Vorlage.
+2. **`.env` ergänzen:** `LH_WHATSAPP=cloud`, `LH_WHATSAPP_PHONE_NUMBER_ID`, `LH_WHATSAPP_TOKEN`,
+   `LH_WHATSAPP_APP_SECRET`, `LH_WHATSAPP_VERIFY_TOKEN` (frei gewählt). Danach `scripts/update`
+   oder `docker compose --env-file .env up -d api`. Ohne vollständige Angaben startet die API nicht.
+3. **Webhook bei Meta eintragen:** Rückruf-Adresse `https://<Domain>/api/webhooks/whatsapp`,
+   Prüfkennwort = `LH_WHATSAPP_VERIFY_TOKEN`, Feld „messages“ abonnieren. Meta prüft die Adresse
+   sofort; schlägt das fehl, leitet der vorgeschaltete nginx den Pfad nicht weiter.
+4. **Vorlage in VAMIREO.doku** unter Kataloge → Nachrichtenvorlagen mit **gleichem Namen** und Text
+   anlegen. Der Rufnummernzweck des Testgeräts muss WhatsApp erlauben.
+5. **Testmitteilung** an den Testklienten senden (Mitteilungen). Erwartet: „gesendet“, kurz danach
+   „zugestellt“ und nach dem Öffnen „gelesen“ – diese Zustände kommen über den Webhook.
+6. **Fehlerfälle prüfen:** Nummer ohne WhatsApp → Fehler 131026; Vorlage, die bei Meta fehlt →
+   132001; absichtlich falsches Token → 190 (danach wieder richtig eintragen).
+7. **Ergebnis** mit Datum im Testreport (`docs/TESTREPORT.md`, Abschnitt „Erprobung WhatsApp“)
+   eintragen. Erst danach bleibt der Schalter dauerhaft an.
+8. **Abbruch** jederzeit: `LH_WHATSAPP=disabled` und die API neu starten.
 
 ## B12. Virenscanner (ClamAV)
 
@@ -441,4 +466,5 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
   Mailserver, Testmail, Vorlagen und Versandprotokoll ergänzt, Kapitel A5 „Einstellungen“ um den
   Hinweis auf neue Versionen. Teil B aus dem bisherigen Betriebshandbuch `docs/ADMINISTRATION.md`
   (Kapitel B1–B14), Kapitel B7 um die E-Mail-Einstellungen in Sys ergänzt, Kapitel B9 um Name,
-  Seite „Keine Verbindung“ und Updates der App.
+  Seite „Keine Verbindung“ und Updates der App, Kapitel B11 um den Ablauf der Erprobung von
+  WhatsApp mit dem Konto der Einrichtung.

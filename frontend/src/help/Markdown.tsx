@@ -71,6 +71,12 @@ export function Markdown({ source, query = "", images = {}, onCopyLink }: Props)
     li: withMarks("li"),
     td: withMarks("td"),
     th: withMarks("th"),
+    // Lange Befehlszeilen sind waagerecht scrollbar und müssen per Tastatur erreichbar sein (WCAG 2.1.1)
+    pre: ({ children }) => (
+      <pre tabIndex={0}>
+        {children}
+      </pre>
+    ),
     table: ({ children }) => (
       // Breite Tabellen scrollen waagerecht und sind per Tastatur erreichbar (WCAG 2.1.1).
       <div className="table-wrap" role="region" aria-label="Tabelle" tabIndex={0}>

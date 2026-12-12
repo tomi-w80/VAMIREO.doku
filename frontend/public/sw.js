@@ -33,7 +33,9 @@ self.addEventListener("activate", (event) => {
 });
 
 function fromCache(request) {
-  return caches.open(CACHE).then((cache) => cache.match(request));
+  // ignoreVary: Programmdateien tragen ihren Inhalt im Namen; ein „Vary“ des Servers (z. B. Origin
+  // oder Accept-Encoding) darf das Finden ohne Verbindung nicht verhindern.
+  return caches.open(CACHE).then((cache) => cache.match(request, { ignoreVary: true }));
 }
 
 function offlineShell() {

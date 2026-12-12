@@ -201,8 +201,8 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-409 | MUSS | 0.3.0 | Navigationsfarbe: Das bisherige doku-Grün (#0d3d30 / #155343, … | `frontend/src/navigation-colors.test.ts`, `Sidebar.test.tsx` |
 | HL-410 | MUSS | 0.4.0 | Sicherheit: CSP default-src 'self' und Sicherheits-Header im … | `backend/tests/test_proxy_header.py`, `test_health.py`, `test_attachments.py`, CI-Job `compose` (Header genau einmal) |
 | HL-411 | MUSS | 0.4.0 | Test, dass jeder Endpunkt Authentifizierung und Autorisierung prüft … | noch ohne Test |
-| HL-412 | MUSS | 0.4.0 | Mobile Endgeräte wie in der Quelle (Nr. 71 c): Bedienung ab 360 px … | noch ohne Test |
-| HL-413 | MUSS | 0.4.0 | Mitteilungen per WhatsApp (ADR 0006) werden mit übernommen (Nr. 71 … | noch ohne Test |
+| HL-412 | MUSS | 0.4.0 | Mobile Endgeräte wie in der Quelle (Nr. 71 c): Bedienung ab 360 px … | `e2e/browser/tests/mobil.spec.ts` (Telefon 360 px, Tablet 768 px: kein waagerechtes Scrollen, Schublade, 44 px), `offline.spec.ts` (Schnelldokumentation offline und Übertragung); CI-Job `e2e` |
+| HL-413 | MUSS | 0.4.0 | Mitteilungen per WhatsApp (ADR 0006) werden mit übernommen (Nr. 71 … | `backend/tests/test_whatsapp_simulation.py`, `test_messages.py` (beide **Simulation** gegen nachgebauten Dienst, TA-T03); Erprobung mit echtem Konto: `ADMINISTRATION.md` B11, Nr. 74 |
 | HL-501 | MUSS | 0.1.0 | Docker Compose mit eigenem Projektnamen vamireo-doku sowie eigenen … | noch ohne Test |
 | HL-502 | MUSS | 0.1.0 | Genau ein veröffentlichter Port, standardmäßig nur an 127.0.0.1 … | noch ohne Test |
 | HL-503 | MUSS | 0.1.0 | Der vorgeschaltete nginx beendet TLS und leitet an den … | noch ohne Test |
@@ -212,9 +212,9 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-507 | MUSS | 0.2.0 | Skripte install, update, backup, restore, uninstall und create-admin … | – (CI-Job `probelauf`) ³ |
 | HL-508 | MUSS | 0.1.0 | Das Ziel läuft parallel zur Quelle auf demselben Host, ohne Konflikte … | noch ohne Test |
 | HL-509 | MUSS | 0.1.0 | Images sind reproduzierbar gebaut. Keine CDNs, keine Webfonts von … | noch ohne Test |
-| HL-601 | MUSS | 0.4.0 | GitHub Actions: Lint, Backend- und Frontend-Tests, Build, Migration … | noch ohne Test |
+| HL-601 | MUSS | 0.4.0 | GitHub Actions: Lint, Backend- und Frontend-Tests, Build, Migration … | `.github/workflows/ci.yml`: Jobs `backend` (Lint, Tests, Migration auf PostgreSQL 17, Mailpit), `frontend`, `compose`, `skripte`, `probelauf`, `e2e` (Playwright mit axe), `images` und `trivy` (Trivy für Images und Repository) |
 | HL-602 | MUSS | 0.4.0 | Die doku-Abnahmetests aus Pflichtenheft §13 laufen im Ziel und sind … | noch ohne Test |
-| HL-603 | MUSS | 0.4.0 | Ziel ist WCAG 2.2 AA; axe meldet in den E2E-Tests keine schweren … | noch ohne Test |
+| HL-603 | MUSS | 0.4.0 | Ziel ist WCAG 2.2 AA; axe meldet in den E2E-Tests keine schweren … | `e2e/browser/tests/barrierefreiheit.spec.ts` (axe WCAG 2.2 AA, hell und dunkel, keine schweren Verstöße), axe auch in `mobil.spec.ts` und `offline.spec.ts`; CI-Job `e2e` |
 | HL-701 | MUSS | 1.0.0 | Ablauf der Umstellung (Liste unter der Tabelle), als Checkliste in … | noch ohne Test |
 | HL-702 | MUSS | 1.0.0 | ERP und project bleiben unangetastet. Bei der Umstellung wird doku in … | noch ohne Test |
 | HL-703 | SOLL | 1.0.0 | Nach der Abschaltung verweist der bisherige doku-Reiter der Quelle … | noch ohne Test |
