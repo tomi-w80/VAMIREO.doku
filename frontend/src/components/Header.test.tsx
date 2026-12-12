@@ -89,7 +89,7 @@ describe("Mein Profil", () => {
       if (init?.method === "POST") return json(null, 204);
       return json(PROFILE);
     });
-    render(<ProfileView onChanged={() => {}} />);
+    render(<ProfileView me={ME} onChanged={() => {}} />);
     expect(await screen.findByRole("cell", { name: "Tischlerei" })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Aktuelles Passwort"), { target: { value: "Altes-Passwort-123" } });
@@ -110,8 +110,59 @@ describe("Mein Profil", () => {
 
   it("verweist bei Verzeichniskonten auf AD/LDAP", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => json({ ...PROFILE, auth_source: "ldap" }));
-    render(<ProfileView onChanged={() => {}} />);
+    render(<ProfileView me={ME} onChanged={() => {}} />);
     expect(await screen.findByText(/Verzeichnisdienst \(AD\/LDAP\)/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Aktuelles Passwort")).toBeNull();
+  });
+});
+
+describe("Mein Profil – Zwei-Faktor und Info (HL-401, TA-S01)", () => {
+  it("bietet lokalen Konten die freiwillige Einrichtung und verweist auf Info und Handbuch", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => json(PROFILE));
+    const onNavigate = vi.fn();
+    render(<ProfileView me={{ ...ME, mfa_enabled: false }} onChanged={() => {}} onNavigate={onNavigate} />);
+    expect(await screen.findByRole("heading", { name: "Zwei-Faktor-Anmeldung" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Einrichten" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Changelog" }));
+    expect(onNavigate).toHaveBeenCalledWith("changelog");
+    expect(screen.getByRole("link", { name: "Handbuch (PDF)" })).toHaveAttribute("target", "_blank");
+  });
+
+  it("lässt Pflichtkonten die Zwei-Faktor-Anmeldung nicht ausschalten", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => json(PROFILE));
+    render(
+      <ProfileView me={{ ...ME, roles: ["system_admin"], mfa_enabled: true, mfa_required: true }} onChanged={() => {}} />,
+    );
+    expect(await screen.findByText(/lässt sich nicht ausschalten/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ausschalten" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Neue Wiederherstellungscodes" })).toBeInTheDocument();
+    // Ohne fachliche Rolle keine Gruppen
+    expect(screen.queryByRole("heading", { name: "Meine Gruppen" })).toBeNull();
+  });
+
+  it("schaltet freiwillige Zwei-Faktor-Anmeldung mit Passwort und Code aus", async () => {
+    const calls: { url: string; body?: string }[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      if (init?.method === "POST") {
+        calls.push({ url: String(input), body: init.body as string });
+        return json(null, 204);
+      }
+      return json(PROFILE);
+    });
+    render(<ProfileView me={{ ...ME, mfa_enabled: true }} onChanged={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ausschalten" }));
+    fireEvent.change(screen.getByLabelText("Ihr Passwort"), { target: { value: "Geheim-Passwort-1" } });
+    fireEvent.change(screen.getByLabelText("Sechsstelliger Code aus der App"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ausschalten" }));
+    await waitFor(() => expect(screen.getByText(/ist ausgeschaltet/)).toBeInTheDocument());
+    expect(calls[0].url).toBe("/api/auth/mfa/disable");
+    expect(JSON.parse(calls[0].body!)).toEqual({ code: "123456", password: "Geheim-Passwort-1" });
+  });
+
+  it("zeigt Verzeichniskonten keine Zwei-Faktor-Einstellungen", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => json({ ...PROFILE, auth_source: "ldap" }));
+    render(<ProfileView me={ME} onChanged={() => {}} />);
+    expect(await screen.findByText(/Verzeichnisdienst \(AD\/LDAP\)/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Zwei-Faktor-Anmeldung" })).toBeNull();
   });
 });

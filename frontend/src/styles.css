@@ -63,6 +63,20 @@
   --paper: #ffffff;
   --logo-bg: transparent;
   --logo-pad: 0;
+  /*
+   * Navigationsfarbe von VAMIREO.doku (TA-F01–F04): fest „Doku-Grün“ für alle Reiter, in beiden
+   * Paletten gleich (die Leiste ist immer dunkel). Deckende Werte, damit der Kontrasttest
+   * (navigation-colors.test.ts) sie direkt prüfen kann. Kontraste: docs/ARCHITEKTUR.md.
+   */
+  --nav-bg: #0d3d30;
+  --nav-bg-2: #155343;
+  --nav-hover: #204d41;
+  --nav-selected: #2f584d;
+  --nav-text: #ffffff;
+  --nav-muted: #cad4d2;
+  --nav-mark: #3fd6a8;
+  --nav-focus: #ffffff;
+  --nav-line: rgb(255 255 255 / 0.16);
   /* frühere Namen – zeigen auf die neuen Rollen */
   --lh-blue: var(--primary);
   --lh-blue-dark: var(--primary-strong);
@@ -108,6 +122,20 @@
   --danger: #b3261e;
   --danger-strong: #8c1d18;
   --danger-fg: #ffb4ab;
+  /*
+   * Navigationsfarbe von VAMIREO.doku (TA-F01–F04): fest „Doku-Grün“ für alle Reiter, in beiden
+   * Paletten gleich (die Leiste ist immer dunkel). Deckende Werte, damit der Kontrasttest
+   * (navigation-colors.test.ts) sie direkt prüfen kann. Kontraste: docs/ARCHITEKTUR.md.
+   */
+  --nav-bg: #0d3d30;
+  --nav-bg-2: #155343;
+  --nav-hover: #204d41;
+  --nav-selected: #2f584d;
+  --nav-text: #ffffff;
+  --nav-muted: #cad4d2;
+  --nav-mark: #3fd6a8;
+  --nav-focus: #ffffff;
+  --nav-line: rgb(255 255 255 / 0.16);
   --danger-bg: #3d1e1c;
   --danger-bg-strong: #5a2622;
   --violet-bg: #2b2545;
@@ -165,6 +193,20 @@
     --danger: #b3261e;
     --danger-strong: #8c1d18;
     --danger-fg: #ffb4ab;
+    /*
+     * Navigationsfarbe von VAMIREO.doku (TA-F01–F04): fest „Doku-Grün“ für alle Reiter, in beiden
+     * Paletten gleich (die Leiste ist immer dunkel). Deckende Werte, damit der Kontrasttest
+     * (navigation-colors.test.ts) sie direkt prüfen kann. Kontraste: docs/ARCHITEKTUR.md.
+     */
+    --nav-bg: #0d3d30;
+    --nav-bg-2: #155343;
+    --nav-hover: #204d41;
+    --nav-selected: #2f584d;
+    --nav-text: #ffffff;
+    --nav-muted: #cad4d2;
+    --nav-mark: #3fd6a8;
+    --nav-focus: #ffffff;
+    --nav-line: rgb(255 255 255 / 0.16);
     --danger-bg: #3d1e1c;
     --danger-bg-strong: #5a2622;
     --violet-bg: #2b2545;
@@ -225,10 +267,7 @@ a, a:visited { color: var(--link); }
 :root { --header-h: 64px; --sidebar-w: 280px; }
 .layout { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: calc(100vh - var(--header-h)); }
 .sidebar {
-  /* Farbe je Modul (Logofarben, abgedunkelt für hellen Text): gesetzt über .sidebar--doku/--sys */
-  --nav-bg: #0c2c52; --nav-bg-2: #123f73; --nav-mark: #66b2ff;
-  --nav-text: #ffffff; --nav-muted: rgb(255 255 255 / 0.78); --nav-hover: rgb(255 255 255 / 0.08);
-  --nav-selected: rgb(255 255 255 / 0.14); --nav-line: rgb(255 255 255 / 0.16);
+  /* Farben aus den Variablen --nav-* oben (eine Stelle, TA-F03) */
   background: var(--nav-bg);
   color: var(--nav-text);
   border-right: 1px solid var(--nav-line);
@@ -244,10 +283,7 @@ a, a:visited { color: var(--link); }
   html { scroll-padding-top: calc(var(--header-h) + 0.5rem); }
   .app-header { position: sticky; top: 0; z-index: 20; height: var(--header-h); min-height: 0; }
 }
-/* doku = Grün, sys = Blau (Logofarben #009088, #0070e4) */
-.sidebar--doku { --nav-bg: #0d3d30; --nav-bg-2: #155343; --nav-mark: #3fd6a8; }
-.sidebar--sys { --nav-bg: #0c2c52; --nav-bg-2: #123f73; --nav-mark: #66b2ff; }
-.sidebar :focus-visible { outline-color: #ffffff; }
+.sidebar :focus-visible { outline-color: var(--nav-focus); }
 .side-tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--nav-line); }
 .side-tab {
   flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.2rem;
@@ -1208,3 +1244,26 @@ tr.reversed td { text-decoration: line-through; color: var(--muted, #5f6b7a); }
 .item-panel > .card { border: none; box-shadow: none; padding: 0; background: transparent; }
 .item-panel > .card > .card-head h2 { font-size: 1.1rem; }
 .item-panel > form > .form-grid--two > fieldset { border: 1px solid var(--border-soft); border-radius: 8px; padding: 0.5rem 0.9rem 0.8rem; }
+
+/* Zwei-Faktor-Anmeldung (HL-401) */
+.mfa-steps { padding-left: 1.25rem; margin: 0 0 0.75rem; }
+.mfa-qr { display: block; width: 220px; height: 220px; padding: 8px; background: #ffffff; border: 1px solid var(--border); border-radius: 6px; }
+.mfa-secret { font-size: 1rem; letter-spacing: 0.04em; overflow-wrap: anywhere; }
+.mfa-code-list { columns: 2 12rem; padding-left: 1.75rem; margin: 0.75rem 0; }
+.mfa-code-list li { margin-bottom: 0.3rem; }
+.mfa-code-list code { font-size: 1rem; }
+@media print {
+  body:has(.mfa-codes) .sidebar, body:has(.mfa-codes) .app-header { display: none; }
+}
+
+/* Links zu anderen VAMIREO-Anwendungen unten in der Navigation (TA-Q01) */
+.side-apps { border-bottom: 1px solid var(--nav-line); padding-bottom: 0.5rem; margin-bottom: 0.25rem; }
+.side-apps-title { margin: 0 0.75rem 0.25rem; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--nav-muted); }
+.side-app { text-decoration: none; }
+.side-app-mark {
+  display: inline-grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: 4px;
+  border: 1px solid var(--nav-mark); color: var(--nav-text); font-size: 0.8rem; font-weight: 800;
+}
+@media (min-width: 901px) {
+  .sidebar--collapsed .side-apps-title { display: none; }
+}

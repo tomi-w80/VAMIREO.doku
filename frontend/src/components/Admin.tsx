@@ -12,6 +12,8 @@ import { AdminOrg } from "./admin/AdminOrg";
 import { AdminOrganization } from "./admin/AdminOrganization";
 import { AdminMail } from "./admin/AdminMail";
 import { AdminUsers } from "./admin/AdminUsers";
+import { AdminAudit } from "./admin/AdminAudit";
+import { AdminSettings } from "./admin/AdminSettings";
 import { CsvImport } from "./admin/CsvImport";
 
 export type AdminTab =
@@ -30,7 +32,9 @@ export type AdminTab =
   | "permissions"
   | "users"
   | "directory"
-  | "mail";
+  | "mail"
+  | "settings"
+  | "audit";
 
 /** Wer einen Bereich sieht: feste Rolle oder Recht aus „Rollen & Rechte“. */
 export const ACCESS: Record<AdminTab, { roles?: string[]; perms?: string[] }> = {
@@ -39,20 +43,22 @@ export const ACCESS: Record<AdminTab, { roles?: string[]; perms?: string[] }> = 
   departments: { perms: ["departments.manage"] },
   org: { perms: ["groups.manage"] },
   categories: { perms: ["doc_categories.manage"] },
-  organization: { perms: ["organization.manage"] },
   "contact-persons": { perms: ["contacts.read", "contacts.edit"] },
   "contact-roles": { perms: ["contact_roles.manage"] },
   "client-doc-types": { perms: ["client_doc_types.manage"] },
   "consent-purposes": { perms: ["consent_purposes.manage"] },
   "phone-purposes": { perms: ["phone_purposes.manage"] },
   "message-templates": { perms: ["messages.templates.manage"] },
-  // fest: Rechtevergabe nur Organisationsadministration, Benutzer nur Systemadministration
-  permissions: { roles: ["org_admin"] },
+  // Sys-Bereich (HL-402, HL-404): nur die Systemadministration – lokale Konten mit Zwei-Faktor
   users: { roles: ["system_admin"] },
+  permissions: { roles: ["system_admin"] },
+  organization: { roles: ["system_admin"] },
   // AD: Übernahme durch die Systemadministration, Einstellungen/Test nur Verzeichnisadministration
   directory: { roles: ["system_admin", "directory_admin"] },
   // E-Mail-Warteschlange (HL-103): entscheidet die Systemadministration
   mail: { roles: ["system_admin"] },
+  settings: { roles: ["system_admin"] },
+  audit: { roles: ["system_admin"] },
 };
 
 export function mayOpen(me: Me, tab: AdminTab): boolean {
@@ -117,6 +123,8 @@ export function Admin({ me, tab, onMeChanged }: { me: Me; tab: AdminTab; onMeCha
       {tab === "users" && <AdminUsers me={me} />}
       {tab === "directory" && <AdminDirectory me={me} />}
       {tab === "mail" && <AdminMail />}
+      {tab === "settings" && <AdminSettings />}
+      {tab === "audit" && <AdminAudit />}
     </div>
   );
 }

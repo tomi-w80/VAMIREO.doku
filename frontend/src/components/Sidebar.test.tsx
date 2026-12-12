@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Me } from "../api";
 import { CHANGELOG } from "../changelog";
@@ -215,14 +215,15 @@ describe("Modul-Reiter", () => {
     expect(document.getElementById("sidebar")).toHaveClass("sidebar--doku");
   });
 
-  it("wechselt per Klick das Menü und die Farbe, ohne die Seite zu wechseln", () => {
+  it("wechselt per Klick das Menü, die Farbe bleibt die von VAMIREO.doku (TA-F01)", () => {
     const onNavigate = show("home");
     fireEvent.click(screen.getByRole("tab", { name: /sys/ }));
     expect(onNavigate).not.toHaveBeenCalled();
     expect(screen.getByRole("tab", { name: /sys/ })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "Software-Info" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Übersicht" })).toBeNull();
-    expect(document.getElementById("sidebar")).toHaveClass("sidebar--sys");
+    expect(document.getElementById("sidebar")).toHaveClass("sidebar--doku");
+    expect(document.getElementById("sidebar")).not.toHaveClass("sidebar--sys");
     fireEvent.click(screen.getByRole("button", { name: "Software-Info" }));
     expect(onNavigate).toHaveBeenCalledWith("info");
   });
@@ -244,7 +245,8 @@ describe("Modul-Reiter", () => {
     show("erp:items", ["erp_admin"]);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["doku", "erp", "sys"]);
     expect(screen.getByRole("tab", { name: /erp/ })).toHaveAttribute("aria-selected", "true");
-    expect(document.getElementById("sidebar")).toHaveClass("sidebar--erp");
+    // Eine feste Farbe je Anwendung, nicht je Reiter
+    expect(document.getElementById("sidebar")).toHaveClass("sidebar--doku");
   });
 
   it("folgt dem Modul, wenn von außen in ein anderes Modul navigiert wird", () => {
@@ -257,5 +259,30 @@ describe("Modul-Reiter", () => {
     );
     expect(screen.getByRole("tab", { name: /sys/ })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "Benutzer" })).toHaveAttribute("aria-current", "page");
+  });
+});
+
+describe("Links zu anderen VAMIREO-Anwendungen (HL-405, TA-Q01–Q04)", () => {
+  const json = (b: unknown) => new Response(JSON.stringify(b), { headers: { "Content-Type": "application/json" } });
+
+  it("zeigt nur die vom Server gelieferten Links, im neuen Tab und ohne Kennungen", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      json({ apps: [{ name: "VAMIREO.erp", url: "https://erp.example" }] }),
+    );
+    render(<Sidebar me={me(["staff"])} items={NAV} active="info" open onNavigate={() => {}} onLogout={() => {}} />);
+    const link = await screen.findByRole("link", { name: /VAMIREO\.erp/ });
+    expect(link).toHaveAttribute("href", "https://erp.example");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(screen.getByRole("heading", { name: "VAMIREO-Anwendungen" })).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it("zeigt ohne Links keinen Abschnitt", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async () => json({ apps: [] }));
+    render(<Sidebar me={me(["staff"])} items={NAV} active="info" open onNavigate={() => {}} onLogout={() => {}} />);
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/settings/apps", expect.anything()));
+    expect(screen.queryByRole("heading", { name: "VAMIREO-Anwendungen" })).toBeNull();
+    vi.restoreAllMocks();
   });
 });

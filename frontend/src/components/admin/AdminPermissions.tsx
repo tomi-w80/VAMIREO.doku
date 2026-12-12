@@ -29,8 +29,8 @@ const toSets = (g: Record<string, string[]>): Grants =>
   Object.fromEntries(Object.entries(g).map(([r, keys]) => [r, new Set(keys)]));
 
 /**
- * VAMIREO.sys → Rollen & Rechte (Entscheidung Nr. 26, AUTH-009).
- * Nur die Organisationsadministration; jede Änderung wird protokolliert.
+ * Sys → Benutzer und Rechte → Rollen und Rechte (Entscheidung Nr. 26, AUTH-009, HL-404).
+ * Nur die Systemadministration; jede Änderung wird protokolliert.
  * Welche Klienten jemand sieht, regeln weiterhin allein die Zuordnungen.
  */
 export function AdminPermissions({ onSaved }: { onSaved?: () => void }) {
@@ -82,12 +82,11 @@ export function AdminPermissions({ onSaved }: { onSaved?: () => void }) {
 
   return (
     <>
-      <Section id="adm-perm" title="Rollen & Rechte">
+      <Section id="adm-perm" title="Rollen und Rechte">
         <p className="muted">
           Legt fest, was jede Rolle tun darf. <strong>Welche Klienten</strong> jemand sieht, regeln
-          weiterhin allein die Gruppen- und Direktzuordnungen. Die Benutzerverwaltung bleibt der
-          Systemadministration, die Rechtevergabe der Organisationsadministration vorbehalten. Jede
-          Änderung wird protokolliert.
+          weiterhin allein die Gruppen- und Direktzuordnungen. Benutzerverwaltung und Rechtevergabe
+          liegen bei der Systemadministration. Jede Änderung wird protokolliert.
         </p>
         <div className="table-wrap">
           <table className="grouped perm-matrix">
