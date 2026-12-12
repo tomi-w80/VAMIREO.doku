@@ -1,8 +1,25 @@
 # Betriebsskripte
 
-Noch leer. Die Skripte für Installation, Update, Sicherung und Wiederherstellung sowie die
-Übernahme der Testdaten aus dem VAMIREO-Gesamtsystem kommen mit Version 0.2.0
-(HL-301–308, HL-507, siehe `docs/ANFORDERUNG_HERAUSLOESUNG.md`, Abschnitt 7).
+Für den Server von VAMIREO.doku (HL-507, TA-B05). Alle Skripte laufen aus dem Wurzelverzeichnis der
+Arbeitskopie heraus und zeigen mit `-h` ihre Hilfe. Schritte und Hintergründe:
+`docs/INSTALLATION.md` (Abschnitte 3–5, 8, 9 und 16), Verschlüsselung: ADR 0016.
 
-Bis dahin beschreibt `docs/INSTALLATION.md` die Schritte von Hand. Die Sicherung dort ist
-ausdrücklich vorläufig.
+| Skript | Zweck |
+|---|---|
+| `install --url https://DOMAIN [--nur-konfiguration]` | `.env` und Passphrase anlegen (Geheimnisse zufällig), bauen, starten |
+| `create-admin vorname.nachname --name "…"` | erstes Administratorkonto (nicht nach einer Übernahme) |
+| `update [vX.Y.Z] [--ohne-sicherung]` | sichern, Tag auschecken, neu bauen, starten |
+| `backup [ordner]` | verschlüsselte Sicherung von Datenbank und Dateiablage nach `backups/` |
+| `restore DATEI [--ja]` | Sicherung prüfen und Datenbank und Dateiablage ersetzen |
+| `uninstall [--alles] [--ja]` | Dienste entfernen; mit `--alles` auch Datenbank und Dateien |
+| `export-from-vamireo --quelle DIR --ziel DATEI` | auf dem Server von VAMIREO 0.37.5: Übergabedatei erstellen |
+| `import-from-vamireo DATEI [--behalten]` | im Ziel: Übergabedatei einspielen, Protokoll nach `protokolle/` |
+
+Gemeinsame Funktionen stehen in `lib.sh`. Die Tabellenliste der Übernahme steht in
+`uebernahme-tabellen.txt`; ein Test vergleicht sie mit der Anwendung.
+
+Für Tests lassen sich über Umgebungsvariablen eine andere `.env` (`DOKU_ENV_FILE`), zusätzliche
+Compose-Dateien (`DOKU_COMPOSE_FILES`), eine Auswahl der Dienste (`DOKU_SERVICES`), eine andere
+Passphrase-Datei (`DOKU_BACKUP_PASSPHRASE_FILE`) und ein anderer Sicherungsordner
+(`DOKU_BACKUP_DIR`) setzen; `DOKU_BUILD=0` startet ohne Bauen. Den Probelauf der CI beschreibt
+`e2e/uebernahme/probelauf.sh`.

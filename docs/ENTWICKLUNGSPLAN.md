@@ -11,8 +11,8 @@ Versionen nach „Keep a Changelog“ und Semantic Versioning; die Nummer steht 
 
 | Version | Status | Inhalt | Anforderungen | Aufwand |
 |---|---|---|---|---|
-| 0.1.0 | **in Arbeit** | Lauffähiges Ziel: Code herausgelöst, Kopplungen gelöst, Grundmigration, PostgreSQL 17, Compose mit Proxy-Container, Betrieb hinter nginx, CI-Grundgerüst | HL-001–007, 101–107, 201–204, 501–506, 508, 509 | 8–12 AT |
-| 0.2.0 | geplant | Übernahme der Testdaten mit Probelauf in der CI; Skripte für Betrieb, Sicherung und Wiederherstellung | HL-301–308, 507 | 4–6 AT |
+| 0.1.0 | fertig | Lauffähiges Ziel: Code herausgelöst, Kopplungen gelöst, Grundmigration, PostgreSQL 17, Compose mit Proxy-Container, Betrieb hinter nginx, CI-Grundgerüst | HL-001–007, 101–107, 201–204, 501–506, 508, 509 | 8–12 AT |
+| 0.2.0 | **fertig, Abnahme offen** | Übernahme der Testdaten mit Probelauf in der CI; Skripte für Betrieb, Sicherung und Wiederherstellung | HL-301–308, 507 | 4–6 AT |
 | 0.3.0 | geplant | Zwei-Faktor für die Administration, Sys-Rechte nur lokal, Sys-Pflichtgliederung, Links zu anderen Anwendungen, Navigationsfarbe | HL-401, 402, 404, 405, 409 | 4–6 AT |
 | 0.4.0 | geplant | Handbücher in der Anwendung, E-Mail nach TA §8, PWA-Name, mobile Endgeräte, WhatsApp-Anbindung mit Test, Sicherheits-Header, Endpunkt-Test, E2E mit axe, Trivy, Dokumente nach TA §13.2 | HL-406–408, 410–413, 601–603 | 5–8 AT |
 | 0.5.0 | geplant | Windows-Anmeldung über Kerberos | HL-403 | 3–5 AT |

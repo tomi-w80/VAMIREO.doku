@@ -64,10 +64,15 @@ Installiert wird immer ein **Release-Tag** (`vX.Y.Z`), nie ein beliebiger Zwisch
 
 ```bash
 cd /docker/vamireo-doku
-cp .env.example .env && chmod 600 .env
-sed -i "s|^LH_SECRET_KEY=.*|LH_SECRET_KEY=$(openssl rand -hex 32)|; s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env
+scripts/install --url https://DOMAIN --nur-konfiguration
 nano .env
 ```
+
+`scripts/install` legt `.env` aus `.env.example` an (nur für root lesbar), trägt die Adresse ein
+und erzeugt Sitzungsschlüssel und Datenbankpasswort. Außerdem erzeugt es die Passphrase für die
+Sicherungen in `secrets/backup-passphrase` (Abschnitt 9). Vorhandene Dateien überschreibt es nie.
+Mit `--nur-konfiguration` startet es noch nichts, damit `.env` vorher geprüft werden kann.
+Benötigt werden auf dem Server `docker` mit Compose-Plugin, `openssl` und `gpg`.
 
 In `.env` setzen bzw. prüfen:
 
@@ -104,13 +109,12 @@ aber **mitsichern**.
 
 ```bash
 cd /docker/vamireo-doku
-docker compose --env-file .env up -d --build
-docker compose --env-file .env ps
+scripts/install
 ```
 
-Der erste Start dauert einige Minuten: Images bauen, Datenbank anlegen (Grundmigration),
-Virensignaturen laden. Bis `clamav` „healthy“ ist, lehnt VAMIREO.doku Datei-Uploads ab – das ist
-gewollt.
+Das Skript baut die Images, startet alle Dienste und wartet, bis sie bereit sind. Der erste Start
+dauert einige Minuten: Images bauen, Datenbank anlegen (Grundmigration), Virensignaturen laden.
+Bis `clamav` „healthy“ ist, lehnt VAMIREO.doku Datei-Uploads ab – das ist gewollt.
 
 Kurztest auf dem Host:
 
@@ -120,8 +124,14 @@ curl -s http://127.0.0.1:8090/api/health/ready
 
 ## 5. Ersten Administrator anlegen
 
+**Bei der Umstellung von VAMIREO entfällt dieser Schritt:** Zuerst die Testdaten übernehmen
+(Abschnitt 16). Dabei kommen alle Konten mit ihren Passwörtern mit; die Übernahme setzt eine Datenbank
+ohne doku-Daten voraus.
+
+Bei einer Neuinstallation ohne Übernahme:
+
 ```bash
-docker compose --env-file .env exec api python -m app.cli create-admin vorname.nachname --name "Vorname Nachname"
+scripts/create-admin vorname.nachname --name "Vorname Nachname"
 ```
 
 Das Passwort wird verdeckt abgefragt. Das Konto hat System- **und** Organisationsadministration.
@@ -200,36 +210,78 @@ dem Admin-Konto anmelden.
 4. **sys → Rollen & Rechte:** Startwerte prüfen.
 5. **Klienten:** nur **synthetische** Testklienten anlegen oder per CSV importieren.
 
-Die Übernahme der Testdaten aus VAMIREO beschreibt die Anforderung
-(`docs/ANFORDERUNG_HERAUSLOESUNG.md`); das Skript dafür folgt in einer späteren Version.
+Nach einer Übernahme aus VAMIREO (Abschnitt 16) sind Organisation, Kataloge, Gruppen, Benutzer
+und Klienten schon vorhanden; dann nur prüfen.
 
 ## 8. Updates und Rollback
 
-Vor **jedem** Update sichern (Abschnitt 9). Dann:
+```bash
+cd /docker/vamireo-doku
+scripts/update vX.Y.Z
+```
+
+Das Skript erstellt zuerst eine Sicherung (Abschnitt 9), holt dann den Tag, baut die Images neu und
+startet die Dienste. Es bricht ab, wenn die Arbeitskopie lokale Änderungen hat. Die Datenbank wird
+beim Start automatisch migriert. Danach unter *Software-Info* prüfen, dass **Version Oberfläche**
+und **Version Server** übereinstimmen.
+
+**Rollback:** alten Tag auschecken **und** die Sicherung von vor dem Update wiederherstellen:
+
+```bash
+git checkout vALT
+scripts/restore backups/vamireo-doku-…-vALT.tar.gpg
+```
+
+## 9. Datensicherung und Wiederherstellung
+
+**Sichern:**
 
 ```bash
 cd /docker/vamireo-doku
-git fetch --tags
-git checkout vX.Y.Z        # gewünschte neue Version
-docker compose --env-file .env up -d --build
+scripts/backup                 # Standardordner backups/, sonst: scripts/backup /pfad/zum/ordner
 ```
 
-Die Datenbank wird beim Start automatisch migriert. Danach unter *Software-Info* prüfen, dass
-**Version Oberfläche** und **Version Server** übereinstimmen.
+Eine Sicherung ist **eine** Datei `vamireo-doku-<Zeitpunkt>-v<Version>.tar.gpg` mit einer
+Prüfsummendatei `.sha256` daneben. Sie enthält die Datenbank (`pg_dump`) und die gesamte
+Dateiablage (Volume `vamireo-doku_files`: Profilfotos, Unterschriftsbilder, Anhänge, Dokumente der
+Klientenakte, Organisationslogo). Sie ist mit GnuPG (AES-256) verschlüsselt (ADR 0016); der
+Schlüssel ist die Passphrase in `secrets/backup-passphrase`. Am Ende zeigt das Skript Größe, Anzahl
+der Dateien, Migrationsstand und Dauer – keine Inhalte.
 
-**Rollback:** alten Tag auschecken **und** die Sicherung von vor dem Update wiederherstellen.
+**Nicht in der Sicherung** und deshalb getrennt aufzubewahren (z. B. im Passwort-Tresor der
+Einrichtung):
+- `secrets/backup-passphrase` – **ohne sie ist keine Wiederherstellung möglich**,
+- `.env` – lässt sich notfalls mit `scripts/install --nur-konfiguration` neu erzeugen; dann
+  `LH_PUBLIC_URL` und geänderte Werte wieder eintragen.
 
-## 9. Datensicherung (vorläufig)
+Die Sicherungen gehören zusätzlich auf ein System außerhalb der VM (TA-B06). Eine tägliche
+Sicherung per cron, Ausgabe nur Dateiname, Zahlen und Dauer:
 
-Bis die Skripte `backup` und `restore` vorliegen (HL-507), mindestens vor jedem Update und
-regelmäßig **alle drei Teile** sichern: Datenbank, Dateiablage, Konfiguration.
+```
+15 2 * * * cd /docker/vamireo-doku && scripts/backup >> /var/log/vamireo-doku-backup.log 2>&1
+```
+
+Alte Sicherungen löscht das Skript nicht; die Aufbewahrungsdauer legt der Betrieb fest.
+
+**Wiederherstellen:**
 
 ```bash
-cd /docker/vamireo-doku && mkdir -p /root/vamireo-doku-backup && TS=$(date +%Y%m%d-%H%M)
-docker compose --env-file .env exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > /root/vamireo-doku-backup/db-$TS.dump
-docker run --rm -v vamireo-doku_files:/data:ro -v /root/vamireo-doku-backup:/backup alpine tar czf /backup/files-$TS.tar.gz -C /data .
-cp .env /root/vamireo-doku-backup/env-$TS && chmod 600 /root/vamireo-doku-backup/*
+scripts/restore backups/vamireo-doku-<Zeitpunkt>-v<Version>.tar.gpg
 ```
+
+Das Skript prüft Prüfsumme, Passphrase und Inhalt der Sicherung und fragt dann nach dem Wort
+`WIEDERHERSTELLEN`. Danach ersetzt es Datenbank **und** Dateiablage vollständig, startet die
+Dienste und zeigt Version, Migrationsstand, Anzahl der Dateien und Dauer. Eine Sicherung einer
+älteren Version lässt sich in eine neuere einspielen (die Datenbank wird beim Start migriert);
+eine Sicherung einer **neueren** Version lehnt das Skript ab.
+
+Die Wiederherstellung wird in der CI bei jeder Änderung geprüft (Job `probelauf`). Zusätzlich
+mindestens einmal vor dem Echtbetrieb und danach regelmäßig auf einer Test-VM wiederherstellen und
+die Dauer notieren.
+
+**Deinstallieren:** `scripts/uninstall` hält alle Dienste an und entfernt die Container.
+`scripts/uninstall --alles` löscht nach Eingabe von `LÖSCHEN` zusätzlich Datenbank und Dateiablage.
+`.env`, `secrets/` und `backups/` bleiben in beiden Fällen erhalten.
 
 Die Volumes heißen `vamireo-doku_db-data`, `vamireo-doku_files` und `vamireo-doku_clamav-db` und
 sind damit von denen von VAMIREO (`vamireo_…`) getrennt.
@@ -489,7 +541,7 @@ Bei einem Wechsel:
 
 1. DNS: neuen **A-Record** anlegen (kein CNAME).
 2. nginx: `server_name` und Zertifikat für die neue Domain.
-3. `.env`: `LH_PUBLIC_URL=https://NEUE-DOMAIN`, dann `docker compose --env-file .env up -d`.
+3. `.env`: `LH_PUBLIC_URL=https://NEUE-DOMAIN`, dann `scripts/install` (startet mit der neuen Adresse neu).
 4. Kerberos (sobald eingerichtet): neuen SPN `HTTP/NEUE-DOMAIN` und neue Keytab (Abschnitt 15).
 5. Benutzer: Die App ist an die Adresse gebunden. **Vorher** alle Geräte die noch nicht
    übertragenen Schnelldokumentationen senden lassen (App mit Verbindung öffnen, angemeldet sein),
@@ -506,6 +558,65 @@ Die Anmeldung per Kerberos am Terminalserver ist vor Version 1.0.0 vorgesehen (N
   (`setspn -S HTTP/DOMAIN DOMÄNE\dienstkonto`).
 - **Keytab:** Die Keytab wird später nur lesbar in den Container `api` eingebunden; sie gehört wie
   `.env` nie ins Git.
+
+## 16. Umstellung von VAMIREO: Übernahme der Testdaten
+
+Die doku-Daten aus dem VAMIREO-Gesamtsystem (Version **0.37.5**, Migrationsstand `0042`) werden
+einmalig übernommen (HL-301 … HL-308). ERP und project bleiben dort unverändert. Ablauf als
+Checkliste (HL-701):
+
+- [ ] **1. Ziel bereit:** VAMIREO.doku ist nach den Abschnitten 1–4 und 6 installiert, mit
+      Demodaten abgenommen und danach **leer** neu installiert (`scripts/uninstall --alles`,
+      `scripts/install`). Kein Administratorkonto anlegen.
+- [ ] **2. Offline-Einträge senden:** Alle Geräte mit der Offline-Schnelldokumentation übertragen
+      ihre noch nicht gesendeten Einträge an VAMIREO (App mit Verbindung öffnen, angemeldet sein).
+      Der Offline-Speicher gehört zur alten Adresse und zieht nicht mit um.
+- [ ] **3. Nutzung beenden:** Das Ende der doku-Nutzung in VAMIREO ist angekündigt; ab jetzt wird
+      dort nichts mehr dokumentiert.
+- [ ] **4. Ausfuhr** auf dem Server von VAMIREO. Dafür wird dort eine Arbeitskopie von
+      VAMIREO.doku gebraucht (nur für das Skript; auf demselben Host ist es die des Ziels):
+
+  ```bash
+  cd /docker/vamireo-doku
+  scripts/export-from-vamireo --quelle /docker/vamireo --ziel /root/uebergabe.tar.gpg
+  ```
+
+  `--quelle` ist das Verzeichnis von VAMIREO mit `infra/compose.yaml` und `infra/.env`. Das Skript
+  ändert an VAMIREO nichts: Es liest per `pg_dump --data-only` die Tabellen aus
+  `scripts/uebernahme-tabellen.txt` samt `alembic_version` sowie die Dateiordner `photos`,
+  `attachments`, `signatures` und `organization`. Daraus entsteht eine verschlüsselte
+  Übergabedatei mit `.sha256` daneben; der unverschlüsselte Zwischenstand wird gelöscht.
+  Verschlüsselt wird mit `secrets/backup-passphrase` dieser Arbeitskopie (fehlt sie, wird sie
+  erzeugt) oder mit `--passphrase-file DATEI`.
+  Läuft das Ziel auf einem **anderen** Server: Übergabedatei und `.sha256` dorthin kopieren
+  (z. B. `scp`), die Passphrase **getrennt** davon übertragen und im Ziel mit `--passphrase-file`
+  angeben.
+- [ ] **5. Einspielen** im Ziel:
+
+  ```bash
+  cd /docker/vamireo-doku
+  scripts/import-from-vamireo /root/uebergabe.tar.gpg
+  ```
+
+  Das Skript prüft Prüfsumme und Passphrase. Die Anwendung prüft den Migrationsstand `0042`, die
+  Zeilenzahlen und Prüfsummen aus der Ausfuhr und dass das Ziel noch keine doku-Daten hat. Dann
+  spielt sie alles in **einer** Transaktion ein. Bei jeder Abweichung bricht sie ab, und im Ziel
+  bleibt nichts zurück. Nicht übernommen werden Anmeldesitzungen, die E-Mail-Warteschlange, ERP-
+  und project-Rollen und -Rechte sowie Protokolleinträge, die mit `erp.` oder `project.` beginnen.
+  Fehlen der Quelle Rechte, die es erst in VAMIREO.doku gibt, bekommen die Rollen dafür die
+  Startwerte.
+- [ ] **6. Protokoll prüfen:** `protokolle/uebernahme-<Zeitpunkt>.txt` enthält nur Zahlen und
+      Prüfsummen und endet mit „Ergebnis: ohne Abweichung übernommen“. Die Übergabedatei ist danach
+      gelöscht; das Protokoll vermerkt es (HL-308). Mit `--behalten` bleibt sie erhalten.
+      Das Protokoll aufbewahren (Abnahme, HL-306).
+- [ ] **7. Stichprobe** durch die Projektleitung im Ziel: Anmeldung mit bisherigem Passwort,
+      Klienten, Dokumentationen, Anhänge, Unterschriften. Danach Freigabe.
+- [ ] **8. Erste Sicherung:** `scripts/backup`.
+- [ ] **9. Anwender:** App unter der neuen Adresse installieren und neu anmelden.
+- [ ] **10. Sperre in VAMIREO:** allen Benutzern die doku-Rollen entziehen und prüfen, dass kein
+      doku-Zugriff mehr besteht (HL-702). Vorher die Fachbereiche in VAMIREO fertig pflegen.
+
+Den gleichen Ablauf mit Demodaten prüft die CI bei jeder Änderung (`e2e/uebernahme/probelauf.sh`).
 
 ## Checkliste vor echten Daten
 

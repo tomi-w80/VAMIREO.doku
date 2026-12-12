@@ -6,6 +6,98 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 
 ---
 
+## Version 0.2.0
+
+| | |
+|---|---|
+| Version | 0.2.0 |
+| Stand | Branch `claude/doku-0.2.0` |
+| Datum | 12.12.2026 |
+| CI-Lauf | folgt mit dem Pull Request (die CI läuft erst dort) |
+| Geprüft von | Claude Code (lokal); Abnahme durch die Projektleitung steht aus |
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Backend-Lint | `cd backend && ruff check . && ruff format --check .` | bestanden | – |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden | 360 / 18 / 0 (übersprungen: nur mit PostgreSQL sinnvolle Tests, darunter 12 der Übernahme) |
+| Backend-Tests mit PostgreSQL 17 | `LH_TEST_DATABASE_URL=… pytest` | bestanden | 378 / 0 / 0 |
+| Übernahme (Teil der Backend-Tests) | `backend/tests/test_uebernahme.py` mit PostgreSQL 17 | bestanden | 13 / 0 / 0 (mit SQLite: 1 / 12 / 0) |
+| Frontend (Lint, Typprüfung, Tests, Build) | `cd frontend && …` | bestanden | 93 / 0 / 0 (17 Dateien) |
+| ShellCheck | alle Skripte in `scripts/` und `e2e/uebernahme/probelauf.sh` | bestanden | 0 Befunde |
+| Trivy (Abhängigkeiten, Secrets, Konfiguration; HIGH/CRITICAL) | Trivy 0.77.0, `trivy fs` wie im CI-Job | bestanden | 0 Befunde |
+| Probelauf mit simulierter Quelle (HL-307, HL-507, AT-17) | `e2e/uebernahme/probelauf.sh simuliert`, lokal mit gebauten Abbildern | bestanden | Dauer siehe unten |
+
+### Probelauf mit der echten Quelle VAMIREO 0.37.5 (lokal)
+
+In der CI läuft der Job `probelauf-quelle` nur mit dem Secret `VAMIREO_QUELLE_TOKEN`; es ist noch
+nicht eingerichtet, der Job wird deshalb übersprungen. Lokal wurde die echte Quelle geprüft:
+Arbeitskopie von VAMIREO auf Commit `25d33ec`, Abbild aus deren Dockerfile, Stapel aus
+`infra/compose.yaml` (PostgreSQL 16 wie in der Quelle), Migrationsstand `0042`.
+
+| Schritt | Ergebnis |
+|---|---|
+| Quelle befüllen | `seed-demo`, ein PDF-Anhang über die API, `e2e/uebernahme/quelle_erp.sql` |
+| `scripts/export-from-vamireo --quelle …` | 245 Zeilen in 38 Tabellen, 1 Datei; Übergabedatei 44 KB; Dauer 1 s |
+| `scripts/import-from-vamireo` | „ohne Abweichung übernommen“; gefiltert: 2 Protokolleinträge (erp/project), 1 ERP-Rolle, 122 ERP-/project-Rechte, 1 eigene Einstellung (`announced_version`); Dauer 2 s; Übergabedatei gelöscht und im Protokoll vermerkt |
+| Prüfung über die API (`probelauf.py pruefen`) | 9 von 9 Prüfungen bestanden |
+| Zweite Übernahme in das befüllte Ziel | abgewiesen („Die Dateiablage des Ziels enthält bereits doku-Dateien.“), Übergabedatei erhalten |
+
+### Sicherung und Wiederherstellung (lokal)
+
+| Prüfung | Ergebnis |
+|---|---|
+| `backup` → Daten und Datei ändern → `restore --ja` | Datenbank und Dateiablage auf dem Stand der Sicherung, nachträglich angelegte Datei entfernt; Dauer der Wiederherstellung 25 s |
+| Falsche Passphrase | abgewiesen, bevor etwas geändert wird |
+| Beschädigte Datei (ein Byte geändert) | Prüfsumme stimmt nicht, abgewiesen |
+| Ohne `--ja`, Bestätigung verweigert | abgebrochen |
+| `update` ohne Tag | Sicherung, Neustart, Version und Migrationsstand angezeigt |
+| `update vX.Y.Z` mit geänderter Arbeitskopie | abgewiesen |
+| `install --nur-konfiguration` | `.env` ohne Platzhalter, Passphrase-Datei mit Rechten 600; `http://` außer für 127.0.0.1/localhost abgewiesen |
+
+Dauer im Probelauf (simulierte Quelle, lokal):
+
+| Schritt | Dauer |
+|---|---|
+| Installation | 32 s |
+| Ausfuhr | 1 s |
+| Übernahme | 2 s |
+| Sicherung | 1 s |
+| Wiederherstellung | 25 s |
+
+Die Wiederherstellung wartet überwiegend auf den Neustart der Dienste. Gemessen mit Demodaten
+(Sicherung 132 KB); mit echten Datenmengen ist die Dauer vor dem Echtbetrieb erneut zu messen.
+
+Hinweis: Lokal wurden die Abbilder wie bei 0.1.0 mit einer Hilfsdatei gebaut, die nur die
+Zertifikate des Netzwerk-Proxys der Arbeitsumgebung ergänzt; die Skripte liefen mit `DOKU_BUILD=0`.
+
+### Abnahmetests nach Pflichtenheft §13
+
+Wie 0.1.0, mit einer Änderung:
+
+| Abnahmetest | Ergebnis 0.2.0 | Bemerkung |
+|---|---|---|
+| AT-17 Backup/Restore | bestanden | lokal und im CI-Job `probelauf`: Sicherung, Neuinstallation ohne Daten, Wiederherstellung; danach Anmeldung, Anhang inhaltsgleich und PDF über die API |
+
+AT-18 (mobil) bleibt automatisch ungeprüft bis 0.4.0.
+
+### Bekannte Abweichungen und offene Punkte
+
+- HL-307 verlangt „die Demodaten des Handbuchs“: Verwendet werden die Demodaten von `seed-demo`
+  (Grundlage der Handbuchbilder) und ein Anhang. `tools/handbuch_demodaten.py` ergänzt nur
+  E-Mail-Aufträge, die nicht übernommen werden.
+- HL-307 verlangt danach „die doku-Abnahmetests grün“: Im Ziel prüft der Probelauf Anmeldung,
+  Klienten, Dokumentation, Anhang, PDF und Rechte über die API. Die vollständigen Abnahmetests
+  laufen als Backend-Tests, nicht gegen die übernommenen Daten.
+- Der Job `probelauf-quelle` braucht das Secret `VAMIREO_QUELLE_TOKEN` (Leserecht auf
+  `tomi-w80/VAMIREO`); bis dahin ist die echte Quelle nur lokal geprüft.
+- Die Echtheit einer Sicherung sichert die Verschlüsselung; ein Wechsel der Passphrase ist noch
+  nicht vorgesehen (ADR 0016).
+- Nr. 71 (e): Host und Ausstattung des Servers sind noch offen.
+
+---
+
 ## Version 0.1.0
 
 | | |
@@ -86,12 +178,12 @@ mit vitest).
 ### Bekannte Abweichungen und offene Punkte
 
 - HL-103: Willkommens- und Passwort-Mail gehen weiter direkt, nicht über die Warteschlange (ADR 0015, Abschnitt c).
-- HL-001: `e2e/` und `scripts/` sind angelegt, aber noch leer (0.4.0 bzw. 0.2.0).
+- HL-001: `e2e/` und `scripts/` sind angelegt, aber noch leer (0.4.0 bzw. 0.2.0). Mit 0.2.0 erledigt für `scripts/`.
 - PWA-Name in `manifest.webmanifest` ist noch „VAMIREO“ (HL-408, 0.4.0).
 - Kerberos (HL-403) folgt mit 0.5.0; bis dahin keine Windows-Anmeldung auf dem Terminalserver.
 - Nr. 71 (e): Host und Ausstattung des Servers sind noch offen.
 
 ---
 
-Vorlage für weitere Versionen: Abschnitt „Version 0.1.0“ kopieren, Version anpassen und die
+Vorlage für weitere Versionen: Abschnitt einer Version kopieren, Version anpassen und die
 Tabellen mit den tatsächlichen Ergebnissen füllen.

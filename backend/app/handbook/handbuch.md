@@ -1,6 +1,6 @@
 # VAMIREO.doku – Handbuch
 
-Stand: Version 0.1.0 · 12.12.2026
+Stand: Version 0.2.0 · 12.12.2026
 
 Dieses Handbuch beschreibt VAMIREO.doku so, wie es in der genannten Version tatsächlich vorhanden ist.
 Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen erfundene Demodaten. Welche
@@ -101,6 +101,13 @@ angemeldet sind. Alles andere funktioniert nur mit Verbindung.
 Die App gehört zur Adresse von VAMIREO.doku. Wechselt die Adresse, installieren Sie die App unter der
 neuen Adresse neu. Übertragen Sie vorher alle noch nicht gesendeten Schnelldokumentationen – dazu
 genügt es, die App mit Verbindung zu öffnen und angemeldet zu sein.
+
+**Umstellung von VAMIREO:** Haben Sie bisher im Bereich doku von VAMIREO dokumentiert, übernimmt die
+Administration Ihre Daten einmalig in VAMIREO.doku: Klienten, Gruppen, Dokumentationen mit Anhängen und
+Unterschriften, Dokumente der Klientenakte, Kontakte und Ihr Benutzerkonto. Sie melden sich danach unter
+der neuen Adresse mit Ihrem **bisherigen** Benutzernamen und Passwort an; bestehende Anmeldungen gelten
+nicht weiter. Senden Sie vor dem angekündigten Termin alle noch offenen Schnelldokumentationen in VAMIREO
+(siehe oben) – auf dem Gerät gespeicherte Notizen ziehen nicht mit um.
 
 # Teil B – VAMIREO.doku
 
@@ -340,6 +347,9 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Softwa
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.2.0** – Kapitel 5 um die Umstellung von VAMIREO ergänzt: welche Daten übernommen werden,
+  Anmeldung mit dem bisherigen Passwort, offene Schnelldokumentationen vorher senden. Die Oberfläche
+  ist unverändert; Bildschirmfotos unverändert.
 - **Version 0.1.0** – Erste Fassung für VAMIREO.doku als eigenständige Anwendung, übernommen aus dem
   Handbuch von VAMIREO 0.37.5. Teile zu VAMIREO.erp und VAMIREO.project entfernt; Teil C
   „Verwaltung (sys)“ mit neuem Kapitel 19 „E-Mail-Versand“; Kapitel 1, 3, 4 und 5 an die eigene

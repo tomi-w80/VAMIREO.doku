@@ -10,8 +10,11 @@ python -m app.cli seed-demo
 
 import argparse
 import getpass
+import shutil
 import sys
+import uuid
 from datetime import date, timedelta
+from pathlib import Path
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -19,7 +22,7 @@ from sqlalchemy.orm import Session
 from app import audit
 from app.core.config import get_settings
 from app.core.security import hash_password
-from app.db.session import get_sessionmaker
+from app.db.session import get_engine, get_sessionmaker
 from app.documentation.service import berlin_today
 from app.documentation.service import finalize as finalize_doc
 from app.models import (
@@ -302,6 +305,31 @@ def seed_demo() -> int:
     return 0
 
 
+def import_vamireo(protocol_path: str | None) -> int:
+    """Übernahme aus VAMIREO 0.37.5: Tar-Paket von der Standardeingabe (HL-305).
+
+    Aufruf nur über scripts/import-from-vamireo, das die Übergabedatei entschlüsselt.
+    """
+    from app import uebernahme
+
+    files_dir = Path(get_settings().files_dir)
+    staging = files_dir / f".uebernahme-{uuid.uuid4().hex}"
+    protocol = None
+    try:
+        uebernahme.extract(sys.stdin.buffer, staging)
+        protocol = uebernahme.run(get_engine(), staging, files_dir)
+    except uebernahme.TransferError as exc:
+        print(f"Übernahme abgebrochen: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+    text_ = "\n".join(protocol.lines()) + "\n"
+    print(text_, end="")
+    if protocol_path:
+        Path(protocol_path).write_text(text_, encoding="utf-8")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -313,7 +341,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_dir.add_argument("username")
     sub.add_parser("seed-demo", help="Synthetische Demodaten anlegen (nicht in Produktion)")
+    p_imp = sub.add_parser(
+        "import-vamireo", help="Übernahme aus VAMIREO 0.37.5 (Tar-Paket von stdin, HL-305)"
+    )
+    p_imp.add_argument("--protokoll", help="Protokoll zusätzlich in diese Datei schreiben")
     args = parser.parse_args(argv)
+
+    if args.command == "import-vamireo":
+        return import_vamireo(args.protokoll)
 
     if args.command == "create-admin":
         return create_admin(args.username, args.name)

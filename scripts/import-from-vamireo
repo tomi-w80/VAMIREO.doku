@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Einspielen der Übergabedatei aus VAMIREO 0.37.5 in VAMIREO.doku (HL-305, HL-306, HL-308).
+# Läuft auf dem Server des ZIELS bei laufender, frisch installierter Anwendung – vor dem ersten
+# Administratorkonto (die Benutzer kommen aus der Quelle).
+#
+#   scripts/import-from-vamireo uebergabe.tar.gpg [--passphrase-file datei] [--behalten]
+#
+# Die Datei wird direkt in den API-Container entschlüsselt (kein Klartext auf dem Host).
+# Die Anwendung prüft Migrationsstand 0042, leeres Ziel, Zeilenzahlen und Datei-Prüfsummen und
+# übernimmt alles in einer Transaktion. Das Übernahmeprotokoll (nur Zahlen und Prüfsummen) liegt
+# danach in protokolle/. Nach Erfolg wird die Übergabedatei gelöscht (außer mit --behalten);
+# das Löschen steht im Protokoll.
+source "$(dirname "$0")/lib.sh"
+need gpg; need sha256sum
+FILE=""
+KEEP=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --passphrase-file) PASSPHRASE_FILE="${2:-}"; shift 2 ;;
+    --behalten) KEEP=1; shift ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    -*) die "unbekannte Angabe: $1" ;;
+    *) FILE="$1"; shift ;;
+  esac
+done
+[ -n "$FILE" ] && [ -f "$FILE" ] || die "Übergabedatei fehlt: scripts/import-from-vamireo <datei.tar.gpg>"
+require_env
+require_passphrase
+verify_checksum "$FILE"
+make_work
+mkdir -p "$ROOT/protokolle"
+protocol="$ROOT/protokolle/uebernahme-$(date -u +%Y%m%d-%H%M%S).txt"
+
+check_decrypt "$FILE"
+info "Übernahme läuft ..."
+if ! decrypt_from "$FILE" | compose exec -T api python -m app.cli import-vamireo > "$protocol"; then
+  rm -f "$protocol"
+  die "Übernahme abgebrochen – im Ziel wurde nichts geändert. Die Übergabedatei bleibt erhalten."
+fi
+if [ "$KEEP" = 1 ]; then
+  echo "Übergabedatei NICHT gelöscht (--behalten) – nach der Prüfung von Hand löschen (HL-308)." >> "$protocol"
+else
+  sum="$(sha256sum < "$FILE" | cut -d' ' -f1)"
+  if command -v shred >/dev/null 2>&1; then shred -u "$FILE"; else rm -f "$FILE"; fi
+  rm -f "$FILE.sha256"
+  echo "Übergabedatei (SHA-256 ${sum:0:16}…) gelöscht am $(date -u +%Y-%m-%dT%H:%M:%SZ) (HL-308)." >> "$protocol"
+fi
+cat "$protocol"
+info "Protokoll: $protocol"
