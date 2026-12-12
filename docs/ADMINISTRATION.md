@@ -1,0 +1,217 @@
+# Administration und Betrieb
+
+Stand: VAMIREO.doku 0.1.0 (in Arbeit). Grundlage ist `docs/operations.md` aus VAMIREO 0.37.5,
+beschränkt auf doku und sys und angepasst an dieses Repository. Die Installation hinter dem nginx
+der Einrichtung beschreibt [`INSTALLATION.md`](INSTALLATION.md).
+
+Was die Administration in der Oberfläche tut (Benutzer, Active Directory, E-Mail-Versand,
+Rollen & Rechte), steht im Handbuch Teil C (siehe [`BENUTZERHANDBUCH.md`](BENUTZERHANDBUCH.md)).
+Nach HL-406 wird dieses Dokument mit Version 0.4.0 als zweites Handbuch in der Anwendung
+angezeigt.
+
+Alle Befehle werden im Wurzelverzeichnis des Repositorys auf dem Server ausgeführt.
+
+## 1. Konfiguration
+
+1. `cp .env.example .env`
+2. In `.env` **alle** Platzhalter ersetzen. Sicheren Schlüssel erzeugen:
+   ```bash
+   python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+   ```
+3. `.env` niemals committen (steht in `.gitignore`). Passwörter für Mailserver, AD-Dienstkonto und
+   WhatsApp stehen nur dort (TECH-003).
+
+Die Umgebungsvariablen heißen wie in VAMIREO (`LH_*`, HL-107). Neu für den Betrieb hinter nginx
+sind u. a. `DOKU_BIND`, `DOKU_PORT`, `UPSTREAM_PROXIES` und `DOKU_PROXY_IP` (siehe
+`.env.example` und `INSTALLATION.md`).
+
+## 2. Starten, Status, Logs
+
+```bash
+# Betrieb
+docker compose --env-file .env up -d --build
+docker compose --env-file .env ps
+docker compose --env-file .env logs api        # bzw. worker, proxy, db, clamav, stt
+
+# Entwicklung (Hot-Reload)
+docker compose -f compose.yaml -f compose.dev.yaml --env-file .env up --build
+```
+
+Die API führt beim Start `alembic upgrade head` aus (Datenbankmigration). Der Worker startet erst,
+wenn die API bereit ist.
+
+Healthchecks:
+- `GET /api/health` – Prozess läuft,
+- `GET /api/health/ready` – Datenbank erreichbar.
+
+## 3. Erstes Administratorkonto
+
+```bash
+docker compose --env-file .env exec api python -m app.cli create-admin vorname.nachname --name "Vorname Nachname"
+```
+
+Das Passwort wird verdeckt abgefragt. Das Konto hat System- **und** Organisationsadministration.
+Die Rolle Verzeichnis-Administration (AD) vergibt die erste Person über die Server-Konsole:
+
+```bash
+docker compose --env-file .env exec api python -m app.cli grant-directory-admin vorname.nachname
+```
+
+Demodaten (`python -m app.cli seed-demo`) sind im Betrieb gesperrt.
+
+Das Skript `scripts/create-admin` und die Zwei-Faktor-Anmeldung der Administration folgen mit
+0.2.0 bzw. 0.3.0 (HL-507, HL-401).
+
+## 4. Benutzer und Rollen
+
+- Konten legt die Systemadministration unter sys an (lokale Konten mit E-Mail-Adresse). Die
+  Zugangsdaten können per E-Mail verschickt werden; das Startpasswort muss bei der ersten Anmeldung
+  geändert werden (Nr. 39).
+- Konten, die nie produktiv genutzt wurden, lassen sich löschen; sonst sperren (Nr. 47).
+- Rechte je Rolle pflegt die Organisationsadministration unter **sys → Rollen & Rechte**.
+- Rollen, feste und konfigurierbare Rechte: [`ROLLEN_RECHTE.md`](ROLLEN_RECHTE.md).
+
+## 5. Active Directory (optional, ADR 0011)
+
+- Schalter `LH_LDAP=ad|disabled` (Standard: aus, nur lokale Konten). Einstellungen `LH_LDAP_*` in
+  `.env`; Zertifikat des Domänencontrollers im Ordner `certs/` (im Container nur lesbar unter
+  `/etc/vamireo/certs`). Einrichtung: `INSTALLATION.md`.
+- Verbindung nur verschlüsselt (LDAPS oder StartTLS) mit Zertifikatsprüfung.
+- Der Abgleich mit der AD-Gruppe läuft im API-Prozess alle `LH_LDAP_SYNC_HOURS` Stunden (Standard 6)
+  und auf Knopfdruck. Konten, die nicht mehr in der Gruppe sind, werden nach `LH_LDAP_INACTIVE_DAYS`
+  Tagen (Standard 30) gesperrt (Nr. 46).
+- Einstellungen ansehen und Verbindung testen nur mit der Rolle Verzeichnis-Administration.
+
+## 6. Proxy und Client-Adresse
+
+- Der vorgeschaltete nginx der Einrichtung beendet TLS und leitet an `DOKU_BIND:DOKU_PORT`
+  (Standard `127.0.0.1:8090`) weiter. Beispielkonfiguration: `INSTALLATION.md`.
+- Der Proxy-Container übernimmt die Client-Adresse nur von den Adressen in `UPSTREAM_PROXIES`;
+  einen vom Browser gesendeten `X-Forwarded-For` verwirft er (sonst ließe sich die Anmeldesperre
+  umgehen).
+- Die API glaubt weitergeleiteten Headern nur vom Proxy-Container (`DOKU_PROXY_IP`).
+- Ändernde Anfragen mit fremdem `Origin` weist die API ab; maßgeblich ist `LH_PUBLIC_URL`.
+- Der vorgeschaltete nginx darf `Permissions-Policy` nicht mit `microphone=()` überschreiben,
+  sonst funktioniert das Diktat nicht. Die Kamera ist bewusst gesperrt (`camera=()`).
+
+## 7. E-Mail (optional, ADR 0008)
+
+- Schalter `LH_MAIL=smtp|disabled` (Standard: aus – dann keine E-Mails). Versand nur über den
+  Mailserver der Einrichtung (`LH_SMTP_*`, `LH_MAIL_FROM`), STARTTLS oder SSL mit
+  Zertifikatsprüfung. Links in E-Mails nutzen `LH_PUBLIC_URL`.
+- **Hinweis auf neue Versionen:** Beim Start einer neuen Version erhalten aktive Konten mit Rolle
+  Leitung, Organisations- oder Systemadministration und hinterlegter Adresse einmalig eine E-Mail mit
+  Version und Neuerungen aus `CHANGELOG.md`. Die API legt dafür Versandaufträge in der
+  Warteschlange an; der Worker verschickt sie (Abschnitt 8).
+- **Zugangsdaten und Begrüßung** (neues Konto, neues Passwort, Begrüßung für AD-Konten) gehen
+  sofort direkt hinaus, nicht über die Warteschlange – das Passwort wird nie gespeichert
+  (ADR 0015 c). Schlägt der Versand fehl, bleibt das Konto angelegt; die Oberfläche meldet den
+  Grund.
+- **Prüfen:** sys → Einstellungen → **E-Mail-Versand** (nur Systemadministration): Status,
+  Testnachricht an die eigene Adresse, Liste der Versandaufträge.
+- Fehlerkategorien in Logs und Oberfläche, ohne Adressen: `auth`, `tls_cert`, `tls`,
+  `sender_refused`, `recipient_refused`, `not_supported`, `disconnected`, `timeout`, `refused`,
+  `dns`, `unreachable`, `smtp_temp`, `smtp`.
+- **Entwicklung:** Wer E-Mails abfangen möchte, nutzt Mailpit aus `compose.dev.yaml`: in `.env`
+  `LH_MAIL=smtp`, `LH_SMTP_HOST=mailpit`, `LH_SMTP_PORT=1025`, `LH_SMTP_SECURITY=none`,
+  `LH_SMTP_USER=` setzen und mit `--profile mailpit` starten (Ansicht: http://localhost:8025).
+  Mailpit gehört nie in den Betrieb.
+
+## 8. Worker-Dienst und E-Mail-Warteschlange (HL-103)
+
+Der Dienst **`worker`** (`python -m app.worker`, gleiches Image wie die API) verschickt die
+Aufträge aus der Tabelle `mail_jobs`. Ohne `LH_MAIL=smtp` sendet er nichts. Ohne laufenden Worker
+arbeitet VAMIREO.doku normal; die E-Mails warten dann.
+
+- **Takt:** `LH_WORKER_INTERVAL_S` (Standard 60 s). Ohne `LH_PUBLIC_URL` warnt der Worker beim Start.
+- **Zustand:** sys → Organisation & Benutzer → E-Mail-Versand zeigt den letzten Lauf des Workers sowie Art,
+  Zustand, Versuche, Zeitpunkte und Fehlerkategorie jedes Auftrags – ohne Namen, Adressen oder
+  Inhalte.
+- **Wiederholung:** vorübergehende Fehler (`timeout`, `refused`, `unreachable`, `dns`,
+  `disconnected`, `smtp_temp` = SMTP 4xx) bis zu 5 Versuche nach 1, 5, 15 und 60 Minuten;
+  dauerhafte Fehler (z. B. `auth`, `tls`, `recipient_refused`, `smtp`) sofort „fehlgeschlagen“.
+- **Zur Prüfung:** Bricht der Worker während des Sendens ab (Neustart, Absturz), ist unklar, ob die
+  E-Mail ankam. Der Auftrag wird nicht von selbst wiederholt; die Systemadministration wählt
+  **Erneut senden** oder **Verwerfen** (Audit-Eintrag).
+- **Logs:** nur Auftrags-ID, Art, Status und Fehlerkategorie:
+  `docker compose --env-file .env logs worker`
+- **Healthcheck:** Der Container gilt als ungesund, wenn der letzte Lauf über 5 Minuten zurückliegt.
+- Mehrere Worker sind unschädlich (Übernahme mit `FOR UPDATE SKIP LOCKED`).
+
+## 9. Installierbare App (PWA) und Offline-Schnelldokumentation
+
+- Die App lässt sich über den Browser installieren; Voraussetzung ist HTTPS.
+- Der Service Worker (`/sw.js`) speichert **nur** statische Programmdateien; Anfragen an `/api/`
+  werden nie zwischengespeichert.
+- Ohne Verbindung steht nur die Schnelldokumentation bereit (ADR 0007): Notizen liegen verschlüsselt
+  in der Browser-Datenbank des Geräts und werden automatisch übertragen. Das Gerät muss
+  VAMIREO.doku vorher mindestens einmal mit Verbindung geöffnet haben; Geräte brauchen eine
+  Gerätesperre.
+- Die App ist an die Adresse gebunden. Nach einem Wechsel der Domain müssen die Anwender sie neu
+  installieren; noch nicht übertragene Offline-Notizen vorher übertragen.
+
+## 10. Spracherfassung (Whisper, ADR 0005)
+
+- Container `stt`; die API ruft ihn intern unter `http://stt:9000` auf. Schalter
+  `LH_SPEECH=whisper|disabled`.
+- Modell über `STT_MODEL=small|medium` in `.env`; nach einer Änderung neu bauen
+  (`docker compose --env-file .env up -d --build stt`). Beim Bauen wird das Modell von
+  `huggingface.co` geladen – nur dann ist Internetzugang nötig.
+- Bedarf: `small` ca. 1 GB RAM, `medium` ca. 2 GB; `STT_THREADS` begrenzt die Kerne. Ob der Server
+  dafür reicht, ist noch offen (Nr. 71 e).
+- Der Dienst speichert nichts und protokolliert nur Dauer und Rechenzeit.
+- Wer diktieren darf, steht unter Rollen & Rechte („Spracherfassung (Diktat) in Textfeldern nutzen“).
+
+## 11. Mitteilungen per WhatsApp (optional, ADR 0006)
+
+- Schalter `LH_WHATSAPP=cloud|disabled` (Standard: aus – dann keine Verbindung zu Meta).
+- Ausgehend: `graph.facebook.com` (HTTPS) über das Netz `egress`. Eingehend:
+  `GET/POST /api/webhooks/whatsapp` für den Zustellstatus – nur mit gültiger Signatur von Meta
+  wirksam.
+- Vorlagen müssen bei Meta freigegeben sein und in VAMIREO.doku unter Nachrichtenvorlagen mit
+  gleichem Namen und Text hinterlegt werden.
+- Fehlercodes am Empfänger stammen von Meta (z. B. 131026 = Nummer nicht über WhatsApp erreichbar,
+  132001 = Vorlage unbekannt oder nicht freigegeben, 190 = Token ungültig).
+- `LH_WHATSAPP_API_URL` enthält die Version der Schnittstelle; bei Umstellungen von Meta anpassen.
+- **Wichtig:** Die Anbindung war in VAMIREO weder konfiguriert noch mit dem echten Dienst erprobt
+  (Nr. 71 d). Vor dem ersten Einschalten ist eine Erprobung mit dem Konto der Einrichtung
+  vorgesehen (HL-413). Ihr Ablauf wird mit Version 0.4.0 hier ergänzt; bis dahin bleibt der
+  Schalter aus.
+
+## 12. Virenscanner (ClamAV)
+
+- Container `clamav`. Erster Start: Signaturdownload, mehrere Minuten; bis dahin lehnt die API
+  Uploads mit „Virenprüfung nicht erreichbar“ ab.
+- Signatur-Updates lädt der Container direkt aus dem Internet (`database.clamav.net`, HTTPS) über
+  das Netz `updates` (Nr. 21). Die Firewall des Servers muss das für diesen Container erlauben.
+- Speicherbedarf ca. 1–1,5 GB RAM.
+
+## 13. Weitere Einstellungen (optional)
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `LH_IMPORT_MAX_BYTES` | 5242880 | Maximale CSV-Dateigröße (Byte) |
+| `LH_IMPORT_MAX_ROWS` | 20000 | Maximale Datenzeilen je Import |
+| `LH_IMPORT_STAGING_HOURS` | 24 | Frist, nach der nicht ausgeführte Vorschauen geleert werden |
+| `LH_PHOTO_MAX_BYTES` | 10485760 | Maximale Fotogröße beim Hochladen |
+| `LH_PHOTO_SIZE_PX` | 512 | Kantenlänge des gespeicherten Fotos |
+| `LH_ATTACHMENT_MAX_BYTES` | 26214400 | Maximale Größe eines Anhangs |
+
+Diese Variablen stehen nicht in `compose.yaml`; wer sie ändern will, muss sie dort im Abschnitt
+`environment` der API ergänzen.
+
+## 14. Datensicherung
+
+Die Skripte `backup` und `restore` mit verschlüsselten, in der CI geprüften Sicherungen folgen mit
+**Version 0.2.0** (HL-507). In 0.1.0 gibt es noch kein getestetes Sicherungsverfahren.
+
+Bis dahin gilt: Ein VM-Snapshot allein reicht **nicht**. Gesichert werden müssen immer alle drei
+Teile:
+- die **Datenbank** (Volume `vamireo-doku_db-data`, am besten als `pg_dump` aus dem Container `db`),
+- das Volume **`vamireo-doku_files`** mit Profilfotos, Unterschriftsbildern, Anhängen und
+  Dokumenten der Klientenakte sowie dem Organisationslogo – ohne dieses Volume sind die Verweise in
+  der Datenbank nach einer Wiederherstellung ungültig,
+- die Datei **`.env`**.
+
+Vor jedem Update sichern. Ein Rollback braucht den alten Versionsstand **und** die Sicherung von
+vor dem Update, weil die Datenbank beim Start bereits migriert wird.

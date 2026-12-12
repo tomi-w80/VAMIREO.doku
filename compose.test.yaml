@@ -1,0 +1,21 @@
+# Testbetrieb (CI und lokale Prüfung): ergänzt compose.yaml, ersetzt sie nicht.
+#
+#   docker compose -f compose.yaml -f compose.test.yaml --env-file .env up -d --build --wait db api proxy
+#
+# Aufruf per http über den Proxy-Container (ohne den nginx der Einrichtung). Deshalb: Herkunft
+# http://127.0.0.1:<DOKU_PORT>, Cookies ohne Secure, Entwicklungsmodus. ClamAV und die
+# Spracherkennung werden nicht gestartet (lange Downloads) und hier ausgeschaltet.
+# Nur für Tests mit synthetischen Daten – nie für den Echtbetrieb.
+
+x-test-env: &test-env
+  LH_ENVIRONMENT: development
+  LH_PUBLIC_URL: http://127.0.0.1:${DOKU_PORT:-8090}
+  LH_COOKIE_SECURE: "false"
+  LH_MALWARE_SCAN: disabled
+  LH_SPEECH: disabled
+
+services:
+  api:
+    environment: *test-env
+  worker:
+    environment: *test-env

@@ -1,0 +1,519 @@
+# Installation von VAMIREO.doku hinter nginx
+
+Diese Anleitung richtet VAMIREO.doku als **eigenständige Anwendung** unter eigener Domain ein. TLS
+beendet der vorhandene **nginx der Einrichtung**; dahinter läuft VAMIREO.doku mit Docker Compose
+und genau einem Port (HL-501 bis HL-509). VAMIREO (mit VAMIREO.erp) kann auf demselben Host
+weiterlaufen: eigener Projektname `vamireo-doku`, eigene Netze, Volumes und ein anderer Port.
+
+> **Testdaten:** Bis Version 1.0.0 nur **synthetische** Klientendaten verwenden
+> (z. B. „Monika Meyer“, Kundennummer `0815`). Vor echten Daten fehlen noch unter anderem die
+> Skripte für Sicherung und Wiederherstellung mit Prüfung in der CI (HL-507), die
+> Zwei-Faktor-Anmeldung für die Administration und die Kerberos-Anmeldung (siehe
+> `docs/ENTWICKLUNGSPLAN.md`).
+
+Platzhalter in dieser Anleitung – durch eure Werte ersetzen:
+
+| Platzhalter | Bedeutung | Beispiel |
+|---|---|---|
+| `DOMAIN` | Adresse von VAMIREO.doku | `doku.vamireo.meine-lebenshilfe.cloud` |
+| `HOST-IP` | feste IP-Adresse des Docker-Hosts | `192.168.10.20` |
+
+## 1. Voraussetzungen
+
+| Einstellung | Wert |
+|---|---|
+| Betriebssystem | Debian 12 oder Ubuntu Server 24.04 LTS, mit Docker Engine und Compose-Plugin |
+| CPU | **4 vCPU** (Spracherkennung rechnet auf der CPU) |
+| RAM | **8 GB** nur für VAMIREO.doku (Virenscanner ca. 1,5 GB, Spracherkennung ca. 1–2 GB). Läuft VAMIREO auf demselben Host weiter, entsprechend mehr. |
+| Festplatte | 40 GB frei |
+| DNS | `DOMAIN` als **A-Record** auf die Adresse des nginx – **kein CNAME** (für die spätere Kerberos-Anmeldung, Abschnitt 15) |
+| Zertifikat | gültiges TLS-Zertifikat für `DOMAIN` im nginx |
+
+Ausgehend braucht der Host: Paketquellen, GitHub (Code), PyPI und npm (beim Bauen),
+`database.clamav.net` (Virensignaturen) und – nur beim Bauen – `huggingface.co` samt
+Download-Servern `*.hf.co` (Sprachmodell, ADR 0005). Zur Laufzeit gehen ausgehende Verbindungen
+nur von `api` und `worker` über das eigene Netz `egress` (SMTP, AD, WhatsApp falls eingeschaltet).
+
+## 2. Code holen (fester Versionsstand)
+
+Das Repository ist privat. Für den Server einen **Deploy Key** (nur Lesen) verwenden:
+
+```bash
+ssh-keygen -t ed25519 -N "" -f /root/.ssh/vamireo_doku_deploy -C "vamireo-doku-server"
+cat /root/.ssh/vamireo_doku_deploy.pub
+```
+
+Den Schlüssel auf GitHub eintragen: Repository `tomi-w80/VAMIREO.doku` → *Settings → Deploy keys →
+Add deploy key* (ohne Schreibrecht). Dann in `/root/.ssh/config` ergänzen:
+
+```
+Host github-vamireo-doku
+  HostName github.com
+  User git
+  IdentityFile /root/.ssh/vamireo_doku_deploy
+```
+
+```bash
+mkdir -p /docker && git clone github-vamireo-doku:tomi-w80/VAMIREO.doku.git /docker/vamireo-doku
+cd /docker/vamireo-doku && git checkout v0.1.0
+```
+
+Installiert wird immer ein **Release-Tag** (`vX.Y.Z`), nie ein beliebiger Zwischenstand.
+
+## 3. Konfiguration
+
+```bash
+cd /docker/vamireo-doku
+cp .env.example .env && chmod 600 .env
+sed -i "s|^LH_SECRET_KEY=.*|LH_SECRET_KEY=$(openssl rand -hex 32)|; s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" .env
+nano .env
+```
+
+In `.env` setzen bzw. prüfen:
+
+| Variable | Wert | Hinweis |
+|---|---|---|
+| `LH_PUBLIC_URL` | `https://DOMAIN` | **die einzige Stelle mit der Domain** (HL-505): Links in E-Mails und erlaubte Herkunft für ändernde Anfragen |
+| `LH_ENVIRONMENT` | `production` | aktiviert die Sicherheitsprüfungen beim Start |
+| `LH_ENABLE_API_DOCS` | `false` | |
+| `LH_COOKIE_SECURE` | `true` | Zugriff nur über HTTPS |
+| `LH_MALWARE_SCAN` | `clamav` | Pflicht im Betrieb |
+| `LH_SPEECH` | `whisper` | Spracherfassung über den eigenen Server; `disabled` schaltet sie ab |
+| `DOKU_BIND` | `127.0.0.1` | nginx auf demselben Host; läuft er auf einem anderen Rechner: `HOST-IP` und den Port per Firewall nur für den nginx freigeben |
+| `DOKU_PORT` | `8090` | der einzige veröffentlichte Port (HL-502); VAMIREO nutzt 8080 |
+| `UPSTREAM_PROXIES` | `172.30.72.1` | Adresse, unter der der nginx im Proxy-Container ankommt: bei nginx auf demselben Host das Gateway des Netzes `edge`, sonst die IP des nginx |
+| `DOKU_INTERN_SUBNET`, `DOKU_PROXY_IP`, `DOKU_EDGE_SUBNET` | Standard lassen | nur ändern, wenn die Netze mit vorhandenen kollidieren |
+
+**Netze prüfen, wenn VAMIREO oder andere Anwendungen schon auf dem Host laufen:** Docker vergibt
+Netzen ohne feste Adresse automatisch ein freies Netz aus 172.17.0.0/16 bis 172.31.0.0/16. Belegt
+eine andere Anwendung bereits 172.30.0.0/16, bricht der Start mit „Pool overlaps with other one on
+this address space“ ab. Die belegten Netze zeigt:
+
+```bash
+docker network inspect $(docker network ls -q) --format '{{.Name}} {{range .IPAM.Config}}{{.Subnet}} {{end}}'
+```
+
+Dann in `.env` zwei freie /24-Netze eintragen und `DOKU_PROXY_IP` (eine Adresse im internen Netz)
+sowie `UPSTREAM_PROXIES` (das Gateway des Netzes `edge`, also die `.1`) passend ändern.
+
+Die API startet im Betrieb **nicht**, wenn Geheimnisse Platzhalter sind, die Virenprüfung aus
+oder `LH_COOKIE_SECURE=false` ist. `.env` enthält die Zugangsdaten der Datenbank – nie ins Git,
+aber **mitsichern**.
+
+## 4. Starten
+
+```bash
+cd /docker/vamireo-doku
+docker compose --env-file .env up -d --build
+docker compose --env-file .env ps
+```
+
+Der erste Start dauert einige Minuten: Images bauen, Datenbank anlegen (Grundmigration),
+Virensignaturen laden. Bis `clamav` „healthy“ ist, lehnt VAMIREO.doku Datei-Uploads ab – das ist
+gewollt.
+
+Kurztest auf dem Host:
+
+```bash
+curl -s http://127.0.0.1:8090/api/health/ready
+```
+
+## 5. Ersten Administrator anlegen
+
+```bash
+docker compose --env-file .env exec api python -m app.cli create-admin vorname.nachname --name "Vorname Nachname"
+```
+
+Das Passwort wird verdeckt abgefragt. Das Konto hat System- **und** Organisationsadministration.
+
+## 6. nginx der Einrichtung eintragen
+
+Der nginx beendet TLS und leitet an den Proxy-Container weiter. Damit Anmeldesperre und Protokoll
+die echte Client-Adresse sehen, setzt er `X-Forwarded-For`. Der Proxy-Container glaubt diesem
+Header nur von `UPSTREAM_PROXIES`, die API nur vom Proxy-Container (HL-504).
+
+**Sicherheits-Header nur an einer Stelle (HL-503):** `Content-Security-Policy`,
+`Permissions-Policy`, `X-Frame-Options`, `X-Content-Type-Options` und `Referrer-Policy` setzt der
+Proxy-Container – im nginx der Einrichtung **nicht** noch einmal setzen. **HSTS** setzt nur der
+nginx der Einrichtung, weil nur er HTTPS spricht; der Proxy-Container sendet kein HSTS.
+
+Beispielkonfiguration (`/etc/nginx/sites-available/vamireo-doku`). Sie wurde mit nginx 1.27 vor
+VAMIREO.doku 0.1.0 geprüft: HSTS und CSP kommen je genau einmal an, ein vom Browser gefälschter
+`X-Forwarded-For` umgeht die Anmeldesperre nicht.
+
+```nginx
+server {
+    listen 80;
+    server_name DOMAIN;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name DOMAIN;
+
+    ssl_certificate     /etc/ssl/DOMAIN/fullchain.pem;
+    ssl_certificate_key /etc/ssl/DOMAIN/privkey.pem;
+
+    # HSTS nur hier (HL-503); alle übrigen Sicherheits-Header setzt VAMIREO.doku selbst
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    # Anhänge und Dokumente bis 25 MB, Fotos bis 10 MB, Diktate – 30 MB lassen Luft
+    client_max_body_size 30m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8090;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # ERSETZT einen vom Browser mitgeschickten Header – die Anmeldesperre bleibt wirksam
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        # Spracherkennung und PDF-Berichte brauchen bis zu 120 s
+        proxy_read_timeout 180s;
+        proxy_send_timeout 180s;
+        # nichts zwischenspeichern – sonst sehen Benutzer nach Updates die alte Oberfläche
+        proxy_cache off;
+    }
+}
+```
+
+Läuft der nginx auf einem anderen Rechner, `proxy_pass http://HOST-IP:8090;` eintragen sowie
+`DOKU_BIND=HOST-IP` und `UPSTREAM_PROXIES=<IP des nginx>` in `.env`. Steht vor dem nginx noch ein
+weiterer Proxy, dort bzw. im nginx `real_ip` einrichten.
+
+Danach:
+
+```bash
+nginx -t && systemctl reload nginx
+curl -sI https://DOMAIN/ | grep -i -E 'strict-transport|content-security'
+```
+
+Beide Header müssen **genau einmal** erscheinen. Dann im Browser `https://DOMAIN` aufrufen und mit
+dem Admin-Konto anmelden.
+
+## 7. Erste Einrichtung in VAMIREO.doku
+
+1. **sys → Organisation:** Name und Logo, Impressum und Datenschutzerklärung.
+2. **sys → Kataloge → Fachbereiche**, danach **Gruppen & Zuordnungen:** Gruppen.
+3. **sys → Benutzer:** Konten für die Pilotgruppe; Rollen vergeben.
+4. **sys → Rollen & Rechte:** Startwerte prüfen.
+5. **Klienten:** nur **synthetische** Testklienten anlegen oder per CSV importieren.
+
+Die Übernahme der Testdaten aus VAMIREO beschreibt die Anforderung
+(`docs/ANFORDERUNG_HERAUSLOESUNG.md`); das Skript dafür folgt in einer späteren Version.
+
+## 8. Updates und Rollback
+
+Vor **jedem** Update sichern (Abschnitt 9). Dann:
+
+```bash
+cd /docker/vamireo-doku
+git fetch --tags
+git checkout vX.Y.Z        # gewünschte neue Version
+docker compose --env-file .env up -d --build
+```
+
+Die Datenbank wird beim Start automatisch migriert. Danach unter *Software-Info* prüfen, dass
+**Version Oberfläche** und **Version Server** übereinstimmen.
+
+**Rollback:** alten Tag auschecken **und** die Sicherung von vor dem Update wiederherstellen.
+
+## 9. Datensicherung (vorläufig)
+
+Bis die Skripte `backup` und `restore` vorliegen (HL-507), mindestens vor jedem Update und
+regelmäßig **alle drei Teile** sichern: Datenbank, Dateiablage, Konfiguration.
+
+```bash
+cd /docker/vamireo-doku && mkdir -p /root/vamireo-doku-backup && TS=$(date +%Y%m%d-%H%M)
+docker compose --env-file .env exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > /root/vamireo-doku-backup/db-$TS.dump
+docker run --rm -v vamireo-doku_files:/data:ro -v /root/vamireo-doku-backup:/backup alpine tar czf /backup/files-$TS.tar.gz -C /data .
+cp .env /root/vamireo-doku-backup/env-$TS && chmod 600 /root/vamireo-doku-backup/*
+```
+
+Die Volumes heißen `vamireo-doku_db-data`, `vamireo-doku_files` und `vamireo-doku_clamav-db` und
+sind damit von denen von VAMIREO (`vamireo_…`) getrennt.
+
+## 10. Netze und Dienste
+
+| Dienst | Netze | Zweck |
+|---|---|---|
+| `proxy` | `edge`, `intern` | nginx mit der Oberfläche; einziger veröffentlichter Port |
+| `api` | `intern`, `egress` | Anwendung; führt beim Start die Datenbankmigration aus |
+| `worker` | `intern`, `egress` | E-Mail-Warteschlange, Abgleich mit dem AD |
+| `db` | `intern` | PostgreSQL 17, ohne Port nach außen |
+| `clamav` | `intern`, `updates` | Virenprüfung, Signatur-Updates |
+| `stt` | `intern` | Spracherkennung, ohne Internetzugang |
+
+`intern` ist ein internes Netz ohne Internetzugang.
+
+## 11. Mitteilungen per WhatsApp einrichten (optional)
+
+Ohne diese Schritte bleibt der Versand aus (`LH_WHATSAPP=disabled`); Telefonnummern mit Zwecken
+lassen sich trotzdem pflegen. Die Bezeichnungen in den Oberflächen von Meta können abweichen.
+
+**Bei Meta (einmalig):**
+1. Im Unternehmenskonto ein **WhatsApp-Business-Konto** mit einer eigenen Rufnummer einrichten.
+   Die Nummer darf nicht gleichzeitig in der normalen WhatsApp-App genutzt werden.
+2. Unter developers.facebook.com eine **App** mit dem Produkt „WhatsApp“ anlegen und mit dem
+   WhatsApp-Business-Konto verbinden. Dort steht die **Phone number ID** der Rufnummer.
+3. In den Unternehmenseinstellungen einen **Systembenutzer** anlegen und für die App ein
+   **dauerhaftes Zugriffstoken** mit den Rechten `whatsapp_business_messaging` und
+   `whatsapp_business_management` erzeugen.
+4. In den App-Einstellungen („Allgemeines“) das **App-Geheimnis** ablesen.
+5. Im **WhatsApp Manager** die gewünschten **Nachrichtenvorlagen** anlegen (Sprache Deutsch,
+   Kategorie passend zum Inhalt) und die Freigabe abwarten. Beispiel:
+   Name `fahrdienst_ausfall`, Text „Information der Lebenshilfe: Der Fahrdienst fällt heute wegen
+   {{1}} aus.“
+
+**Auf dem Server** in `.env`:
+
+| Variable | Wert |
+|---|---|
+| `LH_WHATSAPP` | `cloud` |
+| `LH_WHATSAPP_API_URL` | `https://graph.facebook.com/vXX.0` – Version aus der Meta-Entwicklerkonsole |
+| `LH_WHATSAPP_PHONE_NUMBER_ID` | Phone number ID aus Schritt 2 |
+| `LH_WHATSAPP_TOKEN` | Zugriffstoken aus Schritt 3 (geheim) |
+| `LH_WHATSAPP_APP_SECRET` | App-Geheimnis aus Schritt 4 (geheim) |
+| `LH_WHATSAPP_VERIFY_TOKEN` | selbst gewähltes langes Kennwort, z. B. `openssl rand -hex 24` |
+
+Danach neu starten:
+
+```bash
+docker compose --env-file .env up -d
+```
+
+**Zustellstatus (Webhook) bei Meta eintragen:** in der App unter WhatsApp → Konfiguration
+- Callback-URL: `https://vamireo.example.internal/api/webhooks/whatsapp` (eure öffentliche Adresse)
+- Verify-Token: der Wert von `LH_WHATSAPP_VERIFY_TOKEN`
+- Feld `messages` abonnieren
+
+Der Reverse Proxy muss diesen einen Pfad aus dem Internet erreichbar machen. Die Firewall muss
+ausgehend `graph.facebook.com` erlauben.
+
+**In VAMIREO:**
+1. *Kataloge → Nachrichtenvorlagen:* jede freigegebene Vorlage mit **demselben Namen und Text**
+   wie bei Meta anlegen und einem Zweck zuordnen.
+2. In der Klientenakte unter *Telefonnummern* die Nummern mit Zwecken und WhatsApp-Freigabe
+   pflegen; bei Kontaktpersonen Mobilnummer und WhatsApp-Freigabe eintragen und sie beim
+   Klienten als Notfallkontakt kennzeichnen.
+3. *Mitteilungen:* Empfängerkreis und Vorlage wählen, Empfänger prüfen, senden. Zum ersten Test
+   an die eigene Nummer senden.
+
+## 12. E-Mail-Hinweis auf neue Versionen einrichten (optional)
+
+Nach einem Update informiert VAMIREO.doku Leitung, Organisations- und Systemadministration per
+E-Mail über die neue Version (ADR 0008). Dafür braucht VAMIREO.doku ein Postfach oder ein Relay auf
+dem **Mailserver der Einrichtung**. Ohne Einrichtung wird nichts verschickt.
+
+1. Beim Mailserver ein Konto für VAMIREO.doku anlegen (nur Versand nötig) und in `.env`
+   eintragen – das Passwort gehört nur in diese Datei, nicht in den Chat oder ins Repository:
+
+   ```
+   LH_MAIL=smtp
+   LH_SMTP_HOST=mail.example.org
+   LH_SMTP_PORT=587
+   LH_SMTP_SECURITY=starttls
+   LH_SMTP_USER=vamireo@example.org
+   LH_SMTP_PASSWORD=…
+   LH_MAIL_FROM=VAMIREO.doku <vamireo-doku@example.org>
+   LH_PUBLIC_URL=https://vamireo.example.org
+   ```
+
+   **Mailserver über IP-Adresse:** Das Zertifikat des Mailservers ist auf einen Namen
+   ausgestellt, nicht auf eine IP-Adresse. Tragen Sie dann zusätzlich den Namen aus dem
+   Zertifikat ein, sonst scheitert die Prüfung:
+
+   ```
+   LH_SMTP_HOST=192.0.2.15
+   LH_SMTP_TLS_NAME=mail.example.org
+   ```
+
+   Den Namen zeigt:
+   `openssl s_client -connect 192.0.2.15:587 -starttls smtp </dev/null 2>/dev/null | openssl x509 -noout -subject -ext subjectAltName`
+
+   Nur bei einem selbst ausgestellten Zertifikat im eigenen Netz: `LH_SMTP_TLS_VERIFY=false`
+   (weiterhin verschlüsselt, aber ohne Prüfung, wer am anderen Ende ist).
+
+   Port 465 verlangt `LH_SMTP_SECURITY=ssl`. Der Server von VAMIREO.doku muss den Mailserver auf diesem
+   Port erreichen (Firewall).
+2. Neu starten: `docker compose --env-file .env up -d`
+3. In VAMIREO.doku unter **Mein Profil** die eigene E-Mail-Adresse eintragen, dann unter
+   **sys → Benutzer** ganz unten **„Testnachricht an mich senden“**.
+4. Adressen der Empfänger: Jede Leitung/Administration trägt sie im eigenen Profil ein, oder
+   die Systemadministration ergänzt sie im jeweiligen Konto. Die Benutzerverwaltung zeigt,
+   wie viele Empfänger noch keine Adresse haben.
+
+Schlägt die Testnachricht fehl, nennt die Meldung die Ursache: Zertifikat, Anmeldung,
+Absenderadresse (`LH_MAIL_FROM` muss der Mailserver für das angemeldete Postfach erlauben),
+Port/Verschlüsselung, Zeitüberschreitung oder Namensauflösung.
+
+Mit eingerichtetem Versand erhalten **neue Benutzer** ihre Zugangsdaten (Adresse, Benutzername,
+Startpasswort, Rollen) automatisch per E-Mail. Damit die Adresse in der E-Mail stimmt, sollte
+`LH_PUBLIC_URL` gesetzt sein. Ohne Versand wird das Konto trotzdem angelegt; die Zugangsdaten
+übergeben Sie dann persönlich.
+
+Der Hinweis geht beim **ersten Start einer neuen Version** einmalig hinaus. Wird der Versand
+erst später eingeschaltet, kommt der nächste Hinweis mit dem nächsten Update.
+
+**Warteschlange und Worker:** Den Hinweis auf eine neue Version stellt VAMIREO.doku in die
+E-Mail-Warteschlange; der Dienst `worker` verschickt ihn und wiederholt bei vorübergehenden
+Störungen. Prüfen, ob er läuft:
+
+```bash
+docker compose --env-file .env ps worker
+```
+
+Unter **sys → Organisation & Benutzer → E-Mail-Versand** steht, wann der Worker zuletzt gelaufen ist und
+welche Aufträge fehlgeschlagen sind oder zur Prüfung stehen (Handbuch Kapitel 19). Zugangsdaten
+neuer Konten gehen sofort hinaus, nicht über die Warteschlange.
+
+## 13. Anmeldung über das Active Directory einrichten (optional)
+
+Mitglieder einer AD-Gruppe melden sich mit ihrem Windows-Konto an; Rollen und Rechte werden in
+VAMIREO vergeben (ADR 0011). VAMIREO.doku liest nur und ändert nichts im AD. Die Verbindung ist immer
+verschlüsselt (LDAPS) mit geprüftem Zertifikat – unverschlüsselt ist nicht möglich.
+
+Beispielwerte unten: Domäne `wfb-weddersleben.local`, Domänencontroller `AD01`, Gruppe
+`grp_vamireo_benutzer`, Dienstkonto `vamireo`.
+
+### 13.1 Im Active Directory
+
+1. Gruppe `grp_vamireo_benutzer` anlegen und die künftigen Benutzer aufnehmen (Untergruppen zählen mit).
+2. Dienstkonto `vamireo` als **normales Domänenkonto ohne Administrationsrechte** anlegen.
+   Leserechte im AD hat jedes Domänenkonto bereits. Passwortablauf mit der IT abstimmen – läuft es
+   ab, kann sich niemand mehr per AD anmelden (lokale Konten gehen weiter).
+
+### 13.2 LDAPS am Domänencontroller (Port 636)
+
+LDAPS braucht ein Zertifikat am Domänencontroller. Prüfen vom Server von VAMIREO.doku aus:
+
+```bash
+openssl s_client -connect ad01.wfb-weddersleben.local:636 -servername ad01.wfb-weddersleben.local </dev/null 2>/dev/null | openssl x509 -noout -subject -enddate
+```
+
+Erscheint kein Zertifikat, ist LDAPS nicht eingeschaltet. **Ohne eigene Zertifizierungsstelle**
+genügt ein selbst ausgestelltes Zertifikat – Abstimmung mit der IT, Ausführung als Administrator
+in PowerShell **auf AD01**:
+
+```powershell
+$cert = New-SelfSignedCertificate -DnsName "ad01.wfb-weddersleben.local","ad01" -CertStoreLocation Cert:\LocalMachine\My -NotAfter (Get-Date).AddYears(5)
+```
+
+```powershell
+Export-Certificate -Cert $cert -FilePath C:\ad01.cer
+```
+
+```powershell
+Import-Certificate -FilePath C:\ad01.cer -CertStoreLocation Cert:\LocalMachine\Root
+```
+
+Danach AD01 neu starten (oder den Dienst „Active Directory-Domänendienste“), damit LDAPS das
+Zertifikat verwendet. Langfristig ist eine eigene Zertifizierungsstelle (AD CS) die sauberere Lösung;
+VAMIREO funktioniert mit beidem. Das Zertifikat läuft nach 5 Jahren ab – rechtzeitig erneuern.
+
+### 13.3 Zertifikat auf dem Server von VAMIREO.doku ablegen
+
+Die Datei `C:\ad01.cer` (nur der **öffentliche** Teil) auf den Server von VAMIREO.doku kopieren und umwandeln:
+
+```bash
+cd /docker/vamireo-doku && openssl x509 -inform der -in ad01.cer -out certs/ad01.pem
+```
+
+`certs/` wird nur lesbar in den Container eingebunden (`/etc/vamireo/certs/`) und ist von Git
+ausgenommen. Bei einer eigenen Zertifizierungsstelle stattdessen deren Stammzertifikat ablegen.
+
+### 13.4 Netz
+
+- Firewall: VM von VAMIREO.doku → AD01, **TCP 636**.
+- Der Name `ad01.wfb-weddersleben.local` muss im Container auflösbar sein:
+
+```bash
+docker compose --env-file .env exec api python -c "import socket; print(socket.gethostbyname('ad01.wfb-weddersleben.local'))"
+```
+
+  Klappt das nicht, in `LH_LDAP_HOST` die IP-Adresse und in `LH_LDAP_TLS_NAME` den Namen aus dem
+  Zertifikat eintragen.
+
+### 13.5 Konfiguration in `.env`
+
+```bash
+LH_LDAP=ad
+LH_LDAP_HOST=ad01.wfb-weddersleben.local
+LH_LDAP_PORT=636
+LH_LDAP_SECURITY=ldaps
+LH_LDAP_CA_FILE=/etc/vamireo/certs/ad01.pem
+LH_LDAP_BIND_USER=vamireo@wfb-weddersleben.local
+LH_LDAP_BIND_PASSWORD=<Passwort des Dienstkontos – nur hier>
+LH_LDAP_BASE_DN=DC=wfb-weddersleben,DC=local
+LH_LDAP_GROUP=grp_vamireo_benutzer
+```
+
+Übernehmen (Container mit neuen Einstellungen starten):
+
+```bash
+docker compose --env-file .env up -d
+```
+
+### 13.6 In VAMIREO.doku
+
+1. Einmalig die Rolle **Verzeichnisadministration** vergeben (nur auf dem Server möglich, AUTH-006):
+
+```bash
+docker compose --env-file .env exec api python -m app.cli grant-directory-admin vorname.nachname
+```
+
+2. *sys → Organisation & Benutzer → Active Directory* → **Verbindung testen**. Die Meldung
+   nennt die Ursache, falls etwas fehlt (Zertifikat, Erreichbarkeit, Dienstkonto, Gruppe).
+3. Dort Mitglieder auswählen und **übernehmen** – mit Rollen oder „wie Benutzer X“. Ist der
+   E-Mail-Versand eingerichtet (§12), erhalten sie eine Begrüßung mit Adresse, Anmeldename, Rollen
+   und Gruppen (ohne Passwort).
+4. Bestehende lokale Konten derselben Personen unter *Benutzer → Bearbeiten → Auf AD umstellen*;
+   Rollen, Gruppen und Verlauf bleiben erhalten.
+5. Das lokale Administrationskonto **behalten** – es ist der Notfallzugang, wenn das AD nicht
+   erreichbar ist.
+
+Wer sich zum ersten Mal per AD anmeldet und noch nicht übernommen wurde, bekommt ein Konto **ohne
+Rollen** und sieht einen Hinweis, sich an die Administration zu wenden. Wird jemand aus der Gruppe
+entfernt oder im AD deaktiviert, endet die Sitzung spätestens nach 15 Minuten; nach **30 Tagen**
+außerhalb der Gruppe wird das Konto auch in VAMIREO.doku gesperrt (`LH_LDAP_INACTIVE_DAYS`). Der Abgleich
+läuft alle 6 Stunden (`LH_LDAP_SYNC_HOURS`) und lässt sich auf der Seite „Active Directory“ von Hand
+starten. Ein gesperrtes Konto entsperrt die Systemadministration unter „Benutzer“.
+
+Das Dienstkonto ist ein normales Domänenkonto ohne weitere Rechte; sein Passwort läuft nicht ab.
+
+## 14. Domain wechseln
+
+Die Domain steht nur in `LH_PUBLIC_URL` (HL-505); Code und Images enthalten keine feste Adresse.
+Bei einem Wechsel:
+
+1. DNS: neuen **A-Record** anlegen (kein CNAME).
+2. nginx: `server_name` und Zertifikat für die neue Domain.
+3. `.env`: `LH_PUBLIC_URL=https://NEUE-DOMAIN`, dann `docker compose --env-file .env up -d`.
+4. Kerberos (sobald eingerichtet): neuen SPN `HTTP/NEUE-DOMAIN` und neue Keytab (Abschnitt 15).
+5. Benutzer: Die App ist an die Adresse gebunden. **Vorher** alle Geräte die noch nicht
+   übertragenen Schnelldokumentationen senden lassen (App mit Verbindung öffnen, angemeldet sein),
+   danach die App unter der neuen Adresse neu installieren.
+
+## 15. Kerberos-Anmeldung vorbereiten (folgt in einer späteren Version)
+
+Die Anmeldung per Kerberos am Terminalserver ist vor Version 1.0.0 vorgesehen (Nr. 71 c), aber
+**noch nicht eingebaut**. Damit sie später ohne Umbau funktioniert, schon jetzt beachten:
+
+- **DNS:** `DOMAIN` als **A-Record**, kein CNAME – Browser bilden den Dienstnamen aus dem
+  aufgelösten Namen.
+- **SPN:** Im AD wird für ein Dienstkonto der SPN `HTTP/DOMAIN` eingetragen
+  (`setspn -S HTTP/DOMAIN DOMÄNE\dienstkonto`).
+- **Keytab:** Die Keytab wird später nur lesbar in den Container `api` eingebunden; sie gehört wie
+  `.env` nie ins Git.
+
+## Checkliste vor echten Daten
+
+Version **1.0.0** wird erst freigegeben, wenn alle Punkte erledigt sind:
+
+- [ ] Backup-Skript mit Verschlüsselung und Ablage außerhalb der VM; **Wiederherstellung real getestet** (TECH-004)
+- [ ] Zwei-Faktor-Anmeldung für System- und Organisationsadministration (AUTH-008)
+- [ ] Risikoanalyse, DSFA-Prüfung, Verzeichnis der Verarbeitungstätigkeiten, TOM, unabhängiger Sicherheitstest (SEC-006)
+- [ ] Offene Fragen Nr. 1–8 entschieden (`docs/OFFENE_ENTSCHEIDUNGEN.md`), insbesondere Aufbewahrungs-/Löschfristen und Pilotumfang
+- [ ] Lasttest mit synthetischen Daten (NFR-001)
+- [ ] Rollen- und Rechtemodell mit dem Datenschutzbeauftragten abgestimmt (SEC-001) – **erledigt**

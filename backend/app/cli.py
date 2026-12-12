@@ -1,0 +1,326 @@
+"""Verwaltungsbefehle für die Kommandozeile.
+
+python -m app.cli create-admin <benutzername> [--name "Anzeigename"]
+    Legt ein lokales Konto mit Systemadministrator- und Organisationsadministrator-Rolle an.
+      Das Passwort wird interaktiv abgefragt (nicht als Argument – sonst in der Shell-Historie).
+
+python -m app.cli seed-demo
+    Legt SYNTHETISCHE Demodaten an (Gruppen, Klienten, Testkonten). In Produktion gesperrt.
+"""
+
+import argparse
+import getpass
+import sys
+from datetime import date, timedelta
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app import audit
+from app.core.config import get_settings
+from app.core.security import hash_password
+from app.db.session import get_sessionmaker
+from app.documentation.service import berlin_today
+from app.documentation.service import finalize as finalize_doc
+from app.models import (
+    AuthSource,
+    CareGroup,
+    Client,
+    ClientAssignment,
+    ClientContact,
+    ClientGroupMembership,
+    ContactPerson,
+    ContactPersonRole,
+    ContactRole,
+    Department,
+    DocCategory,
+    DocStatus,
+    DocType,
+    Documentation,
+    DocumentationParticipant,
+    Role,
+    User,
+    UserGroupMembership,
+    UserRole,
+    utcnow,
+)
+
+DEMO_PASSWORD = "Demo-Passwort-2026"  # noqa: S105 – nur für synthetische Entwicklungsdaten
+
+
+def _user_exists(db: Session, username: str) -> bool:
+    return (
+        db.execute(select(User.id).where(func.lower(User.username) == username)).first() is not None
+    )
+
+
+def create_admin(username: str, display_name: str | None) -> int:
+    username = username.strip().lower()
+    min_len = get_settings().password_min_length
+    with get_sessionmaker()() as db:
+        if _user_exists(db, username):
+            print(f"Fehler: Benutzer '{username}' existiert bereits.", file=sys.stderr)
+            return 1
+        password = getpass.getpass("Passwort: ")
+        if len(password) < min_len:
+            print(f"Fehler: Passwort muss mindestens {min_len} Zeichen haben.", file=sys.stderr)
+            return 1
+        if getpass.getpass("Passwort wiederholen: ") != password:
+            print("Fehler: Passwörter stimmen nicht überein.", file=sys.stderr)
+            return 1
+        user = User(
+            username=username,
+            display_name=display_name or username,
+            auth_source=AuthSource.LOCAL,
+            password_hash=hash_password(password),
+            roles=[UserRole(role=Role.SYSTEM_ADMIN), UserRole(role=Role.ORG_ADMIN)],
+        )
+        db.add(user)
+        db.flush()
+        audit.record(
+            db,
+            "user.created",
+            entity="user",
+            entity_id=user.id,
+            details={"via": "cli", "roles": ["org_admin", "system_admin"]},
+        )
+        db.commit()
+    print(f"Administrator '{username}' wurde angelegt.")
+    return 0
+
+
+def grant_directory_admin(username: str) -> int:
+    """Erste Verzeichnisadministration vergeben (AUTH-006): In der Oberfläche darf nur, wer die
+    Rolle hat, sie weitergeben – der erste Inhaber braucht deshalb den Zugang zum Server."""
+    username = username.strip().lower()
+    with get_sessionmaker()() as db:
+        user = db.execute(
+            select(User).where(func.lower(User.username) == username)
+        ).scalar_one_or_none()
+        if user is None:
+            print(f"Fehler: Benutzer '{username}' gibt es nicht.", file=sys.stderr)
+            return 1
+        if Role.DIRECTORY_ADMIN.value in user.role_names:
+            print(f"'{username}' hat die Verzeichnisadministration bereits.")
+            return 0
+        user.roles = [*user.roles, UserRole(role=Role.DIRECTORY_ADMIN.value)]
+        audit.record(
+            db,
+            "user.roles_changed",
+            entity="user",
+            entity_id=user.id,
+            details={"via": "cli", "added": ["directory_admin"], "removed": []},
+        )
+        db.commit()
+    print(f"'{username}' hat jetzt die Rolle Verzeichnisadministration.")
+    return 0
+
+
+def seed_demo() -> int:
+    if get_settings().environment == "production":
+        print("Fehler: Demodaten sind in Produktion nicht erlaubt (TECH-003).", file=sys.stderr)
+        return 1
+    with get_sessionmaker()() as db:
+        if _user_exists(db, "demo.admin"):
+            print("Demodaten sind bereits vorhanden.")
+            return 0
+
+        def user(username: str, name: str, *roles: Role) -> User:
+            u = User(
+                username=username,
+                display_name=name,
+                auth_source=AuthSource.LOCAL,
+                password_hash=hash_password(DEMO_PASSWORD),
+                roles=[UserRole(role=r) for r in roles],
+            )
+            db.add(u)
+            return u
+
+        admin = user("demo.admin", "Demo Administration", Role.SYSTEM_ADMIN, Role.ORG_ADMIN)
+        anna = user("anna.beispiel", "Anna Beispiel", Role.STAFF)
+        bernd = user("bernd.muster", "Bernd Muster", Role.STAFF)
+        carla = user("carla.leitung", "Carla Leitung", Role.LEAD)
+
+        werkstatt = Department(name="Werkstatt")
+        aussen = Department(name="Außenarbeitsplätze")
+        db.add_all([werkstatt, aussen, Department(name="Wohnen")])
+        tischlerei = CareGroup(name="Tischlerei", department_ref=werkstatt)
+        garten = CareGroup(name="Garten- und Landschaftspflege", department_ref=werkstatt)
+        aap = CareGroup(name="Außenarbeitsplätze Nord", department_ref=aussen)
+        db.add_all([tischlerei, garten, aap])
+
+        def client(nr: str, first: str, last: str, dept: str, year: int) -> Client:
+            c = Client(
+                customer_number=nr,
+                first_name=first,
+                last_name=last,
+                department=dept,
+                birth_date=date(year, 3, 14),
+                birth_place="Musterstadt",
+                entry_date=date(2020, 1, 1),
+                salutation="Frau" if first in ("Monika", "Lisa", "Sabine") else "Herr",
+                street="Musterweg",
+                house_number=str(int(nr) % 40 + 1),
+                postal_code="06484",
+                city="Musterstadt",
+                contract_start=date(2020, 2, 1),
+                personnel_number="00" + nr[-3:],
+            )
+            db.add(c)
+            return c
+
+        meyer = client("0815", "Monika", "Meyer", "Werkstatt", 1985)
+        schulz = client("00816", "Peter", "Schulz", "Werkstatt", 1990)
+        lehmann = client("0817", "Sabine", "Lehmann", "Werkstatt", 1978)
+        krause = client("0818", "Tom", "Krause", "Außenarbeitsplätze", 1995)
+        wolf = client("0819", "Lisa", "Wolf", "Außenarbeitsplätze", 1988)
+        db.flush()
+
+        now = utcnow()
+        db.add_all(
+            [
+                ClientGroupMembership(client_id=meyer.id, group_id=tischlerei.id),
+                ClientGroupMembership(client_id=schulz.id, group_id=tischlerei.id),
+                ClientGroupMembership(client_id=schulz.id, group_id=garten.id),
+                ClientGroupMembership(client_id=lehmann.id, group_id=garten.id),
+                ClientGroupMembership(client_id=krause.id, group_id=aap.id),
+                ClientGroupMembership(client_id=wolf.id, group_id=aap.id),
+                # Anna: Tischlerei + direkt Lisa Wolf
+                UserGroupMembership(user_id=anna.id, group_id=tischlerei.id),
+                ClientAssignment(user_id=anna.id, client_id=wolf.id),
+                # Bernd: Garten, früher Außenarbeitsplätze (abgelaufen → kein Zugriff mehr)
+                UserGroupMembership(user_id=bernd.id, group_id=garten.id),
+                UserGroupMembership(
+                    user_id=bernd.id,
+                    group_id=aap.id,
+                    valid_from=now - timedelta(days=400),
+                    valid_until=now - timedelta(days=30),
+                ),
+                # Carla (Leitung): alle Werkstattgruppen
+                UserGroupMembership(user_id=carla.id, group_id=tischlerei.id),
+                UserGroupMembership(user_id=carla.id, group_id=garten.id),
+            ]
+        )
+        # Dokumentationskategorien (synthetische Beispiele – im Echtbetrieb legt die
+        # Organisationsadministration sie selbst fest)
+        categories = [
+            DocCategory(name=n)
+            for n in (
+                "Verlaufsbericht",
+                "Gespräch",
+                "Beobachtung",
+                "Unterweisung/Belehrung",
+            )
+        ]
+        db.add_all(categories)
+        db.flush()
+        example = Documentation(
+            doc_type=DocType.CARE,
+            status=DocStatus.DRAFT,
+            author_id=anna.id,
+            service_date=berlin_today(),
+            category_id=categories[0].id,
+            lock_version=1,
+            version_no=0,
+            content="Synthetischer Beispieltext: Arbeitsauftrag selbstständig erledigt, "
+            "Pausen eingehalten.",
+            participants=[DocumentationParticipant(client_id=meyer.id, position=0)],
+        )
+        db.add(example)
+        db.flush()
+        finalize_doc(db, example, anna)
+
+        # Kontaktpersonen (synthetisch) und Zuordnung zu Monika Meyer
+        def role(name: str) -> ContactRole:
+            found = db.execute(
+                select(ContactRole).where(ContactRole.name == name)
+            ).scalar_one_or_none()
+            if found is None:
+                found = ContactRole(name=name)
+                db.add(found)
+                db.flush()
+            return found
+
+        arzt, betreuung, kosten = (
+            role("Arzt/Ärztin"),
+            role("Gesetzliche Betreuung"),
+            role("Kostenträger"),
+        )
+        aerztin = ContactPerson(
+            kind="person",
+            title="Dr. med.",
+            first_name="Erika",
+            last_name="Musterärztin",
+            organization="Hausarztpraxis Musterstadt",
+            phone="03946 000000",
+            city="Musterstadt",
+            roles=[ContactPersonRole(role_id=arzt.id)],
+        )
+        betreuer = ContactPerson(
+            kind="person",
+            first_name="Hans",
+            last_name="Beispielbetreuer",
+            phone="0170 0000000",
+            email="betreuung@example.org",
+            roles=[ContactPersonRole(role_id=betreuung.id)],
+        )
+        amt = ContactPerson(
+            kind="organization",
+            organization="Landkreis Musterkreis – Sozialamt",
+            city="Musterstadt",
+            roles=[ContactPersonRole(role_id=kosten.id)],
+        )
+        db.add_all([aerztin, betreuer, amt])
+        db.flush()
+        start = date(2024, 1, 1)
+        db.add_all(
+            [
+                ClientContact(
+                    client_id=meyer.id, person_id=aerztin.id, role_id=arzt.id, valid_from=start
+                ),
+                ClientContact(
+                    client_id=meyer.id,
+                    person_id=betreuer.id,
+                    role_id=betreuung.id,
+                    valid_from=start,
+                    is_emergency=True,
+                    note="Aufgabenkreis: Vermögenssorge",
+                ),
+                ClientContact(
+                    client_id=meyer.id, person_id=amt.id, role_id=kosten.id, valid_from=start
+                ),
+            ]
+        )
+        audit.record(db, "demo.seeded", actor_id=admin.id)
+        db.commit()
+
+    print("Synthetische Demodaten angelegt. Passwort für alle Demokonten:", DEMO_PASSWORD)
+    print("  demo.admin     – Systemadministration + Organisationsadministration")
+    print("  anna.beispiel  – sieht Tischlerei (Meyer, Schulz) + direkt Wolf")
+    print("  bernd.muster   – sieht Garten (Schulz, Lehmann); alte AAP-Zuordnung abgelaufen")
+    print("  carla.leitung  – sieht Tischlerei + Garten")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m app.cli")
+    sub = parser.add_subparsers(dest="command", required=True)
+    p_admin = sub.add_parser("create-admin", help="Lokales Administratorkonto anlegen")
+    p_admin.add_argument("username")
+    p_admin.add_argument("--name", help="Anzeigename")
+    p_dir = sub.add_parser(
+        "grant-directory-admin", help="Rolle Verzeichnisadministration vergeben (erste Person)"
+    )
+    p_dir.add_argument("username")
+    sub.add_parser("seed-demo", help="Synthetische Demodaten anlegen (nicht in Produktion)")
+    args = parser.parse_args(argv)
+
+    if args.command == "create-admin":
+        return create_admin(args.username, args.name)
+    if args.command == "grant-directory-admin":
+        return grant_directory_admin(args.username)
+    return seed_demo()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

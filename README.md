@@ -3,20 +3,71 @@
 Webbasierte Betreuungsdokumentation – eigenständige Anwendung der VAMIREO-Familie.
 Lizenz: GPL-3.0-or-later, © Thomas Warnecke.
 
+## Herkunft
+
+VAMIREO.doku ist aus dem VAMIREO-Gesamtsystem ([tomi-w80/VAMIREO](https://github.com/tomi-w80/VAMIREO))
+herausgelöst, **Stand VAMIREO 0.37.5, Commit `25d33ec`** (HL-002). Die Git-Historie der Quelle ist
+nicht übernommen, weil sie untrennbar Code von VAMIREO.erp und VAMIREO.project enthält. Beide
+Module bleiben im Gesamtsystem und sind von der Herauslösung nicht betroffen.
+
 ## Status
 
-**Im Aufbau – noch kein lauffähiger Code.**
+**Version 0.1.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
+der Umstellung (Plan in [`docs/ANFORDERUNG_HERAUSLOESUNG.md`](docs/ANFORDERUNG_HERAUSLOESUNG.md),
+Abschnitt 7). Bis dahin läuft VAMIREO.doku weiter im Gesamtsystem.
 
-VAMIREO.doku wird aus dem VAMIREO-Gesamtsystem ([tomi-w80/VAMIREO](https://github.com/tomi-w80/VAMIREO),
-Version 0.37.5) herausgelöst und hier als eigener Server weitergeführt: eigene Datenbank, eigene
-Versionen, Betrieb unter eigener Domain hinter dem nginx der Einrichtung. VAMIREO.erp und
-VAMIREO.project bleiben im Gesamtsystem und sind davon nicht betroffen.
+Vorhanden in 0.1.0:
 
-Maßgeblich sind:
+- Alle Funktionen der Betreuungsdokumentation und der Verwaltung (sys) wie in VAMIREO 0.37.5,
+  ohne VAMIREO.erp und VAMIREO.project
+- Eigene Datenbank auf PostgreSQL 17 mit einer Grundmigration, die das Schema von 0.37.5 abbildet
+  (ein Test vergleicht beides)
+- Betrieb unter eigener, einstellbarer Adresse hinter dem nginx der Einrichtung: ein Port an
+  `127.0.0.1`, Herkunftsprüfung, weitergeleitete Header nur von vertrauenswürdigen Proxys
+- Allgemeine E-Mail-Warteschlange mit Worker-Dienst und Übersicht unter sys → E-Mail-Versand
+- CI: Backend (SQLite und PostgreSQL 17, Migrationen hin und zurück), Frontend, Teststapel mit
+  Compose, Trivy
 
-- [`docs/ANFORDERUNG_HERAUSLOESUNG.md`](docs/ANFORDERUNG_HERAUSLOESUNG.md) – Anforderungen
-  (HL-001 ff.), Arbeitspakete und offene Punkte der Herauslösung
-- `TECHNISCHE_ANFORDERUNGEN_VAMIREO.md` in [tomi-w80/VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys)
-  – gemeinsame technische Anforderungen aller VAMIREO-Anwendungen
+Noch **nicht** vorhanden (geplante Version):
 
-Bis zur Umstellung läuft VAMIREO.doku weiter im Gesamtsystem.
+- Übernahme der Testdaten aus dem Gesamtsystem, Skripte für Sicherung und Wiederherstellung (0.2.0)
+- Zwei-Faktor-Anmeldung für die Administration, Sys-Gliederung nach den technischen Anforderungen (0.3.0)
+- Handbücher in der Anwendung, eigener App-Name, Test der WhatsApp-Anbindung, E2E-Tests mit axe (0.4.0)
+- Windows-Anmeldung über Kerberos für den Terminalserver (0.5.0)
+
+Offen ist noch Nr. 71 (e): Host und Ausstattung des neuen Servers
+([`docs/OFFENE_ENTSCHEIDUNGEN.md`](docs/OFFENE_ENTSCHEIDUNGEN.md)).
+
+## Schnellstart
+
+Installation und Betrieb hinter nginx: [`docs/INSTALLATION.md`](docs/INSTALLATION.md).
+Administration: [`docs/ADMINISTRATION.md`](docs/ADMINISTRATION.md).
+
+```bash
+cp .env.example .env   # Platzhalter ersetzen
+docker compose --env-file .env up -d --build
+```
+
+Entwicklung:
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml --env-file .env up --build
+```
+
+## Aufbau
+
+| Ordner / Datei | Inhalt |
+|---|---|
+| `backend/` | API (FastAPI, SQLAlchemy, Alembic), Worker, Handbuch |
+| `frontend/` | Oberfläche (React, Vite) und Proxy-Container (nginx) |
+| `stt/` | Spracherkennung (Whisper) im eigenen Container |
+| `e2e/`, `scripts/` | noch leer, siehe die jeweilige README |
+| `assets/branding/` | Logos |
+| `tools/` | Handbuchbilder mit Demodaten |
+| `docs/` | Pflichtenheft, Anforderungen, Architektur, Sicherheit, Betrieb, Entscheidungen |
+| `compose.yaml`, `compose.dev.yaml`, `compose.test.yaml` | Betrieb, Entwicklung, Test |
+| `VERSION`, `CHANGELOG.md` | einzige Quelle für Version und Änderungen |
+
+Maßgeblich sind außerdem die gemeinsamen technischen Anforderungen
+(`TECHNISCHE_ANFORDERUNGEN_VAMIREO.md` in [tomi-w80/VAMIREO.sys](https://github.com/tomi-w80/VAMIREO.sys)).
+Abweichungen davon stehen in [`docs/decisions/0015-abweichungen-ta.md`](docs/decisions/0015-abweichungen-ta.md).

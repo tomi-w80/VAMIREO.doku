@@ -1,0 +1,142 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: lh_test
+          POSTGRES_USER: lh_test
+          POSTGRES_PASSWORD: lh_test_only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lh_test" --health-interval 5s --health-retries 10
+    env:
+      LH_ENVIRONMENT: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
+      - name: Tests gegen PostgreSQL 17 inkl. Grundmigration und Schemavergleich (HL-201–203)
+        env:
+          LH_TEST_DATABASE_URL: postgresql+psycopg://lh_test:lh_test_only@localhost:5432/lh_test
+        run: pytest
+      - name: Migrationen gegen PostgreSQL 17 (hoch und runter)
+        env:
+          LH_DATABASE_URL: postgresql+psycopg://lh_test:lh_test_only@localhost:5432/lh_test
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+          alembic check
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  compose:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    env:
+      BASE: http://127.0.0.1:8090
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testkonfiguration aus .env.example erzeugen (nur CI, keine echten Werte)
+        run: |
+          set -eu
+          cp .env.example .env
+          sed -i "s/^LH_SECRET_KEY=.*/LH_SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')/" .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(16))')/" .env
+      - name: Gesamtsystem im Testbetrieb starten (compose.test.yaml, ohne ClamAV und Spracherkennung)
+        run: docker compose -f compose.yaml -f compose.test.yaml --env-file .env up -d --build --wait --wait-timeout 300 db api proxy
+      - name: Nur ein Port, nur an 127.0.0.1 (HL-502)
+        run: |
+          set -eu
+          ports=$(docker compose -f compose.yaml -f compose.test.yaml --env-file .env ps --format '{{range .Publishers}}{{if .PublishedPort}}{{.URL}}:{{.PublishedPort}} {{end}}{{end}}' | tr ' ' '\n' | grep . | sort -u)
+          echo "$ports"
+          test "$ports" = "127.0.0.1:8090"
+      - name: Healthcheck, Version und Herkunftsprüfung über den Proxy-Container
+        run: |
+          set -eu
+          curl -fsS "$BASE/api/health/ready"
+          # fremde Herkunft wird abgewiesen (HL-505)
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://boese.example.org' -H 'Content-Type: application/json' -d '{}' "$BASE/api/auth/login")
+          test "$code" = 403
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Origin: $BASE" -H 'Content-Type: application/json' -d '{"username":"x","password":"y"}' "$BASE/api/auth/login")
+          test "$code" = 401
+      - name: Cache-Vorgaben und Sicherheits-Header des Proxy-Containers
+        # Startseite darf nie ungefragt aus dem Zwischenspeicher kommen (sonst alte Oberfläche nach Updates)
+        run: |
+          set -eu
+          page=$(curl -fsSI "$BASE/")
+          echo "$page" | grep -qi '^cache-control: no-cache'
+          echo "$page" | grep -qi '^content-security-policy:'
+          echo "$page" | grep -qi '^permissions-policy:.*microphone=(self)'
+          # Kamera braucht VAMIREO.doku nicht (nur Diktat über das Mikrofon)
+          echo "$page" | grep -qi '^permissions-policy:.*camera=()'
+          # HSTS setzt nur der vorgeschaltete nginx (HL-503)
+          ! echo "$page" | grep -qi '^strict-transport-security:'
+          curl -fsS "$BASE/impressum" | grep -q '<div id="root">'
+          curl -fsS "$BASE/api/public/imprint" | grep -q '"text"'
+          curl -fsS "$BASE/datenschutz" | grep -q '<div id="root">'
+          curl -fsS "$BASE/api/public/privacy" | grep -q '"text"'
+          curl -fsS -o /dev/null -w '%{content_type}' "$BASE/api/handbook.pdf" | grep -q 'application/pdf'
+          asset=$(curl -fsS "$BASE/" | grep -o '/assets/[^"]*\.js' | head -1)
+          headers=$(curl -fsSI "$BASE$asset")
+          echo "$headers" | grep -qi '^cache-control:.*immutable'
+          curl -fsSI "$BASE/sw.js" | grep -qi '^cache-control: no-cache'
+      - name: Logs bei Fehler
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.test.yaml --env-file .env logs --no-color
+
+  trivy:
+    runs-on: ubuntu-latest
+    env:
+      # Feste Version, Download mit Prüfsumme statt einer Action mit verschiebbarem Tag
+      TRIVY_VERSION: "0.77.0"
+      TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy installieren
+        run: |
+          set -eu
+          f="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$f" "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/$f"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" trivy
+      - name: Abhängigkeiten, Secrets und Konfiguration prüfen (Trivy)
+        run: >-
+          "$RUNNER_TEMP/trivy" fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL
+          --ignore-unfixed --exit-code 1 --format table .
