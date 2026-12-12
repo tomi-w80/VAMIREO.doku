@@ -774,7 +774,7 @@ button.small.dictate-button--on:hover { background: var(--danger-strong); }
 }
 
 /* ---------- Meine Klienten (Kacheln, Filter, Favoriten) */
-.mc { display: grid; gap: 1rem; }
+.mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .mc-head { display: flex; align-items: center; gap: 0.9rem; }
 .mc-head h2 { margin: 0; font-size: 1.7rem; }
 .mc-head p { margin: 0.1rem 0 0; }
@@ -805,12 +805,12 @@ button.small.dictate-button--on:hover { background: var(--danger-strong); }
 .mc-search:focus-within { border-color: var(--accent); }
 .mc-search input { flex: 1; border: none; outline: none; min-height: 48px; background: transparent; padding: 0; }
 .mc-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
-.mc-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.mc-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; max-width: 100%; }
 .mc-chip, .mc-group {
   display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0.4rem 1rem;
   border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600;
 }
-.mc-group { width: auto; padding-right: 2rem; }
+.mc-group { width: auto; min-width: 0; max-width: 100%; padding-right: 2rem; text-overflow: ellipsis; }
 .mc-chip:hover { background: var(--hover); }
 .mc-chip[aria-pressed="true"] { background: var(--primary); border-color: var(--accent); color: var(--on-primary); }
 .mc-view { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
@@ -869,7 +869,7 @@ button.mc-new { display: inline-flex; align-items: center; gap: 0.4rem; padding:
 @media (max-width: 600px) {
   .mc-head h2 { font-size: 1.4rem; }
   button.mc-new { width: 100%; justify-content: center; margin: 0; }
-  .mc-summary { grid-template-columns: 1fr; }
+  .mc-summary { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- Telefonnummern und Mitteilungen */

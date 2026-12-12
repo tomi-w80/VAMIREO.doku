@@ -10,11 +10,17 @@ import { ADMIN, ANNA, navigiere, pruefeBarrierefreiheit } from "../hilfen";
  */
 
 async function keinWaagerechtesScrollen(page: Page, seite: string) {
-  const [breite, sichtbar] = await page.evaluate(() => [
-    document.documentElement.scrollWidth,
-    document.documentElement.clientWidth,
-  ]);
-  expect(breite, `waagerechtes Scrollen auf „${seite}“`).toBeLessThanOrEqual(sichtbar);
+  const { breite, sichtbar, zuBreit } = await page.evaluate(() => {
+    const sichtbar = document.documentElement.clientWidth;
+    // Die innersten Elemente, die über den Rand ragen – zeigt bei einem Fehler, wer schuld ist
+    const zuBreit = [...document.querySelectorAll<HTMLElement>("body *")]
+      .filter((el) => el.getBoundingClientRect().right > sichtbar + 0.5)
+      .filter((el) => ![...el.children].some((k) => k.getBoundingClientRect().right > sichtbar + 0.5))
+      .slice(0, 5)
+      .map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`);
+    return { breite: document.documentElement.scrollWidth, sichtbar, zuBreit };
+  });
+  expect(breite, `waagerechtes Scrollen auf „${seite}“: ${zuBreit.join(", ")}`).toBeLessThanOrEqual(sichtbar);
 }
 
 async function zuKleineZiele(page: Page): Promise<string[]> {

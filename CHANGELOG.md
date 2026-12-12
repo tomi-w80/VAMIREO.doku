@@ -35,6 +35,7 @@ lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile
 
 - Ohne Verbindung startete die App in manchen Umgebungen nicht, obwohl die Programmdateien gespeichert waren.
 - Die Benutzerliste ließ auf schmalen Bildschirmen die ganze Seite waagerecht scrollen.
+- „Meine Klienten“ war auf Telefonen mit breiterer Systemschrift ein paar Pixel zu breit; die Gruppenauswahl wird jetzt schmaler.
 - Codebeispiele im Handbuch waren nicht per Tastatur erreichbar.
 
 ### Sicherheit
