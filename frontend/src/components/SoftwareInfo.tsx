@@ -10,7 +10,7 @@ type ApiInfo = { name: string; version: string };
 
 const HELPDESK = "VAMIREO@warnecke.cloud";
 
-/** Software-Info: Urheber, Helpdesk, Lizenz (GNU GPL v3), Versionen. */
+/** Software-Info: Urheber, Helpdesk, Lizenz (GNU GPL v3), Versionen (TA §9.1). */
 export function SoftwareInfo() {
   const [apiInfo, setApiInfo] = useState<ApiInfo | null>(null);
   useEffect(() => {
@@ -57,26 +57,6 @@ export function SoftwareInfo() {
         <MeaningFigure className="info-meaning" />
       </Section>
 
-      <Section id="info-changes" title="Versionshistorie">
-        <ol className="changelog">
-          {CHANGELOG.map((entry, i) => (
-            <li key={entry.version}>
-              <details open={i === 0}>
-                <summary>
-                  <strong>Version {entry.version}</strong> – {entry.title}{" "}
-                  <span className="muted">({formatDate(entry.date)})</span>
-                </summary>
-                <ul>
-                  {entry.changes.map((c) => (
-                    <li key={c}>{c}</li>
-                  ))}
-                </ul>
-              </details>
-            </li>
-          ))}
-        </ol>
-      </Section>
-
       <Section id="info-license" title="Lizenzhinweis">
         <p>Copyright © 2026 Thomas Warnecke</p>
         <p>
@@ -105,5 +85,31 @@ export function SoftwareInfo() {
         </p>
       </Section>
     </>
+  );
+}
+
+/** Changelog: Versionshistorie (TA §9.2). */
+export function Changelog() {
+  return (
+    <Section id="info-changes" title="Changelog">
+      <p className="muted">Was sich mit jeder Version geändert hat – die neueste steht oben.</p>
+      <ol className="changelog">
+        {CHANGELOG.map((entry, i) => (
+          <li key={entry.version}>
+            <details open={i === 0}>
+              <summary>
+                <strong>Version {entry.version}</strong> – {entry.title}{" "}
+                <span className="muted">({formatDate(entry.date)})</span>
+              </summary>
+              <ul>
+                {entry.changes.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+            </details>
+          </li>
+        ))}
+      </ol>
+    </Section>
   );
 }

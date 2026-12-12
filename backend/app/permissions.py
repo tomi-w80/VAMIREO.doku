@@ -6,9 +6,13 @@ welche Rolle welche Aktion ausführen darf. Der Server prüft jede Aktion gegen 
 
 Bewusst **nicht** konfigurierbar:
 - *welche* Klienten jemand sieht – das regeln allein Gruppen- und Direktzuordnungen (AUTH-002);
-- die Benutzerverwaltung (fest Systemadministration, AUTH-009) und die Rechtevergabe selbst
-  (fest Organisationsadministration, Aussperrschutz);
+- die Sys-Punkte Benutzer, Rollen und Rechte, Organisation, Verzeichnisdienst, E-Mail-Versand,
+  Einstellungen und Audit-Protokoll: fest Systemadministration, nur lokale Konten mit
+  Zwei-Faktor (HL-402, Nr. 26 geändert am 12.12.2026);
 - die Grundrechte der Dokumentation (Entscheidungen Nr. 16/17).
+
+Vergeben werden nur fachliche Rechte an die doku-Rollen; die Systemadministration kann sich
+damit selbst keine Rechte geben (TA-A04).
 
 Neue Rechte: hier eintragen **und** per Alembic-Migration mit ihren Standardrollen befüllen.
 """
@@ -135,8 +139,6 @@ PERMISSIONS: tuple[Permission, ...] = (
         assignable=ORG_ONLY,
         hint=ORG_WIDE_HINT,
     ),
-    # ------------------------------------------------------------ Organisation
-    Permission("organization.manage", "Organisation", "Organisation und Logo", ORG_ONLY),
 )
 
 BY_KEY: dict[str, Permission] = {p.key: p for p in PERMISSIONS}

@@ -4,6 +4,7 @@ import {
   ApiError,
   can,
   DOKU_ROLES,
+  hasDoku,
   setCsrfToken,
   setUnauthorizedHandler,
   type DocType,
@@ -24,12 +25,15 @@ import { Login } from "./components/Login";
 import { MyClients, rememberClient } from "./components/MyClients";
 import { BrandHeader } from "./components/Brand";
 import { Sidebar, type NavItem } from "./components/Sidebar";
-import { SoftwareInfo } from "./components/SoftwareInfo";
+import { Changelog, SoftwareInfo } from "./components/SoftwareInfo";
+import { HANDBOOK_URL } from "./components/Imprint";
+import { MfaSetupPage, MfaVerifyPage } from "./components/Mfa";
 import { HeaderTools } from "./components/Header";
 import { ProfileView } from "./components/Profile";
 import { Messages } from "./components/Messages";
 import { SpeechContext, speechSupported } from "./components/Dictate";
 import {
+  IconAudit,
   IconBuilding,
   IconCatalog,
   IconClients,
@@ -39,8 +43,10 @@ import {
   IconGroup,
   IconHome,
   IconInfo,
+  IconLink,
   IconMessage,
   IconNewDoc,
+  IconUsers,
 } from "./components/Icons";
 
 type View =
@@ -52,11 +58,12 @@ type View =
   | { name: "editor"; mode: EditorMode; back: View }
   | { name: "admin"; tab: AdminTab }
   | { name: "info" }
+  | { name: "changelog" }
   | { name: "profile" }
   | { name: "messages"; clientId?: string };
 
 /** Seiten mit breiten Tabellen nutzen die volle Breite (bis 1500 px) statt 1000 px. */
-const WIDE_ADMIN: AdminTab[] = ["users", "directory", "org", "clients", "contact-persons", "permissions"];
+const WIDE_ADMIN: AdminTab[] = ["users", "directory", "org", "clients", "contact-persons", "permissions", "audit"];
 function isWide(view: View): boolean {
   if (view.name === "clients" || view.name === "home") return true;
   if (view.name === "admin") return WIDE_ADMIN.includes(view.tab);
@@ -77,15 +84,7 @@ export const NAV: NavItem[] = [
       { id: "docs", label: "Dokumentationen", icon: IconDocs },
       { id: "new", label: "Neue Dokumentation", icon: IconNewDoc },
       { id: "messages", label: "Mitteilungen", icon: IconMessage, perms: ["messages.send"] },
-    ],
-  },
-  {
-    // Verwaltung von VAMIREO.doku (TA §5)
-    id: "sys",
-    label: "sys",
-    short: "sys",
-    icon: IconGear,
-    children: [
+      // Fachliche Verwaltung (Organisationsadministration) bleibt bei der Anwendung (HL-404)
       {
         id: "grp-clients",
         label: "Klienten & Gruppen",
@@ -118,25 +117,69 @@ export const NAV: NavItem[] = [
           { id: "admin:departments", label: "Fachbereiche", ...ACCESS["departments"] },
         ],
       },
+    ],
+  },
+  {
+    // Pflichtgliederung des Sys-Bereichs (TA §5.1, HL-404) – Reihenfolge und Bezeichnungen fest
+    id: "sys",
+    label: "sys",
+    short: "sys",
+    icon: IconGear,
+    children: [
       {
-        id: "grp-org",
-        label: "Organisation & Benutzer",
-        icon: IconBuilding,
+        id: "grp-users",
+        label: "Benutzer und Rechte",
+        icon: IconUsers,
         children: [
-          { id: "admin:organization", label: "Organisation", ...ACCESS["organization"] },
-          { id: "admin:permissions", label: "Rollen & Rechte", ...ACCESS["permissions"] },
           { id: "admin:users", label: "Benutzer", ...ACCESS["users"] },
-          { id: "admin:directory", label: "Active Directory", ...ACCESS["directory"] },
+          { id: "admin:permissions", label: "Rollen und Rechte", ...ACCESS["permissions"] },
+        ],
+      },
+      {
+        id: "grp-organization",
+        label: "Organisation",
+        icon: IconBuilding,
+        children: [{ id: "admin:organization", label: "Organisation", ...ACCESS["organization"] }],
+      },
+      {
+        id: "grp-connections",
+        label: "Anbindungen",
+        icon: IconLink,
+        children: [
+          { id: "admin:directory", label: "Verzeichnisdienst (LDAP)", ...ACCESS["directory"] },
           { id: "admin:mail", label: "E-Mail-Versand", ...ACCESS["mail"] },
         ],
       },
-      { id: "info", label: "Software-Info", icon: IconInfo },
+      {
+        id: "grp-system",
+        label: "System",
+        icon: IconAudit,
+        children: [
+          { id: "admin:settings", label: "Einstellungen", ...ACCESS["settings"] },
+          { id: "admin:audit", label: "Audit-Protokoll", ...ACCESS["audit"] },
+        ],
+      },
+      {
+        // Für alle Angemeldeten sichtbar (TA-S01)
+        id: "grp-info",
+        label: "Info",
+        icon: IconInfo,
+        children: [
+          { id: "info", label: "Software-Info" },
+          { id: "changelog", label: "Changelog" },
+          { id: "handbook", label: "Handbuch", href: HANDBOOK_URL },
+        ],
+      },
     ],
   },
 ];
 
-function startView(): View {
-  return { name: "home" };
+/** Start nach der Anmeldung: Übersicht mit fachlicher Rolle, sonst die Benutzerverwaltung. */
+function startView(me: Me): View {
+  if (hasDoku(me)) return { name: "home" };
+  if (me.roles.includes("system_admin")) return { name: "admin", tab: "users" };
+  if (me.roles.includes("directory_admin")) return { name: "admin", tab: "directory" };
+  return { name: "info" };
 }
 
 function navId(view: View): string {
@@ -153,6 +196,8 @@ function navId(view: View): string {
       return view.mode.kind === "new" ? "new" : "docs";
     case "info":
       return "info";
+    case "changelog":
+      return "changelog";
     case "profile":
       return ""; // eigener Knopf im Seitenkopf
     case "messages":
@@ -197,8 +242,8 @@ export default function App() {
   // Neu angemeldet: auf der Übersicht starten
   const startFor = me ? `${me.id}|${me.roles.join(",")}` : "";
   useEffect(() => {
-    if (startFor) setView(startView());
-  }, [startFor]);
+    if (startFor && me) setView(startView(me));
+  }, [startFor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -280,8 +325,9 @@ export default function App() {
     if (id === "docs") return go({ name: "docs" });
     if (id === "new") return go({ name: "editor", mode: { kind: "new" }, back: view });
     if (id === "info") return go({ name: "info" });
+    if (id === "changelog") return go({ name: "changelog" });
     if (id === "messages") return go({ name: "messages" });
-    go({ name: "home" });
+    if (me) go(startView(me));
   };
 
   const refreshMe = () => {
@@ -316,8 +362,15 @@ export default function App() {
 
   const current: View = view;
 
+  // Reihenfolge wie im Server: zweiter Faktor, eigenes Passwort, Pflicht-Einrichtung (HL-401)
+  if (me.mfa === "verify") {
+    return <MfaVerifyPage me={me} onDone={refreshMe} onLogout={() => void logout()} />;
+  }
   if (me.must_change_password) {
     return <FirstPassword me={me} onChanged={refreshMe} onLogout={() => void logout()} />;
+  }
+  if (me.mfa === "setup") {
+    return <MfaSetupPage me={me} onDone={refreshMe} onLogout={() => void logout()} />;
   }
 
   // Neues AD-Konto ohne Rollen (Nr. 46): verständlicher Hinweis statt leerer Seiten
@@ -455,7 +508,10 @@ export default function App() {
             />
           )}
           {current.name === "info" && <SoftwareInfo />}
-          {current.name === "profile" && <ProfileView onChanged={refreshMe} />}
+          {current.name === "changelog" && <Changelog />}
+          {current.name === "profile" && (
+            <ProfileView me={me} onChanged={refreshMe} onNavigate={navigate} />
+          )}
           {current.name === "messages" && (
             <Messages
               key={current.clientId ?? "all"}

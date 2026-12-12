@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Role, User, UserGroupMembership, UserRole, utcnow
+from app.models import SYS_ROLES, Role, User, UserGroupMembership, UserRole, utcnow
 from app.permissions import has_permission
 
 #: Rollen, die nie per Kopie vergeben werden
@@ -69,7 +69,8 @@ def copy_assignments(
 ) -> CopyResult:
     """Ermittelt (und mit `apply` legt an), was das Ziel zusätzlich bekommt."""
     result = CopyResult(target.id)
-    if "roles" in parts:
+    if "roles" in parts and not target.assigned_role_names & SYS_ROLES:
+        # Kein fachliches Recht an Administrationskonten (HL-402, TA-A04)
         result.roles = sorted((source.role_names - NOT_COPIED) - target.role_names)
         if apply and result.roles:
             target.roles = list(target.roles) + [

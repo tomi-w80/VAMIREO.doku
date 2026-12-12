@@ -1,4 +1,6 @@
-"""Rollen & Rechte: konfigurierbare Rechte je Rolle (Entscheidung Nr. 26, AUTH-001, AUTH-009)."""
+"""Rollen & Rechte: konfigurierbare Rechte je Rolle (Entscheidung Nr. 26, AUTH-001, AUTH-009).
+
+Seit 0.3.0 vergibt die Systemadministration die Rechte (Sys-Punkt, HL-404, Nr. 26 geändert)."""
 
 import importlib.util
 from pathlib import Path
@@ -27,7 +29,7 @@ def setup(db, client, make_client):
         u = f.user(db, name, role)
         if name in ("anna", "carla"):
             f.user_in_group(db, u, g)
-        http[name] = client if name == "org" else make_client()
+        http[name] = client if name == "sys" else make_client()
         f.login(http[name], name)
     return {"http": http, "k": k}
 
@@ -36,23 +38,24 @@ def grants(http) -> dict[str, list[str]]:
     return http.get(URL).json()["grants"]
 
 
-def test_only_org_admin_manages_permissions(setup):
+def test_only_system_admin_manages_permissions(setup):
     http = setup["http"]
-    body = http["org"].get(URL).json()
+    body = http["sys"].get(URL).json()
     assert [r["key"] for r in body["roles"]] == [
         "staff",
         "lead",
         "org_admin",
     ]
     assert {p["key"] for p in body["permissions"]} == set(BY_KEY)
-    for name in ("anna", "carla", "sys"):
+    assert "organization.manage" not in {p["key"] for p in body["permissions"]}  # Sys-Punkt
+    for name in ("anna", "carla", "org"):
         assert http[name].get(URL).status_code == 403
         assert http[name].put(URL, json={"grants": {"staff": []}}).status_code == 403
         assert http[name].post(f"{URL}/reset").status_code == 403
 
 
 def test_defaults_match_previous_decisions(setup):
-    g = grants(setup["http"]["org"])
+    g = grants(setup["http"]["sys"])
     assert "contacts.edit" in g["staff"] and "contacts.archive" not in g["staff"]
     assert "record.consents.edit" in g["staff"]
     assert "record.documents.archive" in g["lead"]
@@ -67,13 +70,14 @@ def test_migrations_seed_same_defaults_as_code():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     seeded = {(r, k) for k, roles in module.DEFAULTS.items() for r in roles}
-    assert seeded == default_grants()
+    # 0002 nimmt „Organisation und Logo“ heraus – seitdem Sys-Punkt (HL-404)
+    assert seeded - {("org_admin", "organization.manage")} == default_grants()
 
 
 def test_granting_and_revoking_changes_server_checks(setup):
     """Häkchen setzen/entfernen wirkt sofort serverseitig – nicht nur in der Oberfläche."""
     http, k = setup["http"], setup["k"]
-    anna, org = http["anna"], http["org"]
+    anna, org = http["anna"], http["sys"]
     role = http["carla"].post("/api/admin/contact-roles", json={"name": "Arzt/Ärztin"}).json()
     person = anna.post(
         "/api/admin/contact-persons",
@@ -111,7 +115,7 @@ def test_granting_and_revoking_changes_server_checks(setup):
 
 
 def test_partial_update_keeps_other_roles(setup):
-    org = setup["http"]["org"]
+    org = setup["http"]["sys"]
     before = grants(org)
     org.put(URL, json={"grants": {"lead": [*before["lead"], "doc_categories.manage"]}})
     after = grants(org)
@@ -120,7 +124,7 @@ def test_partial_update_keeps_other_roles(setup):
 
 
 def test_invalid_changes_rejected(setup):
-    org = setup["http"]["org"]
+    org = setup["http"]["sys"]
     before = grants(org)
     # Rechte mit Zugriff auf alle Klienten bleiben der Organisationsadministration vorbehalten
     for role in ("staff", "lead"):
@@ -132,7 +136,7 @@ def test_invalid_changes_rejected(setup):
 
 
 def test_history_and_reset(setup):
-    org = setup["http"]["org"]
+    org = setup["http"]["sys"]
     before = grants(org)
     org.put(URL, json={"grants": {"staff": [*before["staff"], "contacts.archive"]}})
     org.put(URL, json={"grants": {"staff": before["staff"]}})  # unverändert: kein Eintrag

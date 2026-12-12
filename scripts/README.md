@@ -7,7 +7,8 @@ Arbeitskopie heraus und zeigen mit `-h` ihre Hilfe. Schritte und Hintergründe:
 | Skript | Zweck |
 |---|---|
 | `install --url https://DOMAIN [--nur-konfiguration]` | `.env` und Passphrase anlegen (Geheimnisse zufällig), bauen, starten |
-| `create-admin vorname.nachname --name "…"` | erstes Administratorkonto (nicht nach einer Übernahme) |
+| `create-admin vorname.nachname --name "…"` | erstes Administratorkonto (nicht nach einer Übernahme); zeigt ein Startpasswort einmal an |
+| `reset-2fa benutzername` | Notfallweg: Zwei-Faktor-Anmeldung eines Kontos zurücksetzen |
 | `update [vX.Y.Z] [--ohne-sicherung]` | sichern, Tag auschecken, neu bauen, starten |
 | `backup [ordner]` | verschlüsselte Sicherung von Datenbank und Dateiablage nach `backups/` |
 | `restore DATEI [--ja]` | Sicherung prüfen und Datenbank und Dateiablage ersetzen |

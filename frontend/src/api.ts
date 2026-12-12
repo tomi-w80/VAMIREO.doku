@@ -22,6 +22,11 @@ export type Me = {
   must_change_password: boolean;
   /** local | ldap – AD-Konten ändern ihr Passwort im Windows-Konto */
   auth_source?: string;
+  /** ok | verify (Code eingeben) | setup (Pflicht bei Sys-Rechten: erst einrichten) – HL-401 */
+  mfa?: "ok" | "verify" | "setup";
+  mfa_enabled?: boolean;
+  /** Sys-Rechte: Zwei-Faktor ist Pflicht und nicht abschaltbar (TA-P03) */
+  mfa_required?: boolean;
   csrf_token: string;
 };
 
@@ -82,6 +87,11 @@ export type AdminUser = {
   last_login_at: string | null;
   email: string | null;
   must_change_password: boolean;
+  /** Zwei-Faktor eingerichtet bzw. vorgeschrieben (Sys-Rechte, HL-401) */
+  mfa_enabled?: boolean;
+  mfa_required?: boolean;
+  /** Hinweis bei Administrationsrolle am AD-Konto oder gemischten Rollen (HL-402) */
+  role_warning?: string | null;
   /** AD-Konto nicht mehr in der VAMIREO-Gruppe seit (Sperre nach Frist) */
   directory_missing_since?: string | null;
   /** Nur nach Anlegen/Zurücksetzen: Ergebnis des E-Mail-Versands */
@@ -311,6 +321,8 @@ export const ROLE_LABELS: Record<string, string> = {
 /** Wer den Bereich doku sieht (Nr. 40) – die Systemadministration nicht. */
 export const DOKU_ROLES = ["staff", "lead", "org_admin", "auditor"];
 export const hasDoku = (me: Me) => me.roles.some((r) => DOKU_ROLES.includes(r));
+/** Administrationsrollen – nur lokale Konten, getrennt von fachlichen Rollen (HL-402) */
+export const SYS_ROLES = ["system_admin", "directory_admin"];
 
 export const FIELD_LABELS: Record<string, string> = {
   customer_number: "Kundennummer",

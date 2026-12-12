@@ -134,7 +134,11 @@ Bei einer Neuinstallation ohne Übernahme:
 scripts/create-admin vorname.nachname --name "Vorname Nachname"
 ```
 
-Das Passwort wird verdeckt abgefragt. Das Konto hat System- **und** Organisationsadministration.
+Das Konto erhält nur die Rolle **Systemadministration** (TA-A04). Das Skript zeigt ein
+**Startpasswort** einmal an (`Startpasswort (wird nur jetzt angezeigt): …`); es steht nirgends sonst.
+Bei der ersten Anmeldung vergibt die Person ein eigenes Passwort und richtet die
+**Zwei-Faktor-Anmeldung** mit einer Authenticator-App ein (HL-401). Wer auch fachlich arbeitet,
+bekommt dafür ein zweites Konto, das die Systemadministration unter sys → Benutzer anlegt.
 
 ## 6. nginx der Einrichtung eintragen
 
@@ -252,7 +256,10 @@ der Dateien, Migrationsstand und Dauer – keine Inhalte.
 Einrichtung):
 - `secrets/backup-passphrase` – **ohne sie ist keine Wiederherstellung möglich**,
 - `.env` – lässt sich notfalls mit `scripts/install --nur-konfiguration` neu erzeugen; dann
-  `LH_PUBLIC_URL` und geänderte Werte wieder eintragen.
+  `LH_PUBLIC_URL` und geänderte Werte wieder eintragen. **Achtung:** Mit `LH_SECRET_KEY` sind die
+  Schlüssel der Zwei-Faktor-Anmeldung verschlüsselt. Ein neuer `LH_SECRET_KEY` macht sie
+  unlesbar; dann muss jede betroffene Person sie nach `scripts/reset-2fa benutzername` neu
+  einrichten. `.env` deshalb mit aufbewahren.
 
 Die Sicherungen gehören zusätzlich auf ein System außerhalb der VM (TA-B06). Eine tägliche
 Sicherung per cron, Ausgabe nur Dateiname, Zahlen und Dauer:

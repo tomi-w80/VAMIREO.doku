@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { api, formatDate } from "../api";
+import { api, formatDate, hasDoku, type Me } from "../api";
+import { HANDBOOK_URL } from "./Imprint";
 import { getTheme, setTheme, type ThemeMode } from "../theme";
 import { Avatar } from "./Header";
+import { MfaSection } from "./MfaSection";
 import { Section, useSubmit } from "./admin/common";
 
 type Profile = {
@@ -17,7 +19,16 @@ type Profile = {
 };
 
 /** „Mein Profil“ – jede Aktion wirkt nur auf das eigene Konto. */
-export function ProfileView({ onChanged }: { onChanged: () => void }) {
+export function ProfileView({
+  me,
+  onChanged,
+  onNavigate,
+}: {
+  me: Me;
+  onChanged: () => void;
+  /** Info und Handbuch auch über das Profil erreichbar (TA-S01) */
+  onNavigate?: (id: string) => void;
+}) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState({ current: "", next: "", repeat: "" });
@@ -239,6 +250,9 @@ export function ProfileView({ onChanged }: { onChanged: () => void }) {
         {pwForm.feedback}
       </Section>
 
+      {local && <MfaSection me={me} onChanged={onChanged} />}
+
+      {hasDoku(me) && (
       <Section id="prof-groups" title="Meine Gruppen">
         <p className="muted">
           Über diese Gruppen haben Sie Zugriff auf die zugehörigen Klienten. Zuordnungen ändert die
@@ -268,6 +282,21 @@ export function ProfileView({ onChanged }: { onChanged: () => void }) {
             </table>
           </div>
         )}
+      </Section>
+      )}
+
+      <Section id="prof-info" title="Info und Handbuch">
+        <div className="button-row">
+          <button type="button" className="secondary" onClick={() => onNavigate?.("info")}>
+            Software-Info
+          </button>
+          <button type="button" className="secondary" onClick={() => onNavigate?.("changelog")}>
+            Changelog
+          </button>
+          <a className="button-link" href={HANDBOOK_URL} target="_blank" rel="noopener">
+            Handbuch (PDF)
+          </a>
+        </div>
       </Section>
     </div>
   );

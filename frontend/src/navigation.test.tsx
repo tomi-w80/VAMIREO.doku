@@ -50,3 +50,44 @@ describe("Hauptnavigation von VAMIREO.doku (HL-101, TA-N01)", () => {
     expect(within(nav).queryByRole("button", { name: "E-Mail-Versand" })).toBeNull();
   });
 });
+
+describe("Pflichtgliederung des Sys-Bereichs (HL-404, TA §5.1)", () => {
+  const sys = NAV.find((m) => m.id === "sys")!;
+
+  it("hat Gruppen und Punkte in der vorgeschriebenen Reihenfolge", () => {
+    expect(sys.children!.map((g) => [g.label, g.children!.map((c) => c.label)])).toEqual([
+      ["Benutzer und Rechte", ["Benutzer", "Rollen und Rechte"]],
+      ["Organisation", ["Organisation"]],
+      ["Anbindungen", ["Verzeichnisdienst (LDAP)", "E-Mail-Versand"]],
+      ["System", ["Einstellungen", "Audit-Protokoll"]],
+      ["Info", ["Software-Info", "Changelog", "Handbuch"]],
+    ]);
+  });
+
+  it("zeigt der Systemadministration alle Sys-Punkte und keine fachlichen Seiten", () => {
+    const nav = show(["system_admin"], "admin:users");
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["sys"]);
+    for (const group of ["System", "Info"]) fireEvent.click(within(nav).getByRole("button", { name: group }));
+    for (const name of ["Benutzer", "Rollen und Rechte", "Einstellungen", "Audit-Protokoll", "Changelog"]) {
+      expect(within(nav).getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(within(nav).queryByRole("button", { name: "Klienten" })).toBeNull();
+  });
+
+  it("zeigt der Organisationsadministration die Kataloge bei doku und unter sys nur Info", () => {
+    const perms = ["clients.manage", "groups.manage", "doc_categories.manage", "departments.manage"];
+    const nav = show(["org_admin"], "home", perms);
+    expect(within(nav).getByRole("button", { name: "Kataloge" })).toBeInTheDocument();
+    expect(within(nav).getByRole("button", { name: "Klienten & Gruppen" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /sys/ }));
+    expect(within(nav).queryByRole("button", { name: "Rollen und Rechte" })).toBeNull();
+    expect(within(nav).queryByRole("button", { name: "Organisation" })).toBeNull();
+    expect(within(nav).getByRole("button", { name: "Info" })).toBeInTheDocument();
+  });
+
+  it("öffnet das Handbuch als Link in einem neuen Tab", () => {
+    const nav = show(["staff"], "info");
+    const link = within(nav).getByRole("link", { name: /^Handbuch \(öffnet in neuem Tab\)$/ });
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+});

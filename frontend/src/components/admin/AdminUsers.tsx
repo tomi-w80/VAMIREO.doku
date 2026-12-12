@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, ApiError, formatDateTime, ROLE_LABELS, type AdminUser, type MailStatus, type Me } from "../../api";
+import { api, ApiError, formatDateTime, ROLE_LABELS, SYS_ROLES, type AdminUser, type MailStatus, type Me } from "../../api";
 import { Section, useSubmit } from "./common";
 
 function grantableRoles(me: Me): string[] {
@@ -9,32 +9,63 @@ function grantableRoles(me: Me): string[] {
   );
 }
 
+/**
+ * Rollenauswahl. Administrationsrollen nur für lokale Konten und nie zusammen mit fachlichen
+ * Rollen (HL-402, TA-P01) – die Oberfläche weist darauf hin, geprüft wird im Server.
+ */
 export function RoleChecks({
   me,
   roles,
   onChange,
   idPrefix,
+  local = true,
 }: {
   me: Me;
   roles: string[];
   onChange: (roles: string[]) => void;
   idPrefix: string;
+  /** Lokales Konto? AD-Konten erhalten keine Administrationsrollen. */
+  local?: boolean;
 }) {
+  const grantable = grantableRoles(me);
+  const box = (r: string) => {
+    const blocked = SYS_ROLES.includes(r) && !local && !roles.includes(r);
+    return (
+      <label key={r} className="checkbox" htmlFor={`${idPrefix}-${r}`}>
+        <input
+          id={`${idPrefix}-${r}`}
+          type="checkbox"
+          checked={roles.includes(r)}
+          disabled={blocked}
+          onChange={(e) => onChange(e.target.checked ? [...roles, r] : roles.filter((x) => x !== r))}
+        />
+        {ROLE_LABELS[r]}
+      </label>
+    );
+  };
+  const mixed = roles.some((r) => SYS_ROLES.includes(r)) && roles.some((r) => !SYS_ROLES.includes(r));
   return (
-    <fieldset>
-      <legend>Rollen</legend>
-      {grantableRoles(me).map((r) => (
-        <label key={r} className="checkbox" htmlFor={`${idPrefix}-${r}`}>
-          <input
-            id={`${idPrefix}-${r}`}
-            type="checkbox"
-            checked={roles.includes(r)}
-            onChange={(e) => onChange(e.target.checked ? [...roles, r] : roles.filter((x) => x !== r))}
-          />
-          {ROLE_LABELS[r]}
-        </label>
-      ))}
-    </fieldset>
+    <>
+      <fieldset>
+        <legend>Fachliche Rollen</legend>
+        {grantable.filter((r) => !SYS_ROLES.includes(r)).map(box)}
+      </fieldset>
+      <fieldset>
+        <legend>
+          Administration{" "}
+          <span className="field-hint">
+            nur lokale Konten, mit Zwei-Faktor-Anmeldung; nicht zusammen mit fachlichen Rollen
+          </span>
+        </legend>
+        {grantable.filter((r) => SYS_ROLES.includes(r)).map(box)}
+      </fieldset>
+      {mixed && (
+        <p className="row-warning" role="status">
+          Administrations- und fachliche Rollen gehören auf getrennte Konten. Wer beides macht, bekommt
+          ein zweites Konto.
+        </p>
+      )}
+    </>
   );
 }
 
@@ -108,6 +139,7 @@ function UserEditor({
   const roleForm = useSubmit();
   const pw = useSubmit();
   const status = useSubmit();
+  const mfa = useSubmit();
   const isSelf = user.id === me.id;
   const isLocal = user.auth_source === "local";
 
@@ -205,9 +237,17 @@ function UserEditor({
 
       <h3>Rollen</h3>
       <form className="form-grid" onSubmit={saveRoles}>
-        <RoleChecks me={me} roles={roles} onChange={setRoles} idPrefix="ue-role" />
+        <RoleChecks me={me} roles={roles} onChange={setRoles} idPrefix="ue-role" local={isLocal} />
+        {user.role_warning && (
+          <p className="row-warning" role="status">
+            {user.role_warning}
+          </p>
+        )}
         {isSelf && (
-          <p className="muted">Die eigene Systemadministrator-Rolle kann nicht entzogen werden.</p>
+          <p className="muted">
+            Die eigene Systemadministrator-Rolle kann nicht entzogen werden, und eigene Rollen lassen
+            sich nicht erweitern.
+          </p>
         )}
         <button type="submit" className="primary" disabled={roleForm.busy}>
           Rollen speichern
@@ -283,6 +323,40 @@ function UserEditor({
           </form>
           {pw.feedback}
           <MailNote user={pwResult} />
+        </>
+      )}
+
+      {isLocal && (
+        <>
+          <h3>Zwei-Faktor-Anmeldung</h3>
+          <p className="muted">
+            {user.mfa_enabled ? "Eingerichtet." : "Nicht eingerichtet."}{" "}
+            {user.mfa_required
+              ? "Für dieses Konto vorgeschrieben (Administrationsrechte)."
+              : "Freiwillig – die Person richtet sie unter „Mein Profil“ ein."}
+          </p>
+          {user.mfa_enabled && !isSelf && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={mfa.busy}
+              onClick={() =>
+                window.confirm(
+                  `Zwei-Faktor-Anmeldung von ${user.display_name} zurücksetzen? Laufende Anmeldungen werden beendet.` +
+                    (user.mfa_required ? " Bei der nächsten Anmeldung muss sie neu eingerichtet werden." : ""),
+                ) &&
+                void mfa.run(async () => {
+                  onChanged(await api<AdminUser>(`/admin/users/${user.id}/mfa/reset`, { method: "POST" }));
+                }, "Zwei-Faktor-Anmeldung zurückgesetzt. Laufende Anmeldungen wurden beendet.")
+              }
+            >
+              Zwei-Faktor zurücksetzen
+            </button>
+          )}
+          {user.mfa_enabled && isSelf && (
+            <p className="muted">Das eigene Konto setzt eine andere Person aus der Systemadministration zurück.</p>
+          )}
+          {mfa.feedback}
         </>
       )}
 
@@ -600,9 +674,15 @@ export function AdminUsers({ me }: { me: Me }) {
                 <td>
                   {u.roles.map((r) => ROLE_LABELS[r] ?? r).join(", ") ||
                     (u.is_active ? <span className="badge badge-none">keine – bitte Rollen vergeben</span> : "–")}
+                  {u.role_warning && <span className="row-warning field-hint">{u.role_warning}</span>}
                 </td>
                 <td>
                   {u.auth_source === "ldap" ? <span className="badge badge-ad">AD</span> : "lokal"}
+                  {u.mfa_enabled ? (
+                    <span className="muted"> · Zwei-Faktor</span>
+                  ) : (
+                    u.mfa_required && <span className="row-warning"> · Zwei-Faktor noch einzurichten</span>
+                  )}
                   {u.directory_missing_since && (
                     <span className="muted"> · nicht in der AD-Gruppe seit {formatDateTime(u.directory_missing_since)}</span>
                   )}

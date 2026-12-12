@@ -20,7 +20,7 @@ from app.auth import directory, directory_sync
 from app.auth.deps import DbSession, require_roles
 from app.auth.directory_login import apply_directory_data, local_match
 from app.core.config import get_settings
-from app.models import AuthSession, AuthSource, Role, User, UserRole
+from app.models import SYS_ROLES, AuthSession, AuthSource, Role, User, UserRole
 
 router = APIRouter(prefix="/admin", tags=["Verwaltung – Verzeichnis"])
 SystemAdmin = Annotated[User, Depends(require_roles(Role.SYSTEM_ADMIN))]
@@ -275,6 +275,13 @@ def link_user(user_id: uuid.UUID, body: LinkIn, actor: SystemAdmin, db: DbSessio
             status.HTTP_409_CONFLICT,
             detail="Das eigene Konto bitte nicht umstellen – das lokale Konto bleibt als "
             "Notfallzugang erhalten.",
+        )
+    if user.assigned_role_names & SYS_ROLES:
+        # TA-P01: Ein Konto mit Sys-Rechten wird nicht auf AD umgestellt
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail="Konten mit Administrationsrollen bleiben lokale Konten. Für die fachliche "
+            "Arbeit bitte das AD-Konto der Person verwenden.",
         )
     try:
         person = found.find(body.login)

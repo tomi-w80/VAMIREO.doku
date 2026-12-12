@@ -21,6 +21,7 @@ from app.api.admin import _check_password
 from app.api.admin_clients import read_upload
 from app.auth.deps import CurrentUser, DbSession, get_current_session
 from app.auth.ratelimit import login_limiter
+from app.core import password_policy
 from app.core.config import get_settings
 from app.core.security import hash_password, verify_password
 from app.documentation.service import berlin_today
@@ -190,6 +191,8 @@ def change_password(body: PasswordChange, current: CurrentSession, db: DbSession
         raise HTTPException(422, detail="Das aktuelle Passwort ist nicht richtig.")
     if body.new_password == body.current_password:
         raise HTTPException(422, detail="Das neue Passwort muss sich vom bisherigen unterscheiden.")
+    if problems := password_policy.violations(body.new_password, user.username):
+        raise HTTPException(422, detail=problems[0])
 
     user.password_hash = hash_password(body.new_password)
     user.must_change_password = False

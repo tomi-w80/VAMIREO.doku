@@ -25,7 +25,9 @@ from app.api import (
     profile,
     reports,
     speech,
+    system,
 )
+from app.auth import mfa_router
 from app.auth import router as auth
 from app.auth.deps import require_doku
 from app.core.config import get_settings
@@ -54,6 +56,7 @@ def create_app() -> FastAPI:
         health,
         handbook,
         auth,
+        mfa_router,
         me,
         client_record,
         clients,
@@ -73,6 +76,7 @@ def create_app() -> FastAPI:
         profile,
         reports,
         speech,
+        system,
     ):
         # VAMIREO.doku nur mit Doku-Rolle – serverseitig, nicht nur im Menü (Nr. 40)
         doku = module in (client_record, clients, documentations, phones, reports)

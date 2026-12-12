@@ -2,8 +2,8 @@
 
 ``fixtures/schema_0_37_5.json`` enthält Name, Datentyp, Länge und Nullbarkeit aller Spalten der
 übernommenen Tabellen, ausgelesen aus einer Datenbank mit allen Migrationen von 0.37.5 (ohne
-``erp_*`` und ``prj_*``). Zulässige Abweichung ist nur die neue Warteschlange ``mail_jobs``
-(HL-103).
+``erp_*`` und ``prj_*``). Zulässige Abweichungen sind nur die neue Warteschlange ``mail_jobs``
+(HL-103) und die neuen Spalten der Zwei-Faktor-Anmeldung (HL-401, Migration 0002).
 """
 
 import json
@@ -19,6 +19,24 @@ SOURCE = json.loads((Path(__file__).parent / "fixtures" / "schema_0_37_5.json").
 TABLES = SOURCE["tabellen"]
 #: Tabellen, die es in der Quelle nicht gab – mit der Anforderung, die sie verlangt
 NEW_TABLES = {"mail_jobs": "HL-103"}
+#: Spalten, die es in der Quelle nicht gab: (Tabelle, Spalte) → (Datentyp, Länge, nullbar, Anf.)
+NEW_COLUMNS = {
+    ("users", "mfa_secret_enc"): ("bytea", None, "YES", "HL-401"),
+    ("users", "mfa_pending_secret_enc"): ("bytea", None, "YES", "HL-401"),
+    ("users", "mfa_enabled_at"): ("timestamp with time zone", None, "YES", "HL-401"),
+    ("users", "mfa_last_step"): ("bigint", None, "YES", "HL-401"),
+    ("users", "mfa_recovery_hashes"): ("json", None, "YES", "HL-401"),
+    ("auth_sessions", "mfa_passed"): ("boolean", None, "NO", "HL-401"),
+}
+
+
+def expected_columns(table: str) -> list[list]:
+    """Spalten der Quelle plus die neuen Spalten dieser Anwendung."""
+    columns = [list(c) for c in TABLES[table]]
+    for (t, name), (type_, length, nullable, _req) in NEW_COLUMNS.items():
+        if t == table:
+            columns.append([name, type_, length, nullable])
+    return columns
 
 
 def test_models_cover_exactly_the_source_tables():
@@ -30,10 +48,10 @@ def test_models_cover_exactly_the_source_tables():
 
 def test_model_columns_and_nullability_match_source():
     """Läuft auch ohne PostgreSQL: Spaltennamen und Nullbarkeit der Modelle."""
-    for table, columns in TABLES.items():
+    for table in TABLES:
         model = Base.metadata.tables[table]
         assert {c.name: c.nullable for c in model.columns} == {
-            name: nullable == "YES" for name, _type, _length, nullable in columns
+            name: nullable == "YES" for name, _type, _length, nullable in expected_columns(table)
         }, table
 
 
@@ -60,8 +78,8 @@ def test_migrated_schema_matches_source(engine):
     for table, *column in rows:
         actual.setdefault(table, []).append(list(column))
     assert set(actual) - set(TABLES) == set(NEW_TABLES)
-    for table, columns in TABLES.items():
-        assert sorted(actual[table]) == sorted(columns), table
+    for table in TABLES:
+        assert sorted(actual[table]) == sorted(expected_columns(table)), table
     assert int(version.split(".")[0]) >= 17  # HL-201
 
 

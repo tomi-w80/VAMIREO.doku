@@ -42,6 +42,10 @@ cd backend && pytest
   erp/project, Protokoll nur mit Zahlen, Startwerte für fehlende Rechte, Abbruch bei falschem
   Migrationsstand, befülltem Ziel, abweichenden Zeilenzahlen, geänderter Datei, fremder Tabelle,
   Verweisen im Archiv; Rücknahme von Datenbank und Dateien bei Abweichung).
+- Seit 0.3.0 zusätzlich: Zwei-Faktor-Anmeldung und Passwortregeln (`test_zwei_faktor.py`:
+  Einrichtung, Bestätigung, Wiederherstellungscodes, Begrenzung der Versuche, Zurücksetzen,
+  verschlüsselter Schlüssel), Sys-Rechte nur für lokale Konten und getrennte Konten
+  (`test_sys_rechte.py`), Links zu VAMIREO-Anwendungen und Audit-Protokoll (`test_system.py`).
 
 ### 1.2 Migrationen
 
@@ -72,7 +76,9 @@ cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 - `npm test`: Vitest mit jsdom; Testdateien `frontend/src/**/*.test.ts(x)` (u. a. Navigation mit
   den Reitern doku und sys, Anmeldung, Erstpasswort, Meine Klienten, Mitteilungen, Diktat,
   Offline-Schnelldokumentation, Benutzer, AD, Rollen & Rechte, CSV-Import, Organisation,
-  Darstellung hell/dunkel).
+  Darstellung hell/dunkel; seit 0.3.0 Gliederung des Sys-Bereichs nach TA §5.1, Zwei-Faktor-Masken,
+  Einstellungen und Audit-Protokoll, Links zu VAMIREO-Anwendungen und Kontrast der
+  Navigationsfarbe in allen Paletten, `navigation-colors.test.ts`).
 - `npm run build`: `tsc -b` und Vite-Build; liest `VERSION` und `CHANGELOG.md` aus dem
   Wurzelverzeichnis.
 
@@ -111,7 +117,7 @@ Die Dauer der Schritte steht in der Zusammenfassung des CI-Laufs (TA-B06).
 
 ## 2. Geplant – noch nicht vorhanden
 
-Diese Prüfungen gibt es in 0.2.0 **noch nicht**. Sie kommen mit den genannten Versionen
+Diese Prüfungen gibt es in 0.3.0 **noch nicht**. Sie kommen mit den genannten Versionen
 ([`ENTWICKLUNGSPLAN.md`](ENTWICKLUNGSPLAN.md)).
 
 | Prüfung | Inhalt | Anforderung | Version |

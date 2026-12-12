@@ -51,8 +51,10 @@ scripts/create-admin vorname.nachname --name "Vorname Nachname"
 ```
 
 Bei der Umstellung von VAMIREO entfällt dieser Schritt: Die Übernahme bringt alle Konten mit
-(`docs/INSTALLATION.md`, Abschnitt 16). Das Passwort wird verdeckt abgefragt. Das Konto hat System- **und** Organisationsadministration.
-Die Rolle Verzeichnis-Administration (AD) vergibt die erste Person über die Server-Konsole:
+(`docs/INSTALLATION.md`, Abschnitt 16). Das Konto erhält nur die Rolle Systemadministration; das
+Skript zeigt ein Startpasswort einmal an. Bei der ersten Anmeldung werden ein eigenes Passwort und die
+Zwei-Faktor-Anmeldung eingerichtet. Die Rolle Verzeichnis-Administration (AD) vergibt die erste
+Person über die Server-Konsole (nur an lokale Konten ohne fachliche Rollen):
 
 ```bash
 docker compose --env-file .env exec api python -m app.cli grant-directory-admin vorname.nachname
@@ -60,7 +62,36 @@ docker compose --env-file .env exec api python -m app.cli grant-directory-admin 
 
 Demodaten (`python -m app.cli seed-demo`) sind im Betrieb gesperrt.
 
-Die Zwei-Faktor-Anmeldung der Administration folgt mit 0.3.0 (HL-401).
+### Zwei-Faktor-Anmeldung (HL-401)
+
+- Für Konten mit Administrationsrollen (Systemadministration, Verzeichnis-Administration) ist sie
+  **Pflicht** und nicht abschaltbar. Ohne eingerichteten zweiten Faktor lässt der Server nur die
+  Einrichtung zu. Für andere lokale Konten ist sie freiwillig (Mein Profil). AD-Konten nutzen den
+  Schutz des Windows-Kontos.
+- Verfahren: TOTP (RFC 6238) mit Authenticator-App, ±30 Sekunden Toleranz, jeder Code gilt nur
+  einmal; zehn Wiederherstellungscodes zur einmaligen Verwendung. Der Schlüssel liegt mit AES-GCM
+  verschlüsselt in der Datenbank, abgeleitet aus `LH_SECRET_KEY` (ADR 0017); die
+  Wiederherstellungscodes nur als Hash.
+- **Zurücksetzen** (verlorenes Smartphone): eine andere Person aus der Systemadministration unter
+  sys → Benutzer → Konto bearbeiten. **Notfallweg**, wenn das nicht geht (z. B. einzige
+  Administration):
+
+  ```bash
+  scripts/reset-2fa benutzername
+  ```
+
+  Laufende Anmeldungen werden beendet; der Vorgang steht im Audit-Protokoll.
+- Wird `LH_SECRET_KEY` geändert, sind alle Schlüssel unlesbar. Die Anmeldung meldet das; dann je
+  Konto `scripts/reset-2fa` und neu einrichten.
+
+### Getrennte Konten (HL-402, TA-P01)
+
+- Administrationsrollen nur an **lokalen** Konten. An einem AD-Konto sind sie unwirksam; der Server
+  lehnt die Vergabe ab, ebenso die Umstellung eines Administrationskontos auf das AD.
+- Administrations- und fachliche Rollen nicht auf einem Konto. Neue Mischungen lehnt der Server ab;
+  bestehende (z. B. aus der Übernahme) sind unter sys → Benutzer mit einem Hinweis markiert und
+  werden von der Systemadministration in zwei Konten getrennt.
+- Niemand kann die eigenen Rollen erweitern (TA-A04).
 
 ## 4. Benutzer und Rollen
 
@@ -68,7 +99,11 @@ Die Zwei-Faktor-Anmeldung der Administration folgt mit 0.3.0 (HL-401).
   Zugangsdaten können per E-Mail verschickt werden; das Startpasswort muss bei der ersten Anmeldung
   geändert werden (Nr. 39).
 - Konten, die nie produktiv genutzt wurden, lassen sich löschen; sonst sperren (Nr. 47).
-- Rechte je Rolle pflegt die Organisationsadministration unter **sys → Rollen & Rechte**.
+- Rechte je Rolle pflegt die Systemadministration unter **sys → Benutzer und Rechte → Rollen und
+  Rechte** (Nr. 26, geändert mit 0.3.0). Die Organisationsadministration pflegt Klienten, Gruppen,
+  Kontakte und Kataloge im Bereich doku.
+- Links zu anderen VAMIREO-Anwendungen: **sys → System → Einstellungen** (nur `https://`).
+- Alle Änderungen im Sys-Bereich stehen im **Audit-Protokoll** (sys → System), nur mit Metadaten.
 - Rollen, feste und konfigurierbare Rechte: [`ROLLEN_RECHTE.md`](ROLLEN_RECHTE.md).
 
 ## 5. Active Directory (optional, ADR 0011)

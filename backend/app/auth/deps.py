@@ -19,6 +19,12 @@ CSRF_HEADER = "X-CSRF-Token"
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 #: Was ein Konto mit `must_change_password` noch aufrufen darf
 PASSWORD_CHANGE_PATHS = frozenset({"/api/auth/me", "/api/auth/logout", "/api/me/password"})
+#: Vor Bestätigung des zweiten Faktors (HL-401)
+MFA_VERIFY_PATHS = frozenset({"/api/auth/me", "/api/auth/logout", "/api/auth/mfa/verify"})
+#: Konto mit Sys-Rechten ohne eingerichteten zweiten Faktor: erst einrichten (TA-P03)
+MFA_SETUP_PATHS = frozenset(
+    {"/api/auth/me", "/api/auth/logout", "/api/auth/mfa/setup", "/api/auth/mfa/activate"}
+)
 
 DbSession = Annotated[Session, Depends(get_db)]
 
@@ -86,15 +92,41 @@ def get_current_session(request: Request, db: DbSession) -> tuple[AuthSession, U
         if not sent or not constant_time_equals(sent, auth_session.csrf_token):
             raise HTTPException(status.HTTP_403_FORBIDDEN, detail="CSRF-Prüfung fehlgeschlagen.")
 
-    # Von der Administration vergebenes Passwort: erst ändern, dann arbeiten (Nr. 39).
-    # Serverseitig, damit die Sperre nicht über die Oberfläche umgangen werden kann.
-    if user.must_change_password and request.url.path not in PASSWORD_CHANGE_PATHS:
+    # Reihenfolge (HL-401): eingerichteten zweiten Faktor bestätigen → vergebenes Passwort
+    # ändern (Nr. 39) → bei Sys-Rechten den zweiten Faktor einrichten (TA-P03, TA-P04).
+    # Serverseitig, damit die Sperren nicht über die Oberfläche umgangen werden können.
+    path = request.url.path
+    state = mfa_state(auth_session, user)
+    if state == "verify" and path not in MFA_VERIFY_PATHS:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail="Bitte bestätigen Sie zuerst die Anmeldung mit Ihrem zweiten Faktor.",
+            headers={"X-MFA-Required": "verify"},
+        )
+    if user.must_change_password and path not in PASSWORD_CHANGE_PATHS:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
             detail="Bitte ändern Sie zuerst Ihr Passwort.",
             headers={"X-Password-Change-Required": "1"},
         )
+    if state == "setup" and path not in MFA_SETUP_PATHS | PASSWORD_CHANGE_PATHS:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail="Bitte richten Sie zuerst die Zwei-Faktor-Anmeldung ein.",
+            headers={"X-MFA-Required": "setup"},
+        )
     return auth_session, user
+
+
+def mfa_state(auth_session: AuthSession, user: User) -> str:
+    """ok | verify (Code eingeben) | setup (Pflicht, noch nicht eingerichtet)."""
+    if auth_session.mfa_passed:
+        return "ok"
+    if user.mfa_enabled and user.auth_source == AuthSource.LOCAL:
+        return "verify"
+    if user.mfa_required:
+        return "setup"
+    return "ok"
 
 
 def get_current_user(

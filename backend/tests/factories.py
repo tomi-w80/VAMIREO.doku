@@ -3,6 +3,7 @@
 from datetime import timedelta
 from itertools import count
 
+import pyotp
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -102,13 +103,44 @@ def assign(db: Session, u: User, c: Client, *, expired=False, future=False) -> N
     db.commit()
 
 
-def login(http: TestClient, username: str, password: str = PASSWORD) -> str:
-    """Meldet an und setzt den CSRF-Header für Folgeanfragen. Gibt das CSRF-Token zurück."""
+#: Zwei-Faktor der Testkonten: Geheimnis und noch unbenutzte Wiederherstellungscodes
+MFA: dict[str, dict] = {}
+
+
+def login(http: TestClient, username: str, password: str = PASSWORD, *, mfa: bool = True) -> str:
+    """Meldet an und setzt den CSRF-Header für Folgeanfragen. Gibt das CSRF-Token zurück.
+
+    Konten mit Sys-Rechten brauchen den zweiten Faktor (HL-401): Mit ``mfa`` wird er wie in
+    der Authenticator-App eingerichtet bzw. bestätigt, damit Tests direkt weiterarbeiten können.
+    """
     response = http.post("/api/auth/login", json={"username": username, "password": password})
     assert response.status_code == 200, response.text
-    csrf = response.json()["csrf_token"]
+    me = response.json()
+    csrf = me["csrf_token"]
     http.headers["X-CSRF-Token"] = csrf
+    if mfa and me["mfa"] == "setup" and not me["must_change_password"]:
+        complete_mfa_setup(http, username)
+    elif mfa and me["mfa"] == "verify":
+        pass_mfa(http, username)
     return csrf
+
+
+def complete_mfa_setup(http: TestClient, username: str) -> list[str]:
+    secret = http.post("/api/auth/mfa/setup").json()["secret"]
+    response = http.post("/api/auth/mfa/activate", json={"code": pyotp.TOTP(secret).now()})
+    assert response.status_code == 200, response.text
+    codes = response.json()["recovery_codes"]
+    MFA[username] = {"secret": secret, "codes": list(codes)}
+    return codes
+
+
+def pass_mfa(http: TestClient, username: str) -> None:
+    """Aktueller Code; ist er in diesem Zeitschritt schon benutzt, ein Wiederherstellungscode."""
+    info = MFA[username]
+    response = http.post("/api/auth/mfa/verify", json={"code": pyotp.TOTP(info["secret"]).now()})
+    if response.status_code == 400:
+        response = http.post("/api/auth/mfa/verify", json={"code": info["codes"].pop()})
+    assert response.status_code == 204, response.text
 
 
 def category(db: Session, name: str | None = None, active: bool = True):

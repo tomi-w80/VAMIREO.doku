@@ -446,3 +446,35 @@ export function IconChecklist(props: IconProps) {
     </Svg>
   );
 }
+
+/** Benutzer und Rechte: Person mit Schild */
+export function IconUsers(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="9" cy="7.5" r="3.2" />
+      <path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 2.5 0.7" />
+      <path d="M17.5 12.5l3.5 1.4v2.6c0 2.2-1.5 3.6-3.5 4.4-2-0.8-3.5-2.2-3.5-4.4v-2.6Z" />
+    </Svg>
+  );
+}
+
+/** Anbindungen: zwei Kettenglieder */
+export function IconLink(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M10 14a4 4 0 0 0 5.7 0l3.2-3.2a4 4 0 0 0-5.7-5.7l-1.1 1.1" />
+      <path d="M14 10a4 4 0 0 0-5.7 0l-3.2 3.2a4 4 0 0 0 5.7 5.7l1.1-1.1" />
+    </Svg>
+  );
+}
+
+/** Audit-Protokoll: Liste mit Lupe */
+export function IconAudit(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M5 6h9M5 10h9M5 14h5" />
+      <circle cx="16" cy="16" r="3" />
+      <path d="M18.2 18.2 21 21" />
+    </Svg>
+  );
+}

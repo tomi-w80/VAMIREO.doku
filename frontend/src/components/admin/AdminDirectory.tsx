@@ -274,7 +274,7 @@ function DirectoryImport({ me }: { me: Me }) {
               </option>
             ))}
         </select>
-        <RoleChecks me={me} roles={roles} onChange={setRoles} idPrefix="dir-role" />
+        <RoleChecks me={me} roles={roles} onChange={setRoles} idPrefix="dir-role" local={false} />
         <label className="checkbox" htmlFor="dir-mail">
           <input id="dir-mail" type="checkbox" checked={sendMail} onChange={(e) => setSendMail(e.target.checked)} />
           Begrüßung per E-Mail senden (Adresse, Anmeldename, Rollen, Gruppen – ohne Passwort)

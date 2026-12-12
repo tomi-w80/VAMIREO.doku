@@ -223,7 +223,7 @@ def test_client_phones_lifecycle_and_rights(world, db):
 
 
 def test_phone_editing_needs_permission(world, make_client, db):
-    f.user(db, "org", Role.ORG_ADMIN)
+    f.user(db, "org", Role.SYSTEM_ADMIN)  # vergibt die Rechte (HL-404)
     org = make_client()
     f.login(org, "org")
     grants = org.get("/api/admin/permissions").json()["grants"]
@@ -422,8 +422,8 @@ def test_send_validation_and_permission(world, meta, make_client, db):
     assert send(["Zeile 1\nZeile 2"]).status_code == 422
     assert send(["a", "b"]).status_code == 422
     assert meta.requests == []
-    # ohne Recht kein Versand
-    f.user(db, "org", Role.ORG_ADMIN)
+    # ohne Recht kein Versand (Rechtevergabe: Systemadministration, HL-404)
+    f.user(db, "org", Role.SYSTEM_ADMIN)
     org = make_client()
     f.login(org, "org")
     grants = org.get("/api/admin/permissions").json()["grants"]

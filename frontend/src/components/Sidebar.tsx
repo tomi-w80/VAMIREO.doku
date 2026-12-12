@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType, type KeyboardEvent } from "react";
-import type { Me } from "../api";
+import { api, type Me } from "../api";
 import { IconLogout, IconSidebar } from "./Icons";
 import { LegalLinks } from "./Imprint";
 
@@ -19,7 +19,18 @@ export type NavItem = {
   short?: string;
   /** Piktogramm vor dem Menüpunkt (dekorativ). */
   icon?: ComponentType<{ size?: number }>;
+  /** Externer Verweis (z. B. Handbuch als PDF) – öffnet in einem neuen Tab. */
+  href?: string;
 };
+
+/** Link zu einer anderen VAMIREO-Anwendung (Sys → Einstellungen, TA-Q01–Q04). */
+export type AppLink = { name: string; url: string };
+
+/**
+ * Feste Navigationsfarbe von VAMIREO.doku für alle Reiter (TA-F01): Die Mitarbeitenden erkennen
+ * die Anwendung an der Farbe. Werte und Kontraste: styles.css und docs/ARCHITEKTUR.md.
+ */
+export const NAV_THEME = "doku";
 
 type Props = {
   me: Me;
@@ -75,6 +86,14 @@ export function Sidebar({
   const [openGroups, setOpenGroups] = useState<string[]>(loadOpenGroups);
   /** Über die Reiter gewähltes Modul; ohne Wahl das Modul der aktuellen Seite. */
   const [chosen, setChosen] = useState<string | null>(null);
+  const [apps, setApps] = useState<AppLink[]>([]);
+
+  // Nur Einträge mit Adresse liefert der Server (TA-Q03); ohne Verbindung einfach keine Links.
+  useEffect(() => {
+    api<{ apps: AppLink[] }>("/settings/apps")
+      .then((r) => setApps(r.apps))
+      .catch(() => setApps([]));
+  }, []);
 
   // Die Gruppe mit der aktuellen Seite ist immer aufgeklappt.
   useEffect(() => {
@@ -119,7 +138,20 @@ export function Sidebar({
     ) : null;
   };
 
-  const link = (item: NavItem) => (
+  const link = (item: NavItem) =>
+    item.href ? (
+      <a
+        className={`side-link${item.icon ? " side-link--icon" : ""}`}
+        href={item.href}
+        target="_blank"
+        rel="noopener"
+        title={collapsed ? item.label : undefined}
+      >
+        {icon(item)}
+        <span className="side-label">{item.label}</span>
+        <span className="sr-only"> (öffnet in neuem Tab)</span>
+      </a>
+    ) : (
     <button
       type="button"
       className={`side-link${item.icon ? " side-link--icon" : ""}`}
@@ -188,7 +220,7 @@ export function Sidebar({
   return (
     <nav
       id="sidebar"
-      className={`sidebar sidebar--${shown?.short ?? shownId}${open ? " sidebar--open" : ""}${collapsed ? " sidebar--collapsed" : ""}`}
+      className={`sidebar sidebar--${NAV_THEME}${open ? " sidebar--open" : ""}${collapsed ? " sidebar--collapsed" : ""}`}
       aria-label="Hauptnavigation"
     >
       <div className="side-sections">
@@ -248,6 +280,33 @@ export function Sidebar({
           ))}
       </div>
       <div className="side-footer">
+        {apps.length > 0 && (
+          <div className="side-apps">
+            <h2 className="side-apps-title" id="side-apps-title">
+              VAMIREO-Anwendungen
+            </h2>
+            <ul className="side-list" aria-labelledby="side-apps-title">
+              {apps.map((a) => (
+                <li key={a.name}>
+                  {/* Neuer Tab, ohne Anmeldedaten oder Kennungen (TA-Q04) */}
+                  <a
+                    className="side-link side-link--icon side-app"
+                    href={a.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={collapsed ? a.name : undefined}
+                  >
+                    <span className="side-app-mark" aria-hidden="true">
+                      {a.name.replace(/^VAMIREO\./i, "").slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="side-label">{a.name}</span>
+                    <span className="sr-only"> (öffnet in neuem Tab)</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {onToggleCollapsed && (
           <button
             type="button"
