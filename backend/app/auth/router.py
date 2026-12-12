@@ -1,0 +1,226 @@
+"""Anmeldung, Abmeldung, aktueller Benutzer (AUTH-005, AUTH-008)."""
+
+from datetime import timedelta
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app import audit
+from app.auth import directory, directory_login
+from app.auth.deps import (
+    CSRF_COOKIE,
+    SESSION_COOKIE,
+    CurrentUser,
+    DbSession,
+    get_current_session,
+)
+from app.auth.ratelimit import login_limiter
+from app.core.config import get_settings
+from app.core.security import (
+    hash_password,
+    needs_rehash,
+    new_token,
+    token_digest,
+    verify_password,
+)
+from app.files import organization as ORG
+from app.models import AuthSession, AuthSource, User, utcnow
+from app.permissions import permissions_of
+
+router = APIRouter(prefix="/auth", tags=["Anmeldung"])
+
+# Bewusst eine einzige, neutrale Meldung – verrät nicht, ob der Benutzer existiert.
+_LOGIN_FAILED = "Benutzername oder Passwort ist falsch, oder das Konto ist gesperrt."
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=150)
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class MeResponse(BaseModel):
+    id: str
+    username: str
+    display_name: str
+    roles: list[str]
+    #: Rechte aus „Rollen & Rechte“ – nur für die Anzeige; geprüft wird serverseitig.
+    permissions: list[str]
+    #: Zuschaltbare Funktionen, die auf diesem Server eingerichtet sind (z. B. "speech").
+    features: list[str]
+    #: Name aus VAMIREO.sys → Organisation (Anzeige im Seitenkopf)
+    organization_name: str | None
+    #: Kennung des eigenen Profilbilds; None = kein Bild
+    avatar_version: str | None
+    #: Bis zur Änderung ist nur „Passwort ändern“ möglich (Nr. 39)
+    must_change_password: bool = False
+    #: local | ldap – AD-Konten ändern ihr Passwort im Windows-Konto
+    auth_source: str = "local"
+    csrf_token: str
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unbekannt"
+
+
+def _set_cookies(response: Response, token: str, csrf: str) -> None:
+    settings = get_settings()
+    max_age = settings.session_absolute_hours * 3600
+    response.set_cookie(
+        SESSION_COOKIE,
+        token,
+        max_age=max_age,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="strict",
+        path="/api",
+    )
+    # Lesbar für das Frontend, damit es den CSRF-Header setzen kann.
+    response.set_cookie(
+        CSRF_COOKIE,
+        csrf,
+        max_age=max_age,
+        httponly=False,
+        secure=settings.cookie_secure,
+        samesite="strict",
+        path="/",
+    )
+
+
+def _me(db: Session, user: User, csrf: str) -> MeResponse:
+    return MeResponse(
+        id=str(user.id),
+        username=user.username,
+        display_name=user.display_name,
+        roles=sorted(user.role_names),
+        permissions=sorted(permissions_of(db, user)),
+        features=[
+            name
+            for name, on in (
+                ("speech", get_settings().speech != "disabled"),
+                ("whatsapp", get_settings().whatsapp != "disabled"),
+            )
+            if on
+        ],
+        organization_name=ORG.get(db, ORG.ORG_NAME),
+        avatar_version=(
+            str(int(user.avatar_updated_at.timestamp()))
+            if user.avatar_file and user.avatar_updated_at
+            else None
+        ),
+        must_change_password=user.must_change_password,
+        auth_source=user.auth_source,
+        csrf_token=csrf,
+    )
+
+
+@router.post("/login", response_model=MeResponse, summary="Anmelden (lokal oder AD)")
+def login(body: LoginRequest, request: Request, response: Response, db: DbSession) -> MeResponse:
+    settings = get_settings()
+    username = body.username.strip().lower()
+    limit_key = f"{username}|{_client_ip(request)}"
+    window_s = settings.login_window_minutes * 60
+
+    if login_limiter.is_blocked(limit_key, settings.login_max_failures, window_s):
+        audit.record(db, "auth.login_blocked", details={"reason": "rate_limit"})
+        db.commit()
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Zu viele Fehlversuche. Bitte später erneut versuchen.",
+        )
+
+    user = db.execute(
+        select(User).where(func.lower(User.username) == username)
+    ).scalar_one_or_none()
+    if user is None and directory.enabled():
+        # „mmeyer@firma.local“ oder „FIRMA\mmeyer“ wie „mmeyer“ behandeln
+        user = db.execute(
+            select(User).where(func.lower(User.username) == directory.normalize_login(username))
+        ).scalar_one_or_none()
+
+    if user is not None and user.auth_source == AuthSource.LOCAL:
+        password_ok = verify_password(user.password_hash, body.password)
+    else:
+        # AD-Konto oder unbekannter Name: Prüfung im Active Directory (AUTH-004)
+        verify_password(None, body.password)  # gleiche Laufzeit, verrät nichts
+        try:
+            user = directory_login.login_with_directory(db, username, body.password)
+        except directory_login.DirectoryConflict:
+            db.commit()
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                detail="Ihre Windows-Anmeldung hat geklappt, aber für Sie gibt es bereits ein "
+                "VAMIREO-Konto. Bitte die Administration bitten, es auf das Active Directory "
+                "umzustellen.",
+            ) from None
+        except directory.DirectoryError:
+            audit.record(db, "auth.login_failed", details={"reason": "directory_unavailable"})
+            db.commit()
+            raise HTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Die Anmeldung über das Verzeichnis ist gerade nicht möglich. "
+                "Bitte später erneut versuchen oder die Administration informieren.",
+            ) from None
+        password_ok = user is not None
+
+    if user is None or not password_ok or not user.is_active:
+        login_limiter.register_failure(limit_key)
+        audit.record(
+            db,
+            "auth.login_failed",
+            actor_id=user.id if user else None,
+            entity="user" if user else None,
+            entity_id=user.id if user else None,
+        )
+        db.commit()
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=_LOGIN_FAILED)
+
+    login_limiter.reset(limit_key)
+    if user.password_hash and needs_rehash(user.password_hash):
+        user.password_hash = hash_password(body.password)
+
+    token, csrf = new_token(), new_token()
+    now = utcnow()
+    db.add(
+        AuthSession(
+            token_hash=token_digest(token),
+            user_id=user.id,
+            csrf_token=csrf,
+            created_at=now,
+            last_seen_at=now,
+            expires_at=now + timedelta(hours=settings.session_absolute_hours),
+        )
+    )
+    user.last_login_at = now
+    audit.record(db, "auth.login", actor_id=user.id, entity="user", entity_id=user.id)
+    db.commit()
+
+    _set_cookies(response, token, csrf)
+    return _me(db, user, csrf)
+
+
+@router.post("/logout", status_code=204, summary="Abmelden")
+def logout(
+    response: Response,
+    db: DbSession,
+    current: Annotated[tuple[AuthSession, User], Depends(get_current_session)],
+) -> Response:
+    auth_session, user = current
+    db.delete(auth_session)
+    audit.record(db, "auth.logout", actor_id=user.id, entity="user", entity_id=user.id)
+    db.commit()
+    response.status_code = 204
+    response.delete_cookie(SESSION_COOKIE, path="/api")
+    response.delete_cookie(CSRF_COOKIE, path="/")
+    return response
+
+
+@router.get("/me", response_model=MeResponse, summary="Aktueller Benutzer")
+def me(
+    user: CurrentUser,
+    db: DbSession,
+    current: Annotated[tuple[AuthSession, User], Depends(get_current_session)],
+) -> MeResponse:
+    return _me(db, user, current[0].csrf_token)
