@@ -20,7 +20,6 @@ from tests import factories as f
 PUBLIC = {
     ("GET", "/api/health"),  # Betrieb: Lebenszeichen ohne Inhalte
     ("GET", "/api/health/ready"),  # Betrieb: Datenbank erreichbar
-    ("GET", "/api/handbook.pdf"),  # Handbuch ohne Anmeldung (Nr. 49)
     ("POST", "/api/auth/login"),  # Anmeldung selbst
     ("GET", "/api/public/imprint"),  # Impressum (vor der Anmeldung sichtbar)
     ("GET", "/api/public/privacy"),  # Datenschutzhinweise (vor der Anmeldung sichtbar)

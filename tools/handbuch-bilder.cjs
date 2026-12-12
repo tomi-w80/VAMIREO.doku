@@ -1,5 +1,5 @@
 /*
- * Bildschirmfotos für das Handbuch von VAMIREO.doku (backend/app/handbook/bilder/).
+ * Bildschirmfotos für das Handbuch von VAMIREO.doku (docs/bilder/).
  *
  * Nur mit SYNTHETISCHEN Demodaten verwenden (CLAUDE.md). Die passenden Daten legen
  * `python -m app.cli seed-demo` und tools/handbuch_demodaten.py in einer leeren Datenbank an:
@@ -18,7 +18,7 @@ const crypto = require("crypto");
 const path = require("path");
 
 const BASE = process.argv[2] || "http://127.0.0.1:8090";
-const OUT = process.argv[3] || path.join(__dirname, "..", "backend", "app", "handbook", "bilder");
+const OUT = process.argv[3] || path.join(__dirname, "..", "docs", "bilder");
 const PW = process.env.DEMO_PASSWORD || "Demo-Passwort-2026";
 /** Nur diese Bilder neu aufnehmen (durch Komma getrennt), z. B. DEMO_ONLY=benutzer,mailversand */
 const ONLY = (process.env.DEMO_ONLY || "").split(",").filter(Boolean);

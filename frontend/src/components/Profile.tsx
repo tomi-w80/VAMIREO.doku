@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { api, formatDate, hasDoku, type Me } from "../api";
-import { HANDBOOK_URL } from "./Imprint";
 import { getTheme, setTheme, type ThemeMode } from "../theme";
 import { Avatar } from "./Header";
 import { MfaSection } from "./MfaSection";
@@ -293,9 +292,9 @@ export function ProfileView({
           <button type="button" className="secondary" onClick={() => onNavigate?.("changelog")}>
             Changelog
           </button>
-          <a className="button-link" href={HANDBOOK_URL} target="_blank" rel="noopener">
-            Handbuch (PDF)
-          </a>
+          <button type="button" className="secondary" onClick={() => onNavigate?.("handbook")}>
+            Benutzerhandbuch
+          </button>
         </div>
       </Section>
     </div>

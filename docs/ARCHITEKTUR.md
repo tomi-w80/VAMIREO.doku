@@ -94,7 +94,6 @@ backend/
 │   ├── db/                Basismodell, Session
 │   ├── documentation/     Fachlogik Dokumentation (Entwurf, Abschluss, Korrektur), Unterschriften
 │   ├── files/             Anhänge (Typprüfung, ClamAV), Organisationsdaten und Logo
-│   ├── handbook/          Handbuch (handbuch.md, Bilder) und PDF-Erzeugung
 │   ├── mail/              SMTP-Versand, Warteschlange (outbox.py), Willkommens- und Versionshinweis
 │   ├── messaging/         Mitteilungen per WhatsApp (ADR 0006), Rufnummern (E.164)
 │   ├── reports/           PDF-Berichte (Dokumentation, Verlaufsbericht)
@@ -110,7 +109,6 @@ Router in `backend/app/api/` (alle unter `/api`):
 | Datei | Pfad | Inhalt |
 |---|---|---|
 | `health.py` | `/health`, `/health/ready`, `/info` | Betrieb (Lebenszeichen, Bereitschaft, Produkt und Version) |
-| `handbook.py` | `/handbook.pdf` | Handbuch, ohne Anmeldung |
 | `../auth/router.py` | `/auth/…` | Anmelden, Abmelden, aktueller Benutzer |
 | `me.py`, `profile.py` | `/me/…` | eigene Gruppen, Profil, Passwort, Benachrichtigungen |
 | `clients.py`, `client_record.py`, `phones.py`, `reports.py` | `/clients/…` | Klienten, Klientenakte, Rufnummern, Verlaufsbericht – nur mit doku-Rolle |
@@ -148,6 +146,7 @@ frontend/
 │   │   ├── docs/              Dokumentation: Liste, Editor, Ansicht, Anhänge, Unterschriften
 │   │   └── admin/             sys: Benutzer, AD, Rollen & Rechte, Klienten, Gruppen, CSV-Import,
 │   │                          Kataloge, Organisation, E-Mail-Versand
+│   ├── help/                  Handbücher in der Anwendung (ADR 0019): Anzeige, Suche, Druck, „?“-Verweise
 │   ├── offline/               Offline-Schnelldokumentation (ADR 0007): verschlüsselter Speicher, Sync
 │   └── assets/brand/          Markenlogos
 ├── public/                    manifest.webmanifest, sw.js (Service Worker), theme.js, Symbole

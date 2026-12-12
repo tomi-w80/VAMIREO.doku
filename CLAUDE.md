@@ -22,8 +22,8 @@ gemeinsame technische Anforderungen: `TECHNISCHE_ANFORDERUNGEN_VAMIREO.md` in to
 - Version nur in `VERSION`, Änderungen in `CHANGELOG.md` (Keep a Changelog); Software-Info und
   E-Mail-Hinweis lesen beide Dateien (HL-003).
 - Unfertige Funktionen nie als fertig darstellen; README-Status aktuell halten.
-- **Handbuch** (`backend/app/handbook/handbuch.md`) bei jeder für Anwender sichtbaren Änderung im selben PR ergänzen: Kapitel anpassen, „Stand: Version …“ setzen und unter „Änderungen an diesem Handbuch“ eintragen (Test `test_handbuch.py` prüft die Version). Nur beschreiben, was tatsächlich vorhanden ist.
-- **Handbuchbilder** gehören dazu: Neue oder geänderte Masken und Belege im selben PR als Bildschirmfoto bzw. PDF-Seite ins Handbuch (`backend/app/handbook/bilder/`, Bildunterschrift mit „(Demodaten)“). Dazu `tools/handbuch_demodaten.py` und `tools/handbuch-bilder.cjs` erweitern (Ablauf in `tools/README.md`), nur synthetische Daten, jedes Bild vor dem Einchecken ansehen.
+- **Handbücher** (`docs/BENUTZERHANDBUCH.md` für Anwender, `docs/ADMINISTRATION.md` für Administration und Betrieb; beide werden in der Anwendung angezeigt, HL-406) bei jeder sichtbaren Änderung im selben PR ergänzen: Kapitel anpassen, „Stand: Version …“ setzen und unter „Änderungen“ im Anhang eintragen (Test `test_handbuch.py` prüft die Version). Neue Seiten in `frontend/src/help/context.ts` dem passenden Kapitel zuordnen. Nur beschreiben, was tatsächlich vorhanden ist.
+- **Handbuchbilder** gehören dazu: Neue oder geänderte Masken und Belege im selben PR als Bildschirmfoto bzw. PDF-Seite ins Handbuch (`docs/bilder/`, Bildunterschrift mit „(Demodaten)“). Dazu `tools/handbuch_demodaten.py` und `tools/handbuch-bilder.cjs` erweitern (Ablauf in `tools/README.md`), nur synthetische Daten, jedes Bild vor dem Einchecken ansehen.
 - UI-Texte auf Deutsch; Markenlogos in `assets/branding/` (Kopien in `frontend/src/assets/brand/`); Interaktionsfarbe `#0069B4`; Ziel WCAG 2.2 AA.
 
 ## Befehle

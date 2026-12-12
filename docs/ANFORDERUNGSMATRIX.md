@@ -195,7 +195,7 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-403 | MUSS | 0.5.0 | Windows-Anmeldung über Kerberos (nur AES, ohne Sys-Rechte) für … | noch ohne Test |
 | HL-404 | MUSS | 0.3.0 | Sys-Bereich in der Pflichtgliederung nach TA §5.1. Bisherige … | `frontend/src/navigation.test.tsx`, `backend/tests/test_system.py`, `test_anpassungen_024.py` |
 | HL-405 | MUSS | 0.3.0 | Links zu anderen VAMIREO-Anwendungen in Sys → Einstellungen frei … | `backend/tests/test_system.py`, `frontend/src/components/Sidebar.test.tsx`, `admin/AdminSystem.test.tsx` |
-| HL-406 | MUSS | 0.4.0 | Info: Software-Info aus VERSION, Changelog-Seite aus CHANGELOG.md. … | noch ohne Test |
+| HL-406 | MUSS | 0.4.0 | Info: Software-Info aus VERSION, Changelog-Seite aus CHANGELOG.md. … | `backend/tests/test_handbuch.py`, `frontend/src/help/help.test.tsx`, `frontend/src/navigation.test.tsx` (TA-H09), CI-Hinweis TA-H03 im Job `frontend`; ADR 0019 |
 | HL-407 | MUSS | 0.4.0 | E-Mail: Die vorhandene Mail-Funktion wird mit TA §8 abgeglichen. … | `backend/tests/test_mail_sys.py`, `test_mail.py`, `test_mailpit.py` (Simulation, TA-M09), `frontend/src/components/admin/AdminMail.test.tsx`; Abweichungen TA-M08 und Empfängerkreis TA-M07: Nr. 72, 73 |
 | HL-408 | MUSS | 0.4.0 | PWA mit eigenem Namen „VAMIREO.doku“, eigenem Manifest und Service … | noch ohne Test |
 | HL-409 | MUSS | 0.3.0 | Navigationsfarbe: Das bisherige doku-Grün (#0d3d30 / #155343, … | `frontend/src/navigation-colors.test.ts`, `Sidebar.test.tsx` |
@@ -208,7 +208,7 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-503 | MUSS | 0.1.0 | Der vorgeschaltete nginx beendet TLS und leitet an den … | noch ohne Test |
 | HL-504 | MUSS | 0.1.0 | Das Backend wertet weitergeleitete Header nur von konfigurierten … | noch ohne Test |
 | HL-505 | MUSS | 0.1.0 | Die Adresse der Anwendung ist anpassbar und steht nur in … | `backend/tests/test_herkunft.py` |
-| HL-506 | MUSS | 0.1.0 | Für Kerberos werden in docs/INSTALLATION.md beschrieben: SPN … | `backend/tests/test_handbuch.py` ² |
+| HL-506 | MUSS | 0.1.0 | Für Kerberos werden in docs/INSTALLATION.md beschrieben: SPN … | noch ohne Test ² |
 | HL-507 | MUSS | 0.2.0 | Skripte install, update, backup, restore, uninstall und create-admin … | – (CI-Job `probelauf`) ³ |
 | HL-508 | MUSS | 0.1.0 | Das Ziel läuft parallel zur Quelle auf demselben Host, ohne Konflikte … | noch ohne Test |
 | HL-509 | MUSS | 0.1.0 | Images sind reproduzierbar gebaut. Keine CDNs, keine Webfonts von … | noch ohne Test |
@@ -220,9 +220,9 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-703 | SOLL | 1.0.0 | Nach der Abschaltung verweist der bisherige doku-Reiter der Quelle … | noch ohne Test |
 | HL-801 | MUSS | 0.1.0 (ADR 0015) | React 18 statt 19, Datenabruf ohne TanStack Query, eigene Jobtabelle … | – (Abweichung, begründet in `docs/decisions/0015-abweichungen-ta.md`) |
 
-² `backend/tests/test_handbuch.py` nennt im Docstring „HL-506“. HL-506 betrifft aber die
-Kerberos-Beschreibung in `INSTALLATION.md`; der Test prüft das Handbuch. Vermutlich ist HL-406
-gemeint – der Verweis im Test ist zu prüfen.
+² Bis 0.3.0 war hier `backend/tests/test_handbuch.py` eingetragen; der Test prüfte aber das
+Handbuch (HL-406), nicht die Kerberos-Beschreibung. Seit 0.4.0 ist er HL-406 zugeordnet. Ein Test
+für die Kerberos-Beschreibung folgt mit 0.5.0.
 
 ³ Geprüft im CI-Job `probelauf` (`e2e/uebernahme/probelauf.sh`), nicht in einer Testdatei und
 deshalb nicht mitgezählt: Ausfuhr aus einer Quelle mit Demodaten, Übernahme, Prüfung über die API,

@@ -1,7 +1,10 @@
 FROM node:22-alpine AS build
 WORKDIR /app
-# VERSION und CHANGELOG.md aus dem Wurzelverzeichnis (Build-Kontext „root“, siehe compose.yaml)
+# VERSION, CHANGELOG.md und die Handbücher aus dem Wurzelverzeichnis (Build-Kontext „root“,
+# siehe compose.yaml) – die Anwendung zeigt genau die Handbücher ihrer Version (TA-H02)
 COPY --from=root VERSION CHANGELOG.md /
+COPY --from=root docs/BENUTZERHANDBUCH.md docs/ADMINISTRATION.md /docs/
+COPY --from=root docs/bilder /docs/bilder
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .

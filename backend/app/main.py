@@ -13,7 +13,6 @@ from app.api import (
     directory,
     doc_categories,
     documentations,
-    handbook,
     health,
     imports,
     mail,
@@ -54,7 +53,6 @@ def create_app() -> FastAPI:
     app.add_middleware(AccessLogMiddleware)
     for module in (
         health,
-        handbook,
         auth,
         mfa_router,
         me,

@@ -74,6 +74,16 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  handbuch-hinweis:
+    # TA-H03: weist auf Oberflächenänderungen ohne Handbuchänderung hin (nur Warnung)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: tools/handbuch-hinweis.sh "origin/${{ github.base_ref }}" HEAD
+
   compose:
     runs-on: ubuntu-latest
     needs: [backend, frontend]
@@ -120,7 +130,10 @@ jobs:
           curl -fsS "$BASE/api/public/imprint" | grep -q '"text"'
           curl -fsS "$BASE/datenschutz" | grep -q '<div id="root">'
           curl -fsS "$BASE/api/public/privacy" | grep -q '"text"'
-          curl -fsS -o /dev/null -w '%{content_type}' "$BASE/api/handbook.pdf" | grep -q 'application/pdf'
+          # Handbücher liegen in der Anwendung (HL-406), das PDF-Handbuch gibt es nicht mehr
+          curl -fsS "$BASE/handbuch" | grep -q '<div id="root">'
+          curl -fsS "$BASE/handbuch/administration" | grep -q '<div id="root">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/handbook.pdf")" = 404
           asset=$(curl -fsS "$BASE/" | grep -o '/assets/[^"]*\.js' | head -1)
           headers=$(curl -fsSI "$BASE$asset")
           echo "$headers" | grep -qi '^cache-control:.*immutable'
@@ -138,7 +151,8 @@ jobs:
           shellcheck --version
           shellcheck -x -s bash scripts/lib.sh scripts/install scripts/update scripts/backup \
             scripts/restore scripts/uninstall scripts/create-admin scripts/reset-2fa \
-            scripts/export-from-vamireo scripts/import-from-vamireo e2e/uebernahme/probelauf.sh
+            scripts/export-from-vamireo scripts/import-from-vamireo e2e/uebernahme/probelauf.sh \
+            tools/handbuch-hinweis.sh
 
   probelauf:
     # Übernahme aus einer simulierten Quelle (doku-Schema mit Migrationsstand 0042 wie

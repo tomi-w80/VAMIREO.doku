@@ -3,7 +3,7 @@
 ## Handbuchbilder
 
 Neue oder geänderte Masken kommen im selben Pull Request als Bildschirmfoto ins Handbuch
-(`backend/app/handbook/bilder/`, Bildunterschrift mit „(Demodaten)“). Nur synthetische Daten;
+(`docs/bilder/`, Bildunterschrift mit „(Demodaten)“). Nur synthetische Daten;
 jedes Bild vor dem Einchecken ansehen.
 
 - `handbuch_demodaten.py` – ergänzt die Demodaten von `python -m app.cli seed-demo` (z. B. um
@@ -24,4 +24,4 @@ docker compose -f compose.yaml -f compose.test.yaml --env-file .env down -v
 
 Nur einzelne Bilder neu aufnehmen: `DEMO_ONLY=benutzer,mailversand node tools/handbuch-bilder.cjs`.
 Neue Bilder im Skript ergänzen und im Handbuch einbinden; `test_handbuch.py` prüft, dass jedes
-eingebundene Bild vorhanden ist.
+eingebundene Bild vorhanden ist und kein Bild ungenutzt im Ordner liegt.

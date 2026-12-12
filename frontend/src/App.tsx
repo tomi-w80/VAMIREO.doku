@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   api,
   ApiError,
@@ -7,6 +7,7 @@ import {
   hasDoku,
   setCsrfToken,
   setUnauthorizedHandler,
+  SYS_ROLES,
   type DocType,
   type Me,
 } from "./api";
@@ -26,7 +27,9 @@ import { MyClients, rememberClient } from "./components/MyClients";
 import { BrandHeader } from "./components/Brand";
 import { Sidebar, type NavItem } from "./components/Sidebar";
 import { Changelog, SoftwareInfo } from "./components/SoftwareInfo";
-import { HANDBOOK_URL } from "./components/Imprint";
+import { HandbookPage } from "./help/HandbookPage";
+import { HelpLink } from "./help/HelpLink";
+import type { BookKey } from "./help/docs";
 import { MfaSetupPage, MfaVerifyPage } from "./components/Mfa";
 import { HeaderTools } from "./components/Header";
 import { ProfileView } from "./components/Profile";
@@ -49,7 +52,7 @@ import {
   IconUsers,
 } from "./components/Icons";
 
-type View =
+export type View =
   | { name: "home" }
   | { name: "clients" }
   | { name: "client"; id: string }
@@ -59,6 +62,7 @@ type View =
   | { name: "admin"; tab: AdminTab }
   | { name: "info" }
   | { name: "changelog" }
+  | { name: "handbook"; book: BookKey; section?: string }
   | { name: "profile" }
   | { name: "messages"; clientId?: string };
 
@@ -167,7 +171,9 @@ export const NAV: NavItem[] = [
         children: [
           { id: "info", label: "Software-Info" },
           { id: "changelog", label: "Changelog" },
-          { id: "handbook", label: "Handbuch", href: HANDBOOK_URL },
+          { id: "handbook", label: "Benutzerhandbuch" },
+          // Nur mit Sys-Rechten (TA-H09)
+          { id: "admin-handbook", label: "Administrationshandbuch", roles: SYS_ROLES },
         ],
       },
     ],
@@ -198,6 +204,8 @@ function navId(view: View): string {
       return "info";
     case "changelog":
       return "changelog";
+    case "handbook":
+      return view.book === "admin" ? "admin-handbook" : "handbook";
     case "profile":
       return ""; // eigener Knopf im Seitenkopf
     case "messages":
@@ -207,7 +215,7 @@ function navId(view: View): string {
   }
 }
 
-export default function App() {
+export default function App({ initialView }: { initialView?: View } = {}) {
   // undefined = wird geladen, null = nicht angemeldet
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [view, setView] = useState<View>({ name: "home" });
@@ -241,8 +249,13 @@ export default function App() {
 
   // Neu angemeldet: auf der Übersicht starten
   const startFor = me ? `${me.id}|${me.roles.join(",")}` : "";
+  // Aufruf über eine feste Adresse (z. B. /handbuch/administration#…): nach der Anmeldung dorthin
+  const pending = useRef(initialView);
   useEffect(() => {
-    if (startFor && me) setView(startView(me));
+    if (!startFor || !me) return;
+    const target = pending.current;
+    pending.current = undefined;
+    setView(target ?? startView(me));
   }, [startFor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -326,6 +339,8 @@ export default function App() {
     if (id === "new") return go({ name: "editor", mode: { kind: "new" }, back: view });
     if (id === "info") return go({ name: "info" });
     if (id === "changelog") return go({ name: "changelog" });
+    if (id === "handbook") return go({ name: "handbook", book: "user" });
+    if (id === "admin-handbook") return go({ name: "handbook", book: "admin" });
     if (id === "messages") return go({ name: "messages" });
     if (me) go(startView(me));
   };
@@ -445,6 +460,11 @@ export default function App() {
           className={`app-main${isWide(current) ? " wide" : ""}`}
           tabIndex={-1}
         >
+          <HelpLink
+            page={current.name === "admin" ? `admin:${current.tab}` : current.name}
+            canAdmin={me.roles.some((r) => SYS_ROLES.includes(r))}
+            onOpen={(book, section) => go({ name: "handbook", book, section })}
+          />
           {current.name === "home" && (
             <Home
               me={me}
@@ -509,6 +529,14 @@ export default function App() {
           )}
           {current.name === "info" && <SoftwareInfo />}
           {current.name === "changelog" && <Changelog />}
+          {current.name === "handbook" && (
+            <HandbookPage
+              book={current.book}
+              section={current.section}
+              canAdmin={me.roles.some((r) => SYS_ROLES.includes(r))}
+              onOpenBook={(book, section) => go({ name: "handbook", book, section })}
+            />
+          )}
           {current.name === "profile" && (
             <ProfileView me={me} onChanged={refreshMe} onNavigate={navigate} />
           )}
