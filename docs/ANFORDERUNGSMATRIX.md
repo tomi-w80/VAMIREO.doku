@@ -190,15 +190,15 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-306 | MUSS | 0.2.0 | Ein Übernahmeprotokoll zeigt nur Zeilenzahlen je Tabelle in Quelle … | `backend/tests/test_uebernahme.py` |
 | HL-307 | MUSS | 0.2.0 | Probelauf in der CI: Die Quelle wird mit den Demodaten des Handbuchs … | `backend/tests/test_uebernahme.py` ³ |
 | HL-308 | SOLL | 0.2.0 | Die Übergabedatei wird nach erfolgreicher Übernahme gelöscht; das … | – (CI-Job `probelauf`) ³ |
-| HL-401 | MUSS | 0.3.0 | Lokale Administration mit nicht abschaltbarer Zwei-Faktor-Anmeldung … | noch ohne Test |
-| HL-402 | MUSS | 0.3.0 | Sys-Rechte nur für lokale Konten. AD-Konten erhalten keine … | noch ohne Test |
+| HL-401 | MUSS | 0.3.0 | Lokale Administration mit nicht abschaltbarer Zwei-Faktor-Anmeldung … | `backend/tests/test_zwei_faktor.py`, `backend/tests/test_cli.py`, `frontend/src/components/Mfa.test.tsx`, `Header.test.tsx` |
+| HL-402 | MUSS | 0.3.0 | Sys-Rechte nur für lokale Konten. AD-Konten erhalten keine … | `backend/tests/test_sys_rechte.py`, `backend/tests/test_admin.py` |
 | HL-403 | MUSS | 0.5.0 | Windows-Anmeldung über Kerberos (nur AES, ohne Sys-Rechte) für … | noch ohne Test |
-| HL-404 | MUSS | 0.3.0 | Sys-Bereich in der Pflichtgliederung nach TA §5.1. Bisherige … | noch ohne Test |
-| HL-405 | MUSS | 0.3.0 | Links zu anderen VAMIREO-Anwendungen in Sys → Einstellungen frei … | noch ohne Test |
+| HL-404 | MUSS | 0.3.0 | Sys-Bereich in der Pflichtgliederung nach TA §5.1. Bisherige … | `frontend/src/navigation.test.tsx`, `backend/tests/test_system.py`, `test_anpassungen_024.py` |
+| HL-405 | MUSS | 0.3.0 | Links zu anderen VAMIREO-Anwendungen in Sys → Einstellungen frei … | `backend/tests/test_system.py`, `frontend/src/components/Sidebar.test.tsx`, `admin/AdminSystem.test.tsx` |
 | HL-406 | MUSS | 0.4.0 | Info: Software-Info aus VERSION, Changelog-Seite aus CHANGELOG.md. … | noch ohne Test |
 | HL-407 | MUSS | 0.4.0 | E-Mail: Die vorhandene Mail-Funktion wird mit TA §8 abgeglichen. … | noch ohne Test |
 | HL-408 | MUSS | 0.4.0 | PWA mit eigenem Namen „VAMIREO.doku“, eigenem Manifest und Service … | noch ohne Test |
-| HL-409 | MUSS | 0.3.0 | Navigationsfarbe: Das bisherige doku-Grün (#0d3d30 / #155343, … | noch ohne Test |
+| HL-409 | MUSS | 0.3.0 | Navigationsfarbe: Das bisherige doku-Grün (#0d3d30 / #155343, … | `frontend/src/navigation-colors.test.ts`, `Sidebar.test.tsx` |
 | HL-410 | MUSS | 0.4.0 | Sicherheit: CSP default-src 'self' und Sicherheits-Header im … | noch ohne Test |
 | HL-411 | MUSS | 0.4.0 | Test, dass jeder Endpunkt Authentifizierung und Autorisierung prüft … | noch ohne Test |
 | HL-412 | MUSS | 0.4.0 | Mobile Endgeräte wie in der Quelle (Nr. 71 c): Bedienung ab 360 px … | noch ohne Test |

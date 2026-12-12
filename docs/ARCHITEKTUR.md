@@ -156,13 +156,41 @@ frontend/
 └── vite.config.ts
 ```
 
-- Navigation mit zwei Reitern: **doku** und **sys** (HL-101).
+- Navigation mit zwei Reitern: **doku** und **sys** (HL-101). Der Sys-Bereich folgt der
+  Pflichtgliederung von VAMIREO.sys (TA §5.1, HL-404): Benutzer und Rechte, Organisation,
+  Anbindungen, System (Einstellungen, Audit-Protokoll), Info. Die fachliche Verwaltung
+  (Klienten & Gruppen, Kontakte, Kataloge) steht unter doku. Struktur: `NAV` in `App.tsx`,
+  geprüft in `navigation.test.tsx`.
+- Unten in der Navigation: Links zu anderen VAMIREO-Anwendungen aus `GET /api/settings/apps`
+  (nur Einträge mit Adresse, TA-Q01–Q04).
 - Service Worker: speichert nur statische Programmdateien, nie `/api/`-Antworten.
   Ohne Verbindung steht nur die Schnelldokumentation bereit (ADR 0007).
 - Die PWA heißt im Manifest noch „VAMIREO“. Name und Manifest „VAMIREO.doku“ folgen mit HL-408 (0.4.0).
-- Farben: Grundfarbe `#0069B4`; die Navigationsleiste von doku nutzt `#0d3d30` / `#155343`,
-  Markierung `#3fd6a8` (`styles.css`, `.sidebar--doku`). Kontrastmessung und Festlegung als feste
-  Farbe der Anwendung folgen mit HL-409 (0.3.0).
+- Farben: Grundfarbe `#0069B4` (Interaktion). **Navigationsfarbe von VAMIREO.doku (TA-F01–F04,
+  HL-409):** „Doku-Grün“, fest für alle Reiter und in hellem wie dunklem Modus gleich, weil die
+  Leiste immer dunkel ist. Die Werte stehen als Variablen `--nav-*` in den Paletten von
+  `styles.css` (hell und beide Stellen der dunklen Palette); Komponenten verwenden nur diese
+  Variablen. `navigation-colors.test.ts` misst die Kontraste bei jedem Testlauf:
+
+  | Variable | Wert | Rolle |
+  | --- | --- | --- |
+  | `--nav-bg` | `#0d3d30` | Hintergrund |
+  | `--nav-bg-2` | `#155343` | gewählter Reiter |
+  | `--nav-hover` | `#204d41` | Hover |
+  | `--nav-selected` | `#2f584d` | aktive Seite |
+  | `--nav-text` | `#ffffff` | Schrift |
+  | `--nav-muted` | `#cad4d2` | Nebenschrift |
+  | `--nav-mark` | `#3fd6a8` | Markierung, Symbole |
+  | `--nav-focus` | `#ffffff` | Fokusrahmen |
+
+  Kontraste (Mindestwerte: Schrift 4,5 : 1, Symbole, Fokus und Markierung 3 : 1):
+
+  | Hintergrund | Schrift | Nebenschrift | Markierung | Fokus |
+  | --- | --- | --- | --- | --- |
+  | `--nav-bg` | 12,16 | 8,02 | 6,60 | 12,16 |
+  | `--nav-bg-2` | 8,94 | 5,90 | 4,85 | 8,94 |
+  | `--nav-hover` | 9,55 | 6,30 | 5,18 | 9,55 |
+  | `--nav-selected` | 8,00 | 5,28 | 4,34 | 8,00 |
 
 ## 5. Version und Versionshistorie
 
@@ -209,6 +237,12 @@ frontend/
   Export und Dateien (AUTH-010). Einzelheiten: [`ROLLEN_RECHTE.md`](ROLLEN_RECHTE.md).
 - **Sitzungen:** serverseitig (`auth_sessions`), im Cookie nur ein zufälliges Token; CSRF-Token;
   Begrenzung fehlgeschlagener Anmeldungen (im Speicher des API-Prozesses).
+- **Zwei-Faktor (HL-401, ADR 0017):** `auth_sessions.mfa_passed`; `deps.get_current_session` lässt
+  vor der Bestätigung nur `/auth/mfa/verify` zu, bei Pflichtkonten ohne Einrichtung nur
+  `/auth/mfa/setup` und `/activate` (Antwort-Header `X-MFA-Required`). TOTP-Schlüssel mit
+  AES-GCM verschlüsselt (`core/crypto.py`), Wiederherstellungscodes als Argon2-Hash.
+- **Administrationsrollen (HL-402):** `User.role_names` lässt Administrationsrollen an
+  Nicht-Lokalkonten weg; `auth/role_rules.py` lehnt Vergabe an AD-Konten und Mischungen ab.
 - **Nur anfügbar:** Trigger in der Datenbank schützen `audit_events`, `client_history`,
   `documentation_versions`, `documentation_addenda` und `signatures`.
 - **Logs:** nur technische Metadaten, keine Inhalte, Namen oder Passwörter (SEC-003,
@@ -219,5 +253,4 @@ frontend/
 
 - `e2e/` mit Playwright und axe – 0.4.0 (HL-601); `e2e/uebernahme/` enthält seit 0.2.0 den
   Probelauf für Übernahme und Sicherung.
-- Zwei-Faktor-Anmeldung der Administration, Sys-Pflichtgliederung – 0.3.0.
 - Kerberos-Anmeldung – 0.5.0.

@@ -29,12 +29,15 @@ Vorhanden in 0.2.0:
   `scripts/import-from-vamireo`)
 - Betriebsskripte für Installation, Update, verschlüsselte Sicherung, Wiederherstellung,
   Deinstallation und das erste Administratorkonto (`scripts/`)
+- Zwei-Faktor-Anmeldung (Pflicht für die Administration, freiwillig für andere lokale Konten),
+  Passwortregeln, Administrationsrollen nur für lokale Konten und getrennt von fachlichen Rollen
+- Sys-Bereich nach VAMIREO.sys mit Einstellungen (Links zu anderen VAMIREO-Anwendungen),
+  Audit-Protokoll und Info; feste Navigationsfarbe mit Kontrasttest
 - CI: Backend (SQLite und PostgreSQL 17, Migrationen hin und zurück), Frontend, Teststapel mit
   Compose, Probelauf für Übernahme, Sicherung und Wiederherstellung, ShellCheck, Trivy
 
 Noch **nicht** vorhanden (geplante Version):
 
-- Zwei-Faktor-Anmeldung für die Administration, Sys-Gliederung nach den technischen Anforderungen (0.3.0)
 - Handbücher in der Anwendung, eigener App-Name, Test der WhatsApp-Anbindung, E2E-Tests mit axe (0.4.0)
 - Windows-Anmeldung über Kerberos für den Terminalserver (0.5.0)
 

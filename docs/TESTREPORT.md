@@ -6,6 +6,65 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 
 ---
 
+## Version 0.3.0
+
+| | |
+|---|---|
+| Version | 0.3.0 |
+| Stand | Branch `claude/doku-0.3.0` |
+| Datum | 12.12.2026 |
+| CI-Lauf | folgt mit dem Pull Request (die CI läuft erst dort) |
+| Geprüft von | Claude Code (lokal); Abnahme durch die Projektleitung steht aus |
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Backend-Lint | `cd backend && ruff check . && ruff format --check .` | bestanden | – |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden | 407 / 18 / 0 (übersprungen: nur mit PostgreSQL sinnvolle Tests) |
+| Backend-Tests mit PostgreSQL | `LH_TEST_DATABASE_URL=… pytest` | @@PG@@ |
+| Neue Tests 0.3.0 (Teil der Backend-Tests) | `test_zwei_faktor.py`, `test_sys_rechte.py`, `test_system.py` | bestanden | 34 Testfunktionen (21 / 8 / 16 Testfälle mit Parametern) |
+| Migrationen hoch/runter, `alembic check` | lokal PostgreSQL 16 | bestanden: `upgrade head` (0001, 0002), „No new upgrade operations detected“, `downgrade base`, erneut `upgrade head` | – |
+| Frontend (Lint, Typprüfung, Tests, Build) | `cd frontend && …` | bestanden | 141 / 0 / 0 (20 Dateien) |
+| ShellCheck | alle Skripte in `scripts/`, neu `scripts/reset-2fa` | bestanden | 0 Befunde |
+| Trivy (Abhängigkeiten, Secrets, Konfiguration; HIGH/CRITICAL) | Trivy 0.77.0, `trivy fs` wie im CI-Job | bestanden | 0 Befunde |
+| Teststapel mit Docker Compose, Probelauf | CI-Jobs `compose`, `skripte`, `probelauf` | lokal nicht ausgeführt (Docker in der Arbeitsumgebung nicht verfügbar) | folgt mit dem CI-Lauf |
+
+**PostgreSQL-Version:** Lokal stand nur PostgreSQL 16 zur Verfügung. Deshalb schlägt dort genau
+die Prüfung „Server-Version mindestens 17“ (HL-201) in `test_grundschema.py` fehl; der
+Spaltenvergleich im selben Test lief vorher durch. In der CI läuft PostgreSQL 17.
+
+### Handbuchbilder
+
+Alle 14 Bilder mit `tools/handbuch-bilder.cjs` gegen eine frisch angelegte Demodatenbank
+(`seed-demo`, `tools/handbuch_demodaten.py`) neu erzeugt und einzeln angesehen. Neu:
+`anmeldung-bestaetigen`, `zwei-faktor-einrichten`, `wiederherstellungscodes`, `einstellungen`,
+`audit-protokoll`, `kataloge`. QR-Code, Schlüssel und Wiederherstellungscodes in den Bildern
+gehören zu einem Demokonto der Bilddatenbank, die danach gelöscht wird.
+
+### Abnahmetests nach Pflichtenheft §13
+
+Wie 0.2.0. Betroffen von 0.3.0 sind:
+
+| Abnahmetest | Ergebnis 0.3.0 | Bemerkung |
+|---|---|---|
+| AT-03 LDAP-Berechtigung | bestanden | zusätzlich: Sys-Rollen an AD-Konten wirken nicht (HL-402) |
+| AT-04 Lokalkonto | bestanden | zusätzlich: Zwei-Faktor-Pflicht für Konten mit Sys-Rechten (HL-401) |
+| AT-20 Sicherheit | bestanden | zusätzlich Passwortregeln, Begrenzung der Code-Versuche, verschlüsselter Zwei-Faktor-Schlüssel |
+
+AT-18 (mobil) bleibt automatisch ungeprüft bis 0.4.0.
+
+### Bekannte Abweichungen und offene Punkte
+
+- Bestehende Konten mit Sys- und fachlichen Rollen werden nur markiert, nicht automatisch
+  getrennt (Entscheidung zu Nr. 26). Das übernommene Admin-Konto ist davon voraussichtlich
+  betroffen; die Administration trennt es nach der Übernahme selbst.
+- Der Zwei-Faktor-Schlüssel ist mit `LH_SECRET_KEY` verschlüsselt. Wird der Schlüssel geändert,
+  müssen alle Konten die Zwei-Faktor-Anmeldung neu einrichten (`scripts/reset-2fa`).
+- Kerberos (HL-403) folgt mit 0.5.0; bis dahin gibt es nur Anmeldung mit Passwort.
+
+---
+
 ## Version 0.2.0
 
 | | |

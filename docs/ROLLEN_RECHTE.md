@@ -25,12 +25,14 @@ Stand: VAMIREO.doku 0.1.0. Quelle: `backend/app/models.py` (Rollen), `backend/ap
 | `staff` | Betreuungskraft | doku | Dokumentieren für die zugeordneten Klienten |
 | `lead` | Leitung | doku | wie Betreuungskraft; zusätzlich z. B. Korrektur fremder Dokumentationen, Archivieren, Kataloge |
 | `auditor` | Prüfung/Revision | doku | Lesen und Prüfen; sieht den Reiter doku, Klienten nur über Zuordnungen |
-| `org_admin` | Organisationsadministration | sys (und doku) | Klienten, Gruppen, Zuordnungen, Kataloge, Organisation, **Rollen & Rechte** |
-| `system_admin` | Systemadministration | sys | Benutzerkonten, Active Directory, E-Mail-Versand; **kein** doku-Zugriff |
+| `org_admin` | Organisationsadministration | doku | Klienten, Gruppen, Zuordnungen, Kontakte, Kataloge, Fachbereiche |
+| `system_admin` | Systemadministration | sys | Benutzerkonten, **Rollen und Rechte**, Organisation, Verzeichnisdienst, E-Mail-Versand, Einstellungen, Audit-Protokoll; **kein** doku-Zugriff |
 | `directory_admin` | Verzeichnis-Administration (AD) | sys | Einstellungen und Verbindungstest der AD-Anbindung (AUTH-006) |
 
-Ein Konto kann mehrere Rollen haben. `python -m app.cli create-admin` legt ein lokales Konto mit
-System- **und** Organisationsadministration an.
+Ein Konto kann mehrere fachliche Rollen haben. **Administrationsrollen** (`system_admin`,
+`directory_admin`) gibt es nur an **lokalen** Konten, immer mit Zwei-Faktor-Anmeldung und nie
+zusammen mit fachlichen Rollen (HL-401, HL-402, TA-P01, TA-A04). `python -m app.cli create-admin`
+legt ein lokales Konto nur mit Systemadministration an.
 
 ## 3. Rollengebundene Rechte (nicht konfigurierbar)
 
@@ -41,7 +43,7 @@ getrennt bleiben (AUTH-006, AUTH-009, ADR 0004).
 | Rolle | Feste Rechte | Prüfung im Code |
 |---|---|---|
 | Systemadministration | Benutzer anlegen, ändern, sperren, entsperren, löschen (nur nie genutzte Konten, Nr. 47); Rollen setzen; Passwort zurücksetzen; Begrüßung erneut senden; AD-Konten übernehmen, verknüpfen und lösen; AD-Abgleich; Zuordnungen kopieren; E-Mail-Status, Testnachricht und Warteschlange | `require_roles(Role.SYSTEM_ADMIN)` in `api/admin.py`, `api/directory.py`, `api/mail.py` |
-| Organisationsadministration | Rollen & Rechte ansehen, ändern, zurücksetzen, Änderungsverlauf | `require_roles(Role.ORG_ADMIN)` in `api/permissions.py` |
+| Systemadministration | Rollen und Rechte ansehen, ändern, zurücksetzen, Änderungsverlauf; Organisation und Logo, Impressum, Datenschutz; Zwei-Faktor anderer Konten zurücksetzen; Einstellungen (VAMIREO-Anwendungen); Audit-Protokoll | `SystemAdmin` in `api/permissions.py`, `api/organization.py`, `api/admin.py`, `api/system.py` |
 | Verzeichnis-Administration | AD-Verbindung testen; AD-Status ansehen (auch Systemadministration) | `require_roles(Role.DIRECTORY_ADMIN)` in `api/directory.py` |
 
 Weitere feste Regeln:
@@ -51,8 +53,12 @@ Weitere feste Regeln:
 - Die eigene Rolle Systemadministration kann man sich nicht selbst entziehen.
 - „Zuordnungen kopieren“ überträgt keine Administrationsrollen und keine direkten
   Klientenzuordnungen (Nr. 46, `backend/app/accounts.py`).
-- Nach HL-402 (Version 0.3.0) sollen Sys-Rechte nur noch lokale Konten erhalten. Das ist in 0.1.0
-  noch nicht technisch erzwungen.
+- Administrationsrollen an AD-Konten sind unwirksam (`User.role_names`) und lassen sich nicht
+  vergeben; ein Administrationskonto lässt sich nicht auf das AD umstellen (HL-402,
+  `auth/role_rules.py`).
+- Administrations- und fachliche Rollen auf einem Konto lehnt der Server ab. Bestehende Mischkonten
+  bleiben bis zur Trennung erhalten und sind unter sys → Benutzer markiert (`role_warning`).
+- Niemand kann die eigenen Rollen erweitern (TA-A04).
 
 ### Grundrechte der Dokumentation (nicht konfigurierbar)
 
@@ -67,8 +73,9 @@ Nach Nr. 15–18 und `backend/app/documentation/service.py`:
 
 ## 4. Rechte-Katalog (konfigurierbar)
 
-Die Organisationsadministration vergibt diese Rechte unter **sys → Rollen & Rechte** per Häkchen
-an die Rollen Betreuungskraft, Leitung und Organisationsadministration (Nr. 26). Gespeichert wird
+Die Systemadministration vergibt diese Rechte unter **sys → Benutzer und Rechte → Rollen und
+Rechte** per Häkchen an die Rollen Betreuungskraft, Leitung und Organisationsadministration (Nr. 26,
+seit 0.3.0 Systemadministration). Gespeichert wird
 in `role_permissions`; jede Änderung steht im Prüfprotokoll. Prüfung am Endpunkt mit
 `Perm(…)`/`require_permission` bzw. `check(…)`.
 
@@ -100,11 +107,12 @@ Standardwerte (Startwerte der Grundmigration, gleich `app.permissions.default_gr
 | Klienten & Gruppen | `clients.manage` | Klientenstammdaten, Profilfotos, Archiv ¹ | – | – | ✔ |
 | Klienten & Gruppen | `clients.csv` | CSV-Import und -Export ¹ | – | – | ✔ |
 | Klienten & Gruppen | `groups.manage` | Gruppen und Zuordnungen ¹ | – | – | ✔ |
-| Organisation | `organization.manage` | Organisation und Logo (auch Impressum, Datenschutz) | – | – | ✔ |
 
 ¹ „Betrifft alle Klienten“: Diese drei Rechte geben Zugriff über die eigenen Zuordnungen hinaus und
 können **nur** der Organisationsadministration gegeben werden (`assignable` im Katalog, Nr. 11).
-Alle übrigen Rechte darf die Organisationsadministration jeder der drei Rollen geben oder nehmen.
+Alle übrigen Rechte darf die Systemadministration jeder der drei Rollen geben oder nehmen. Das
+frühere Recht `organization.manage` ist mit 0.3.0 entfallen; die Organisation pflegt die
+Systemadministration (Migration 0002).
 
 Rechte, die in der Klientenakte wirken (`record.*`, `record.contacts.assign`), gelten immer nur
 für Klienten, auf die die Person Zugriff hat.

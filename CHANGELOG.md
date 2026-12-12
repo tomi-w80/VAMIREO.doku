@@ -9,6 +9,26 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.3.0] - 2026-12-12 – Zwei-Faktor-Anmeldung und Sys-Bereich nach VAMIREO.sys
+
+### Hinzugefügt
+
+- Zwei-Faktor-Anmeldung mit Authenticator-App (TOTP) und zehn Wiederherstellungscodes (HL-401, ADR 0017). Für Konten mit Administrationsrollen ist sie Pflicht und wird bei der ersten Anmeldung eingerichtet; für andere lokale Konten freiwillig unter „Mein Profil“.
+- Systemadministration kann die Zwei-Faktor-Anmeldung eines anderen Kontos zurücksetzen; Notfallweg auf dem Server mit `scripts/reset-2fa`.
+- Passwortregeln: mindestens 12 Zeichen, nicht der Benutzername, keines von 10.000 häufigen Passwörtern, nicht nur wenige wiederholte Zeichen (TA-P06).
+- sys → System → **Einstellungen** mit den Links zu anderen VAMIREO-Anwendungen; die Links stehen unten im Menü, nur mit `https://`-Adresse, im neuen Tab und ohne Anmeldedaten (HL-405).
+- sys → System → **Audit-Protokoll** mit Filtern nach Aktion, Person und Zeitraum; Änderungen an Einstellungen mit Vorher und Nachher.
+- sys → **Info** mit Software-Info, Changelog und Handbuch, für alle sichtbar und auch über „Mein Profil“ erreichbar.
+
+### Geändert
+
+- Der Sys-Bereich ist nach VAMIREO.sys gegliedert: Benutzer und Rechte, Organisation, Anbindungen, System, Info (HL-404). Klienten & Gruppen, Kontakte und Kataloge stehen jetzt im Bereich doku.
+- „Rollen und Rechte“ und „Organisation“ pflegt die Systemadministration statt der Organisationsadministration (Nr. 26).
+- Administrationsrollen nur noch für lokale Konten und nicht zusammen mit fachlichen Rollen (HL-402). Bestehende Konten mit beidem sind unter Benutzer markiert; an AD-Konten sind Administrationsrollen unwirksam. Eigene Rollen lassen sich nicht erweitern.
+- `create-admin` legt ein reines Administrationskonto an und zeigt ein Startpasswort einmal an.
+- Das Menü hat für alle Reiter dieselbe Farbe von VAMIREO.doku; die Kontraste werden automatisch geprüft (HL-409).
+- Handbuch: neue Teile C (fachliche Verwaltung) und D (sys) mit neuen Bildschirmfotos.
+
 ## [0.2.0] - 2026-12-12 – Übernahme aus VAMIREO, Sicherung und Betriebsskripte
 
 ### Hinzugefügt

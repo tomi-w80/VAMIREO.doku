@@ -38,6 +38,15 @@ zugeschnitten: Die Abschnitte zu VAMIREO.erp und VAMIREO.project sind entfernt. 
 - **Zugriffsprüfung** zentral in `backend/app/access.py` (default deny, AUTH-002/003/010). Nicht berechtigte und nicht existierende Klienten-IDs liefern gleichermaßen 404.
 - **Rollentrennung** (AUTH-009): Benutzer/Rollen nur Systemadministration; Gruppen/Klienten/Zuordnungen nur Organisationsadministration; Systemadministration sieht ohne Zuordnung **keine** Klienten.
 - **Verzeichnis-Administration** (AUTH-006) darf nur von Inhabern dieser Rolle vergeben werden.
+- **Administration nur lokal, mit Zwei-Faktor** (HL-401, HL-402, ADR 0017): Administrationsrollen nur
+  an lokalen Konten, nicht zusammen mit fachlichen Rollen; ohne bestätigten zweiten Faktor lässt der
+  Server nur Bestätigung bzw. Einrichtung zu. TOTP-Schlüssel AES-GCM-verschlüsselt, Codes nur einmal
+  gültig, Wiederherstellungscodes als Argon2-Hash; Fehlversuche werden begrenzt.
+- **Passwortregeln** (TA-P06): mindestens 12 Zeichen, nicht der Benutzername, nicht in der Liste
+  häufiger Passwörter, nicht nur wenige wiederholte Zeichen; geprüft beim Anlegen, Zurücksetzen und
+  Ändern.
+- **Links zu anderen Anwendungen** (TA-Q03/Q04): nur `https://` (im Testbetrieb `http://localhost`),
+  keine Anmeldedaten in der Adresse, Öffnen mit `rel="noopener noreferrer"`.
 - **Prüfprotokoll** `audit_events`: nur Metadaten; per PostgreSQL-Trigger append-only (DB-001).
 
 ## Umgesetzt in P2
@@ -78,8 +87,8 @@ zugeschnitten: Die Abschnitte zu VAMIREO.erp und VAMIREO.project sind entfernt. 
 
 ## Rollen & Rechte (konfigurierbar, ADR 0004)
 
-Seit Version 0.9.0 vergibt die Organisationsadministration unter *VAMIREO.sys → Organisation &
-Benutzer → Rollen & Rechte* per Häkchen, welche Rolle welche Aktion ausführen darf. Der Server
+Die Systemadministration vergibt (seit VAMIREO.doku 0.3.0, vorher die Organisationsadministration)
+unter *sys → Benutzer und Rechte → Rollen und Rechte* per Häkchen, welche Rolle welche Aktion ausführen darf. Der Server
 prüft jede Aktion gegen diese Tabelle (default deny); Änderungen stehen im Prüfprotokoll.
 **Nicht** konfigurierbar sind: welche Klienten jemand sieht (nur Zuordnungen, AUTH-002), Rechte
 mit Zugriff auf alle Klienten (nur Org.-Administration), Benutzerverwaltung, Rechtevergabe selbst
