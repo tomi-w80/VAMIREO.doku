@@ -26,6 +26,7 @@ from app.api import (
     reports,
     speech,
 )
+from app.auth import mfa_router
 from app.auth import router as auth
 from app.auth.deps import require_doku
 from app.core.config import get_settings
@@ -54,6 +55,7 @@ def create_app() -> FastAPI:
         health,
         handbook,
         auth,
+        mfa_router,
         me,
         client_record,
         clients,

@@ -13,8 +13,9 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from app import accounts, audit
+from app.auth import mfa, role_rules
 from app.auth.deps import DbSession, require_roles
-from app.core.config import get_settings
+from app.core import password_policy
 from app.core.security import hash_password
 from app.mail import smtp, welcome
 from app.models import (
@@ -38,8 +39,6 @@ from app.stammdaten import photos
 router = APIRouter(prefix="/admin", tags=["Verwaltung"])
 
 SystemAdmin = Annotated[User, Depends(require_roles(Role.SYSTEM_ADMIN))]
-# Rechtevergabe selbst bleibt fest bei der Organisationsadministration (Aussperrschutz).
-OrgAdmin = Annotated[User, Depends(require_roles(Role.ORG_ADMIN))]
 GroupsManage = Perm("groups.manage")
 GroupsRead = Perm("groups.manage", "departments.manage")
 
@@ -69,6 +68,11 @@ class UserOut(BaseModel):
     must_change_password: bool = False
     #: AD-Konto nicht mehr in der VAMIREO-Gruppe seit (Sperre nach Frist, Nr. 46)
     directory_missing_since: datetime | None = None
+    #: Zwei-Faktor eingerichtet (HL-401) bzw. Pflicht wegen Sys-Rechten (TA-P03)
+    mfa_enabled: bool = False
+    mfa_required: bool = False
+    #: Bestand vor 0.3.0: unwirksame oder gemischte Rollen (HL-402)
+    role_warning: str | None = None
     #: Nur in der Antwort auf Anlegen/Zurücksetzen: Ergebnis des E-Mail-Versands
     mail_status: str | None = None
     mail_message: str | None = None
@@ -81,21 +85,20 @@ class UserOut(BaseModel):
             display_name=user.display_name,
             auth_source=user.auth_source,
             is_active=user.is_active,
-            roles=sorted(user.role_names),
+            roles=sorted(user.assigned_role_names),
             last_login_at=user.last_login_at,
             email=user.email,
             must_change_password=user.must_change_password,
             directory_missing_since=user.directory_missing_since,
+            mfa_enabled=user.mfa_enabled,
+            mfa_required=user.mfa_required,
+            role_warning=role_rules.warning(user),
         )
 
 
 def _check_password(value: str) -> str:
-    min_len = get_settings().password_min_length
-    if len(value) < min_len:
-        raise ValueError(f"Das Passwort muss mindestens {min_len} Zeichen lang sein.")
-    if value.strip() != value or len(set(value)) < 4:
-        raise ValueError("Das Passwort ist zu einfach.")
-    return value
+    """Passwortregeln nach TA-P06 (``app.core.password_policy``)."""
+    return password_policy.check(value)
 
 
 class UserCreate(BaseModel):
@@ -109,6 +112,11 @@ class UserCreate(BaseModel):
     send_welcome_mail: bool = True
 
     _pw = field_validator("password")(_check_password)
+
+    @model_validator(mode="after")
+    def _password_without_username(self) -> "UserCreate":
+        password_policy.check(self.password, self.username)
+        return self
 
 
 class PasswordReset(BaseModel):
@@ -150,6 +158,8 @@ def list_users(_: SystemAdmin, db: DbSession) -> list[UserOut]:
 def create_user(body: UserCreate, actor: SystemAdmin, db: DbSession) -> UserOut:
     roles = {r.value for r in body.roles}
     _guard_directory_admin(actor, roles)
+    if reason := role_rules.problem(AuthSource.LOCAL, roles):
+        raise _conflict(reason)
     username = body.username.lower()
     if db.execute(select(User.id).where(func.lower(User.username) == username)).first():
         raise _conflict("Benutzername ist bereits vergeben.")
@@ -303,10 +313,17 @@ def update_user(user_id: uuid.UUID, body: UserUpdate, actor: SystemAdmin, db: Db
 def set_roles(user_id: uuid.UUID, body: RolesUpdate, actor: SystemAdmin, db: DbSession) -> UserOut:
     user = _get_user(db, user_id)
     new = {r.value for r in body.roles}
-    old = user.role_names
+    old = user.assigned_role_names
     _guard_directory_admin(actor, new ^ old)
+    if user.id == actor.id and new - old:
+        # TA-A04: Die Systemadministration kann sich selbst keine Rollen geben
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, detail="Eigene Rollen können Sie nicht erweitern."
+        )
     if user.id == actor.id and Role.SYSTEM_ADMIN.value not in new:
         raise _conflict("Die eigene Systemadministrator-Rolle kann nicht entzogen werden.")
+    if new != old and (reason := role_rules.problem(user.auth_source, new)):
+        raise _conflict(reason)
     user.roles = [r for r in user.roles if r.role in new] + [
         UserRole(role=r, granted_by=actor.id) for r in sorted(new - old)
     ]
@@ -336,6 +353,26 @@ def deactivate_user(user_id: uuid.UUID, actor: SystemAdmin, db: DbSession) -> Us
     return UserOut.of(user)
 
 
+@router.post(
+    "/users/{user_id}/mfa/reset", response_model=UserOut, summary="Zwei-Faktor zurücksetzen"
+)
+def reset_mfa(user_id: uuid.UUID, actor: SystemAdmin, db: DbSession) -> UserOut:
+    """TA-P05: nur durch eine andere Person; bei der nächsten Anmeldung wird neu eingerichtet."""
+    user = _get_user(db, user_id)
+    if user.id == actor.id:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail="Die eigene Zwei-Faktor-Anmeldung kann nur eine andere Person zurücksetzen.",
+        )
+    if not user.mfa_enabled and user.mfa_pending_secret_enc is None:
+        raise _conflict("Für dieses Konto ist keine Zwei-Faktor-Anmeldung eingerichtet.")
+    mfa.disable(user)
+    db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
+    audit.record(db, "user.mfa_reset", actor_id=actor.id, entity="user", entity_id=user.id)
+    db.commit()
+    return UserOut.of(user)
+
+
 @router.post("/users/{user_id}/activate", response_model=UserOut, summary="Konto entsperren")
 def activate_user(user_id: uuid.UUID, actor: SystemAdmin, db: DbSession) -> UserOut:
     user = _get_user(db, user_id)
@@ -354,6 +391,8 @@ def reset_password(
         raise _conflict("Nur lokale Konten haben ein Passwort in dieser Anwendung.")
     if body.send_mail and not user.email:
         raise _conflict("Für dieses Konto ist keine E-Mail-Adresse hinterlegt.")
+    if problems := password_policy.violations(body.password, user.username):
+        raise HTTPException(422, detail=problems[0])
     user.password_hash = hash_password(body.password)
     # Wer ein von der Administration vergebenes Passwort hat, ändert es bei der nächsten Anmeldung
     # – außer die Administration setzt ihr eigenes Konto zurück.

@@ -77,8 +77,8 @@ def test_requires_login_and_permission(client, db, stt, make_client):
     f.user(db, "sys", Role.SYSTEM_ADMIN)  # hat das Recht speech.use nicht
     f.login(client, "sys")
     assert post(client).status_code == 403
-    # Recht entziehen wirkt sofort
-    f.user(db, "org", Role.ORG_ADMIN)
+    # Recht entziehen wirkt sofort (Rechtevergabe: Systemadministration, HL-404)
+    f.user(db, "org", Role.SYSTEM_ADMIN)
     f.user(db, "anna", Role.STAFF)
     org, anna = make_client(), make_client()
     f.login(org, "org")

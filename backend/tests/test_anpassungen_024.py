@@ -6,16 +6,20 @@ from app.models import AuditEvent, Role
 from tests import factories as f
 
 
-def test_imprint_is_public_and_only_org_admin_edits(client, db, make_client):
-    """Impressum ohne Anmeldung lesbar; pflegen nur mit organization.manage."""
+def test_imprint_is_public_and_only_system_admin_edits(client, db, make_client):
+    """Impressum ohne Anmeldung lesbar; pflegen nur die Systemadministration (Sys → Organisation,
+    HL-404). Die Organisationsadministration hat dieses Recht seit 0.3.0 nicht mehr."""
     assert client.get("/api/public/imprint").json() == {"organization": None, "text": None}
-    f.user(db, "org", Role.ORG_ADMIN)
+    f.user(db, "org", Role.SYSTEM_ADMIN)
     f.user(db, "anna", Role.STAFF)
-    org, anna = make_client(), make_client()
+    f.user(db, "olga", Role.ORG_ADMIN)
+    org, anna, olga = make_client(), make_client(), make_client()
     f.login(org, "org")
     f.login(anna, "anna")
+    f.login(olga, "olga")
     text = "Lebenshilfe Musterkreis gGmbH\r\nMusterstraße 1\r\n\r\nE-Mail: info@example.org"
     assert anna.put("/api/admin/organization/imprint", json={"text": text}).status_code == 403
+    assert olga.put("/api/admin/organization/imprint", json={"text": text}).status_code == 403
     anon = make_client()
     assert anon.put("/api/admin/organization/imprint", json={"text": text}).status_code == 401
     org.put("/api/admin/organization", json={"name": "Lebenshilfe Musterkreis gGmbH"})
@@ -49,7 +53,7 @@ def test_imprint_reachable_while_password_change_pending(client, db, make_client
 
 
 def test_privacy_is_public_like_imprint(client, db, make_client):
-    f.user(db, "org", Role.ORG_ADMIN)
+    f.user(db, "org", Role.SYSTEM_ADMIN)
     org = make_client()
     f.login(org, "org")
     assert client.get("/api/public/privacy").json()["text"] is None

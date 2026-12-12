@@ -1,6 +1,7 @@
 """VAMIREO.sys → Rollen & Rechte (Entscheidung Nr. 26, AUTH-009).
 
-Nur die Organisationsadministration vergibt Rechte. Jede Änderung wird im append-only
+Nur die Systemadministration vergibt Rechte, und zwar nur fachliche Rechte an die doku-Rollen
+(Sys-Punkt nach TA §5.1, HL-404; Nr. 26 geändert am 12.12.2026). Jede Änderung wird im append-only
 Prüfprotokoll festgehalten (wer, wann, was – vorher/nachher als Liste der Änderungen).
 """
 
@@ -12,7 +13,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app import audit
-from app.api.admin import OrgAdmin
+from app.api.admin import SystemAdmin
 from app.auth.deps import DbSession
 from app.models import ROLE_LABELS, AuditEvent, RolePermission, User
 from app.permissions import (
@@ -108,12 +109,12 @@ def _apply(db: Session, actor: User, wanted: set[tuple[str, str]], reset: bool) 
 
 
 @router.get("", response_model=Matrix, summary="Rechte je Rolle")
-def get_matrix(_: OrgAdmin, db: DbSession) -> Matrix:
+def get_matrix(_: SystemAdmin, db: DbSession) -> Matrix:
     return _matrix(db)
 
 
 @router.put("", response_model=Matrix, summary="Rechte je Rolle speichern")
-def set_matrix(body: MatrixIn, actor: OrgAdmin, db: DbSession) -> Matrix:
+def set_matrix(body: MatrixIn, actor: SystemAdmin, db: DbSession) -> Matrix:
     wanted: set[tuple[str, str]] = set()
     for role, keys in body.grants.items():
         if role not in CONFIGURABLE_ROLES:
@@ -135,12 +136,12 @@ def set_matrix(body: MatrixIn, actor: OrgAdmin, db: DbSession) -> Matrix:
 
 
 @router.post("/reset", response_model=Matrix, summary="Auf Standardrechte zurücksetzen")
-def reset_matrix(actor: OrgAdmin, db: DbSession) -> Matrix:
+def reset_matrix(actor: SystemAdmin, db: DbSession) -> Matrix:
     return _apply(db, actor, default_grants(), reset=True)
 
 
 @router.get("/history", response_model=list[HistoryEntry], summary="Änderungsverlauf")
-def history(_: OrgAdmin, db: DbSession) -> list[HistoryEntry]:
+def history(_: SystemAdmin, db: DbSession) -> list[HistoryEntry]:
     rows = db.execute(
         select(AuditEvent, User.display_name)
         .outerjoin(User, User.id == AuditEvent.actor_id)

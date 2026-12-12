@@ -136,7 +136,7 @@ def test_pdf_respects_permissions_and_marks_drafts(world, db, make_client, uncom
 
 
 def test_organization_logo_in_pdf(world, db, make_client, uncompressed_pdf):  # noqa: F811
-    f.user(db, "org", Role.ORG_ADMIN)
+    f.user(db, "org", Role.SYSTEM_ADMIN)  # Sys → Organisation (HL-404)
     org = make_client()
     f.login(org, "org")
     assert world.http["anna"].put("/api/admin/organization", json={"name": "X"}).status_code == 403

@@ -108,13 +108,18 @@ def test_at03_system_admin_cannot_grant_directory_admin(client, db):
 
 def test_directory_admin_can_grant_directory_admin(client, db):
     f.user(db, "dir", Role.SYSTEM_ADMIN, Role.DIRECTORY_ADMIN)
-    target = f.user(db, "t", Role.STAFF)
+    target = f.user(db, "t")
     f.login(client, "dir")
     response = client.put(
-        f"/api/admin/users/{target.id}/roles", json={"roles": ["staff", "directory_admin"]}
+        f"/api/admin/users/{target.id}/roles", json={"roles": ["directory_admin"]}
     )
     assert response.status_code == 200
-    assert response.json()["roles"] == ["directory_admin", "staff"]
+    assert response.json()["roles"] == ["directory_admin"]
+    # HL-402: nicht zusammen mit einer fachlichen Rolle
+    mixed = client.put(
+        f"/api/admin/users/{target.id}/roles", json={"roles": ["staff", "directory_admin"]}
+    )
+    assert mixed.status_code == 409
 
 
 def test_role_change_is_audited(client, db):

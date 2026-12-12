@@ -16,6 +16,7 @@ from app.auth.deps import (
     CurrentUser,
     DbSession,
     get_current_session,
+    mfa_state,
 )
 from app.auth.ratelimit import login_limiter
 from app.core.config import get_settings
@@ -58,6 +59,11 @@ class MeResponse(BaseModel):
     must_change_password: bool = False
     #: local | ldap – AD-Konten ändern ihr Passwort im Windows-Konto
     auth_source: str = "local"
+    #: ok | verify (Code eingeben) | setup (einrichten, Pflicht bei Sys-Rechten) – HL-401
+    mfa: str = "ok"
+    mfa_enabled: bool = False
+    #: Sys-Rechte: Zwei-Faktor ist Pflicht und nicht abschaltbar (TA-P03)
+    mfa_required: bool = False
     csrf_token: str
 
 
@@ -89,13 +95,16 @@ def _set_cookies(response: Response, token: str, csrf: str) -> None:
     )
 
 
-def _me(db: Session, user: User, csrf: str) -> MeResponse:
+def _me(db: Session, user: User, auth_session: AuthSession) -> MeResponse:
+    state = mfa_state(auth_session, user)
+    # Vor der Bestätigung des zweiten Faktors keine Rechte preisgeben
+    hidden = state == "verify"
     return MeResponse(
         id=str(user.id),
         username=user.username,
         display_name=user.display_name,
-        roles=sorted(user.role_names),
-        permissions=sorted(permissions_of(db, user)),
+        roles=[] if hidden else sorted(user.role_names),
+        permissions=[] if hidden else sorted(permissions_of(db, user)),
         features=[
             name
             for name, on in (
@@ -112,7 +121,10 @@ def _me(db: Session, user: User, csrf: str) -> MeResponse:
         ),
         must_change_password=user.must_change_password,
         auth_source=user.auth_source,
-        csrf_token=csrf,
+        mfa=state,
+        mfa_enabled=user.mfa_enabled,
+        mfa_required=user.mfa_required,
+        csrf_token=auth_session.csrf_token,
     )
 
 
@@ -183,22 +195,22 @@ def login(body: LoginRequest, request: Request, response: Response, db: DbSessio
 
     token, csrf = new_token(), new_token()
     now = utcnow()
-    db.add(
-        AuthSession(
-            token_hash=token_digest(token),
-            user_id=user.id,
-            csrf_token=csrf,
-            created_at=now,
-            last_seen_at=now,
-            expires_at=now + timedelta(hours=settings.session_absolute_hours),
-        )
+    auth_session = AuthSession(
+        token_hash=token_digest(token),
+        user_id=user.id,
+        csrf_token=csrf,
+        created_at=now,
+        last_seen_at=now,
+        expires_at=now + timedelta(hours=settings.session_absolute_hours),
+        mfa_passed=False,
     )
+    db.add(auth_session)
     user.last_login_at = now
     audit.record(db, "auth.login", actor_id=user.id, entity="user", entity_id=user.id)
     db.commit()
 
     _set_cookies(response, token, csrf)
-    return _me(db, user, csrf)
+    return _me(db, user, auth_session)
 
 
 @router.post("/logout", status_code=204, summary="Abmelden")
@@ -223,4 +235,4 @@ def me(
     db: DbSession,
     current: Annotated[tuple[AuthSession, User], Depends(get_current_session)],
 ) -> MeResponse:
-    return _me(db, user, current[0].csrf_token)
+    return _me(db, user, current[0])

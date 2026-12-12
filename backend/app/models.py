@@ -9,6 +9,7 @@ from enum import StrEnum
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
@@ -16,11 +17,13 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     Time,
     UniqueConstraint,
     Uuid,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -61,6 +64,9 @@ ROLE_LABELS: dict[str, str] = {
 DOKU_ROLES = frozenset(
     {Role.STAFF.value, Role.LEAD.value, Role.ORG_ADMIN.value, Role.AUDITOR.value}
 )
+#: Rollen mit Sys-Rechten (HL-402, TA-P01): nur für lokale Konten, immer mit Zwei-Faktor
+#: (TA-P03) und nie zusammen mit einer doku-Rolle auf demselben Konto (TA-A04, TA-P01a)
+SYS_ROLES = frozenset({Role.SYSTEM_ADMIN.value, Role.DIRECTORY_ADMIN.value})
 
 
 class AuthSource(StrEnum):
@@ -98,6 +104,15 @@ class User(TimestampMixin, Base):
     directory_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # AD-Konten: seit wann nicht mehr in der VAMIREO-Gruppe; nach Frist wird gesperrt (Nr. 46)
     directory_missing_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Zwei-Faktor-Anmeldung (HL-401, TA-P02): TOTP-Geheimnis nur verschlüsselt (app.core.crypto)
+    mfa_secret_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    #: Während der Einrichtung, bis der erste Code bestätigt ist
+    mfa_pending_secret_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    mfa_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: Zuletzt verwendeter Zeitschritt – jeder Code gilt nur einmal
+    mfa_last_step: Mapped[int | None] = mapped_column(BigInteger)
+    #: Argon2-Hashes der noch nicht verwendeten Wiederherstellungscodes
+    mfa_recovery_hashes: Mapped[list | None] = mapped_column(JSON)
 
     roles: Mapped[list["UserRole"]] = relationship(
         back_populates="user",
@@ -114,8 +129,26 @@ class User(TimestampMixin, Base):
     )
 
     @property
-    def role_names(self) -> set[str]:
+    def assigned_role_names(self) -> set[str]:
+        """Alle eingetragenen Rollen, auch unwirksame (Anzeige in der Benutzerverwaltung)."""
         return {r.role for r in self.roles}
+
+    @property
+    def role_names(self) -> set[str]:
+        """Wirksame Rollen: Sys-Rollen gelten an AD-Konten nie (HL-402, TA-P01)."""
+        names = self.assigned_role_names
+        if self.auth_source != AuthSource.LOCAL:
+            names -= SYS_ROLES
+        return names
+
+    @property
+    def mfa_enabled(self) -> bool:
+        return self.mfa_enabled_at is not None and self.mfa_secret_enc is not None
+
+    @property
+    def mfa_required(self) -> bool:
+        """Konten mit Sys-Rechten brauchen immer Zwei-Faktor (TA-P03), andere freiwillig."""
+        return self.auth_source == AuthSource.LOCAL and bool(self.role_names & SYS_ROLES)
 
 
 class UserRole(Base):
@@ -153,6 +186,8 @@ class AuthSession(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    #: Zweiter Faktor in dieser Sitzung bestätigt (HL-401)
+    mfa_passed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
     __table_args__ = (Index("ix_auth_sessions_user_id", "user_id"),)
 

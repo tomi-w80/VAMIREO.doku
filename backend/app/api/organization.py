@@ -1,5 +1,6 @@
-"""Organisation: Name und Logo für Berichte (DAT-004, UI-002). Pflege durch die
-Organisationsadministration."""
+"""Organisation: Name, Logo, Impressum und Datenschutz (DAT-004, UI-002).
+
+Sys-Punkt der Systemadministration (TA §5.1, HL-404; Nr. 26 geändert am 12.12.2026)."""
 
 from typing import Annotated
 
@@ -8,12 +9,12 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app import audit
+from app.api.admin import SystemAdmin
 from app.api.admin_clients import read_upload
 from app.auth.deps import DbSession
 from app.files import organization as ORG
-from app.permissions import Perm
 
-OrganizationManage = Perm("organization.manage")
+OrganizationManage = SystemAdmin
 
 router = APIRouter(prefix="/admin/organization", tags=["Verwaltung"])
 
