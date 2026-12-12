@@ -11,9 +11,9 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | | |
 |---|---|
 | Version | 0.2.0 |
-| Stand | Branch `claude/doku-0.2.0` |
+| Stand | Branch `claude/doku-0.2.0`, Commit `eb7d26f`, Pull Request [#3](https://github.com/tomi-w80/VAMIREO.doku/pull/3) |
 | Datum | 12.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request (die CI läuft erst dort) |
+| CI-Lauf | [Lauf 49003961309](https://github.com/tomi-w80/VAMIREO.doku/actions/runs/49003961309) auf `eb7d26f`: alle Jobs grün (backend, frontend, skripte, compose, trivy, probelauf); `probelauf-quelle` ohne Secret übersprungen. Der erste Lauf auf `52d702c` scheiterte an ShellCheck (`lib.sh` vom Wurzelverzeichnis aus nicht gefunden), behoben mit `source-path=SCRIPTDIR` in `scripts/.shellcheckrc` |
 | Geprüft von | Claude Code (lokal); Abnahme durch die Projektleitung steht aus |
 
 ### Automatische Prüfungen
@@ -65,6 +65,10 @@ Dauer im Probelauf (simulierte Quelle, lokal):
 | Übernahme | 2 s |
 | Sicherung | 1 s |
 | Wiederherstellung | 25 s |
+
+Im CI-Job `probelauf` (Lauf 49003961309): Installation 32 s, Ausfuhr 1 s, Übernahme 2 s,
+Sicherung 0 s, Wiederherstellung 24 s; alle 9 Prüfungen nach Übernahme und Wiederherstellung
+in Ordnung.
 
 Die Wiederherstellung wartet überwiegend auf den Neustart der Dienste. Gemessen mit Demodaten
 (Sicherung 132 KB); mit echten Datenmengen ist die Dauer vor dem Echtbetrieb erneut zu messen.
