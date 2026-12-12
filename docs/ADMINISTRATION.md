@@ -157,8 +157,8 @@ arbeitet VAMIREO.doku normal; die E-Mails warten dann.
 - Modell über `STT_MODEL=small|medium` in `.env`; nach einer Änderung neu bauen
   (`docker compose --env-file .env up -d --build stt`). Beim Bauen wird das Modell von
   `huggingface.co` geladen – nur dann ist Internetzugang nötig.
-- Bedarf: `small` ca. 1 GB RAM, `medium` ca. 2 GB; `STT_THREADS` begrenzt die Kerne. Ob der Server
-  dafür reicht, ist noch offen (Nr. 71 e).
+- Bedarf: `small` ca. 1 GB RAM, `medium` ca. 2 GB; `STT_THREADS` begrenzt die Kerne. Der Host der
+  Einrichtung hat dafür ausreichend Kapazität (Nr. 71 e).
 - Der Dienst speichert nichts und protokolliert nur Dauer und Rechenzeit.
 - Wer diktieren darf, steht unter Rollen & Rechte („Spracherfassung (Diktat) in Textfeldern nutzen“).
 
