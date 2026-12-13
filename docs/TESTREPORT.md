@@ -11,9 +11,9 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | | |
 |---|---|
 | Version | 0.5.1 |
-| Stand | Branch `claude/doku-0.5.1` |
+| Stand | Branch `claude/doku-0.5.1`, Pull Request [#8](https://github.com/tomi-w80/VAMIREO.doku/pull/8) |
 | Datum | 13.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request |
+| CI-Lauf | [Lauf 49092768696](https://github.com/tomi-w80/VAMIREO.doku/actions/runs/49092768696) auf `71e709e`: alle zehn Jobs grün. Im Job `probelauf` meldete `check-vamireo-sperre` vor dem Entzug 4 doku-Rollen (Rückgabe 1), danach die Sperre (Rückgabe 0), die ERP-Rolle blieb; das erste Konto in der leeren Installation wurde angelegt. Der Job `probelauf-quelle` wurde **übersprungen**, weil das Secret `VAMIREO_QUELLE_TOKEN` in diesem Lauf nicht verfügbar war; gegen die echte Quelle VAMIREO 0.37.5 sind die neuen Schritte damit nicht geprüft |
 | Geprüft von | Claude Code (lokal); Abnahme durch die Projektleitung steht aus (`ABNAHME.md`) |
 
 Keine Änderung an Backend oder Oberfläche: neu sind `scripts/check-vamireo-sperre`, zwei Schritte im
@@ -28,7 +28,7 @@ Probelauf und Dokumentation (Inbetriebnahme mit leerer Datenbank, Nr. 75; Abnahm
 | ShellCheck | Dateiliste wie im CI-Job `skripte`, neu `scripts/check-vamireo-sperre` | bestanden | 0 Befunde |
 | Trivy (Abhängigkeiten, Secrets, Konfiguration; HIGH/CRITICAL) | `trivy fs` wie im CI-Job | bestanden | 0 Befunde |
 | `scripts/check-vamireo-sperre` | lokal gegen eine PostgreSQL-Datenbank mit Demodaten, der Compose-Aufruf ersetzt über `QUELLE_COMPOSE` | bestanden | Rollen vergeben → Rückgabe 1; nach Entzug → Rückgabe 0, ERP-Rolle weiter gezählt; Datenbank nicht erreichbar → Rückgabe 2 |
-| Probelauf mit neuen Schritten (Sperre, erstes Konto in leerer Installation) | CI-Jobs `probelauf`, `probelauf-quelle` | lokal nicht ausgeführt (keine Docker-Images, Debian-Paketquellen gesperrt); prüft die CI | – |
+| Probelauf mit neuen Schritten (Sperre, erstes Konto in leerer Installation) | CI-Jobs `probelauf`, `probelauf-quelle` | lokal nicht ausgeführt (keine Docker-Images, Debian-Paketquellen gesperrt); in der CI `probelauf` bestanden, `probelauf-quelle` übersprungen (siehe CI-Lauf) | – |
 
 ### Bekannte Abweichungen und offene Punkte
 
