@@ -1,6 +1,6 @@
 # VAMIREO.doku – Administrationshandbuch
 
-Stand: Version 0.5.0 · 13.12.2026
+Stand: Version 0.5.1 · 13.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -235,8 +235,9 @@ Healthchecks:
 scripts/create-admin vorname.nachname --name "Vorname Nachname"
 ```
 
-Bei der Umstellung von VAMIREO entfällt dieser Schritt: Die Übernahme bringt alle Konten mit
-(`docs/INSTALLATION.md`, Abschnitt 16). Das Konto erhält nur die Rolle Systemadministration; das
+Bei der Inbetriebnahme mit leerer Datenbank ist das das erste Konto (`docs/INSTALLATION.md`,
+Abschnitt 16.1). Nur bei einer Übernahme aus VAMIREO entfällt der Schritt, weil sie alle Konten
+mitbringt (Abschnitt 16.2). Das Konto erhält nur die Rolle Systemadministration; das
 Skript zeigt ein Startpasswort einmal an. Bei der ersten Anmeldung werden ein eigenes Passwort und die
 Zwei-Faktor-Anmeldung eingerichtet. Die Rolle Verzeichnis-Administration (AD) vergibt die erste
 Person über die Server-Konsole (nur an lokale Konten ohne fachliche Rollen):
@@ -520,6 +521,7 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.5.1** – Kapitel B3: erstes Konto bei der Inbetriebnahme mit leerer Datenbank; Verweis auf die Abschnitte 16.1–16.3 der Installationsanleitung (Nr. 75).
 - **Version 0.5.0** – Kapitel A3 um den Bereich „Windows-Anmeldung“ ergänzt (neues Bildschirmfoto:
   windows-anmeldung), Kapitel B5 um Betrieb, Keytab und die Browser-Einstellungen per
   Gruppenrichtlinie für die Windows-Anmeldung über Kerberos.

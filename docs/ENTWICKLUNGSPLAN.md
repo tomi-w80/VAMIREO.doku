@@ -1,6 +1,6 @@
 # Entwicklungsplan
 
-Stand: 13.12.2026. Grundlage ist Abschnitt 7 von [`ANFORDERUNG_HERAUSLOESUNG.md`](ANFORDERUNG_HERAUSLOESUNG.md).
+Stand: 13.12.2026 (0.5.1). Grundlage ist Abschnitt 7 von [`ANFORDERUNG_HERAUSLOESUNG.md`](ANFORDERUNG_HERAUSLOESUNG.md).
 Die Aufwände sind grobe Schätzungen in Arbeitstagen (AT) und werden hier fortgeschrieben.
 
 Versionen nach „Keep a Changelog“ und Semantic Versioning; die Nummer steht nur in `VERSION`
@@ -16,7 +16,8 @@ Versionen nach „Keep a Changelog“ und Semantic Versioning; die Nummer steht 
 | 0.3.0 | **fertig, Abnahme offen** | Zwei-Faktor für die Administration, Sys-Rechte nur lokal, Sys-Pflichtgliederung, Links zu anderen Anwendungen, Navigationsfarbe | HL-401, 402, 404, 405, 409 | 4–6 AT |
 | 0.4.0 | **fertig, Abnahme offen** | Handbücher in der Anwendung, E-Mail nach TA §8, PWA-Name, mobile Endgeräte, WhatsApp-Anbindung mit Test, Sicherheits-Header, Endpunkt-Test, E2E mit axe, Trivy, Dokumente nach TA §13.2 | HL-406–408, 410–413, 601–603 | 5–8 AT |
 | 0.5.0 | **fertig, Abnahme offen** | Windows-Anmeldung über Kerberos | HL-403 | 3–5 AT |
-| 1.0.0 | geplant | Umstellung und Echtbetrieb vor dem ERP-Pilot; Sperre von doku in der Quelle (Entfernen dort nach dem Pilot) | HL-701–703 | 1–3 AT |
+| 0.5.1 | **fertig, Abnahme offen** | Inbetriebnahme vorbereitet: leere Datenbank statt Übernahme (Nr. 75), Prüfskript für die Sperre in der Quelle, Abnahmeprotokoll | HL-701, 702 | 1 AT |
+| 1.0.0 | Abnahme auf dem Server | Inbetriebnahme und Echtbetrieb vor dem ERP-Pilot nach `ABNAHME.md`; Sperre von doku in der Quelle (Entfernen dort nach dem Pilot). Code-Änderungen nur, wenn die Abnahme Fehler findet | HL-701–703 | 1–3 AT |
 
 Gesamt: **ca. 25–40 Arbeitstage.**
 

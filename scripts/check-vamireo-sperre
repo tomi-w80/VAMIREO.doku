@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Prüft die Sperre von doku im VAMIREO-Gesamtsystem (HL-702) – nur lesend.
+# Läuft auf dem Server der QUELLE, ohne Änderung an deren Code oder Daten.
+#
+#   scripts/check-vamireo-sperre --quelle /pfad/zu/VAMIREO
+#
+# Gesperrt ist doku, wenn kein Konto mehr eine doku-Rolle hat (Betreuungskraft, Leitung,
+# Organisationsadministration, Prüfung/Revision). Ohne diese Rollen blendet VAMIREO den
+# doku-Reiter aus und lehnt alle doku-Endpunkte ab. Ausgegeben werden nur Anzahlen je Rolle,
+# keine Namen (SEC-003). Rollen von VAMIREO.erp und VAMIREO.project werden nur gezählt.
+#
+# Rückgabe: 0 = gesperrt, 1 = noch doku-Rollen vergeben, 2 = Fehler.
+# Für Tests: QUELLE_COMPOSE ersetzt den ganzen Compose-Aufruf der Quelle.
+source "$(dirname "$0")/lib.sh"
+die() { printf 'Fehler: %s\n' "$*" >&2; exit 2; }
+SRC=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --quelle) SRC="${2:-}"; shift 2 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    *) die "unbekannte Angabe: $1" ;;
+  esac
+done
+
+if [ -n "${QUELLE_COMPOSE:-}" ]; then
+  read -r -a QC <<< "$QUELLE_COMPOSE"
+else
+  [ -n "$SRC" ] || die "Quelle fehlt: --quelle /pfad/zu/VAMIREO"
+  [ -f "$SRC/infra/compose.yaml" ] && [ -f "$SRC/infra/.env" ] || die "$SRC ist kein VAMIREO-Verzeichnis (infra/compose.yaml und infra/.env fehlen)."
+  QC=(docker compose --project-directory "$SRC/infra" -f "$SRC/infra/compose.yaml" --env-file "$SRC/infra/.env")
+fi
+q_sql() { "${QC[@]}" exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -F " " -c "$1"' sh "$1"; }
+
+counts="$(q_sql "SELECT r.role, count(ur.user_id) FROM (VALUES ('staff'), ('lead'), ('org_admin'), ('auditor')) AS r(role) LEFT JOIN user_roles ur ON ur.role = r.role GROUP BY r.role ORDER BY r.role")" \
+  || die "Abfrage in der Quelle fehlgeschlagen (läuft VAMIREO?)."
+others="$(q_sql "SELECT count(*) FROM user_roles WHERE role LIKE 'erp\_%' OR role LIKE 'project\_%'")" \
+  || die "Abfrage in der Quelle fehlgeschlagen."
+
+label() {
+  case "$1" in
+    staff) echo "Betreuungskraft" ;;
+    lead) echo "Leitung" ;;
+    org_admin) echo "Organisationsadministration" ;;
+    auditor) echo "Prüfung/Revision" ;;
+    *) echo "$1" ;;
+  esac
+}
+
+total=0
+info "doku-Rollen in VAMIREO:"
+while read -r role n; do
+  [ -n "$role" ] || continue
+  printf '  %s: %s\n' "$(label "$role")" "$n"
+  total=$((total + n))
+done <<< "$counts"
+info "Rollen von VAMIREO.erp und VAMIREO.project: $others Zuordnungen (bleiben unverändert)."
+
+if [ "$total" -eq 0 ]; then
+  info "Ergebnis: doku ist in VAMIREO gesperrt – kein Konto hat mehr eine doku-Rolle (HL-702)."
+  exit 0
+fi
+printf 'Ergebnis: noch %s doku-Rollen vergeben. In VAMIREO unter sys → Benutzer entziehen und erneut prüfen.\n' "$total" >&2
+exit 1

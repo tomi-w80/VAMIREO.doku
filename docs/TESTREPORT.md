@@ -6,6 +6,40 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 
 ---
 
+## Version 0.5.1
+
+| | |
+|---|---|
+| Version | 0.5.1 |
+| Stand | Branch `claude/doku-1.0.0` |
+| Datum | 13.12.2026 |
+| CI-Lauf | folgt mit dem Pull Request |
+| Geprüft von | Claude Code (lokal); Abnahme durch die Projektleitung steht aus (`ABNAHME.md`) |
+
+Keine Änderung an Backend oder Oberfläche: neu sind `scripts/check-vamireo-sperre`, zwei Schritte im
+Probelauf und Dokumentation (Inbetriebnahme mit leerer Datenbank, Nr. 75; Abnahmeprotokoll).
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Backend-Tests mit SQLite | `cd backend && pytest` (mit Handbuch- und Versionsprüfung) | bestanden | 652 / 21 / 0 |
+| Frontend-Tests | `cd frontend && npx vitest run` | bestanden | 176 / 0 / 0 (24 Dateien) |
+| ShellCheck | Dateiliste wie im CI-Job `skripte`, neu `scripts/check-vamireo-sperre` | bestanden | 0 Befunde |
+| Trivy (Abhängigkeiten, Secrets, Konfiguration; HIGH/CRITICAL) | `trivy fs` wie im CI-Job | bestanden | 0 Befunde |
+| `scripts/check-vamireo-sperre` | lokal gegen eine PostgreSQL-Datenbank mit Demodaten, der Compose-Aufruf ersetzt über `QUELLE_COMPOSE` | bestanden | Rollen vergeben → Rückgabe 1; nach Entzug → Rückgabe 0, ERP-Rolle weiter gezählt; Datenbank nicht erreichbar → Rückgabe 2 |
+| Probelauf mit neuen Schritten (Sperre, erstes Konto in leerer Installation) | CI-Jobs `probelauf`, `probelauf-quelle` | lokal nicht ausgeführt (keine Docker-Images, Debian-Paketquellen gesperrt); prüft die CI | – |
+
+### Bekannte Abweichungen und offene Punkte
+
+- Abnahme auf dem Server nach `ABNAHME.md` (Teil 1–3) steht aus; danach Version 1.0.0.
+- Nr. 75 ist vorläufig entschieden (Start mit leerer Datenbank), Nr. 76 (Zwei-Faktor für die
+  Organisationsadministration, AUTH-008) ist offen.
+- Wie 0.5.0: Windows-Anmeldung mit dem echten AD, App auf echten Geräten und WhatsApp (Nr. 74)
+  sind nicht automatisch geprüft.
+
+---
+
 ## Version 0.5.0
 
 | | |

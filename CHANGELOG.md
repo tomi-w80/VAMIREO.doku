@@ -9,6 +9,20 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.5.1] - 2026-12-13 – Inbetriebnahme vorbereitet
+
+### Hinzugefügt
+
+- Ablauf der Inbetriebnahme mit leerer Datenbank in `docs/INSTALLATION.md` Abschnitt 16.1; die Übernahme der Testdaten aus VAMIREO bleibt als 16.2 möglich (Nr. 75, HL-701).
+- `scripts/check-vamireo-sperre`: prüft nur lesend auf dem Server von VAMIREO, dass kein Konto mehr eine doku-Rolle hat; Anleitung zur Sperre in 16.3 (HL-702).
+- Abnahmeprotokoll `docs/ABNAHME.md` mit der Checkliste Grundausstattung nach TA §15 und den manuellen Prüfungen auf dem Server.
+- Der Probelauf der CI prüft zusätzlich die Sperre in der Quelle und das erste Konto in einer leeren Installation.
+
+### Geändert
+
+- Benutzerhandbuch Kapitel 5 und Administrationshandbuch B3: voraussichtlich Neustart ohne die Daten aus dem Pilot.
+- Anforderung zur Herauslösung in Fassung 1.3: Varianten A (leere Datenbank) und B (Übernahme), Abnahme angepasst; offene Frage Nr. 76 zur Zwei-Faktor-Anmeldung der Organisationsadministration (AUTH-008).
+
 ## [0.5.0] - 2026-12-13 – Windows-Anmeldung über Kerberos
 
 ### Hinzugefügt
