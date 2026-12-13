@@ -3,7 +3,8 @@
 ``fixtures/schema_0_37_5.json`` enthält Name, Datentyp, Länge und Nullbarkeit aller Spalten der
 übernommenen Tabellen, ausgelesen aus einer Datenbank mit allen Migrationen von 0.37.5 (ohne
 ``erp_*`` und ``prj_*``). Zulässige Abweichungen sind nur die neue Warteschlange ``mail_jobs``
-(HL-103) und die neuen Spalten der Zwei-Faktor-Anmeldung (HL-401, Migration 0002).
+(HL-103), die Wiederholungssperre der Windows-Anmeldung ``kerberos_replay`` (HL-403, Migration
+0003) und die neuen Spalten der Zwei-Faktor-Anmeldung (HL-401, Migration 0002).
 """
 
 import json
@@ -18,7 +19,7 @@ from tests.conftest import IS_POSTGRES
 SOURCE = json.loads((Path(__file__).parent / "fixtures" / "schema_0_37_5.json").read_text("utf-8"))
 TABLES = SOURCE["tabellen"]
 #: Tabellen, die es in der Quelle nicht gab – mit der Anforderung, die sie verlangt
-NEW_TABLES = {"mail_jobs": "HL-103"}
+NEW_TABLES = {"mail_jobs": "HL-103", "kerberos_replay": "HL-403"}
 #: Spalten, die es in der Quelle nicht gab: (Tabelle, Spalte) → (Datentyp, Länge, nullbar, Anf.)
 NEW_COLUMNS = {
     ("users", "mfa_secret_enc"): ("bytea", None, "YES", "HL-401"),

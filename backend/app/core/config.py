@@ -87,6 +87,12 @@ class Settings(BaseSettings):
     # Abstand des automatischen Abgleichs mit der Gruppe
     ldap_sync_hours: int = Field(default=6, ge=1, le=48)
 
+    # Windows-Anmeldung über Kerberos (HL-403, TA-SSO19). Ein/aus, Bereich und automatische
+    # Anmeldung stehen in Sys; hier nur die Keytab (Docker-Secret) und der Dienstprinzipal.
+    kerberos_keytab: str = "/run/secrets/kerberos.keytab"
+    # z. B. HTTP/doku.vamireo.example.org@EXAMPLE.LOCAL; leer = jeder HTTP/-Eintrag der Keytab
+    kerberos_service_principal: str = ""
+
     # Mitteilungen per WhatsApp über die offizielle Business-Plattform von Meta (ADR 0006).
     # "disabled": kein Versand, keine Verbindung nach außen. "cloud": Cloud API von Meta.
     whatsapp: Literal["disabled", "cloud"] = "disabled"

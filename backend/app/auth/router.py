@@ -1,15 +1,18 @@
-"""Anmeldung, Abmeldung, aktueller Benutzer (AUTH-005, AUTH-008)."""
+"""Anmeldung, Abmeldung, aktueller Benutzer (AUTH-005, AUTH-008), Windows-Anmeldung (HL-403)."""
 
+import base64
+import binascii
 from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import audit
-from app.auth import directory, directory_login
+from app.auth import directory, directory_login, kerberos
 from app.auth.deps import (
     CSRF_COOKIE,
     SESSION_COOKIE,
@@ -192,7 +195,12 @@ def login(body: LoginRequest, request: Request, response: Response, db: DbSessio
     login_limiter.reset(limit_key)
     if user.password_hash and needs_rehash(user.password_hash):
         user.password_hash = hash_password(body.password)
+    return _start_session(db, user, response, "password")
 
+
+def _start_session(db: Session, user: User, response: Response, method: str) -> MeResponse:
+    """Neue Sitzung; die Anmeldeart steht im Audit-Protokoll (TA-SSO26)."""
+    settings = get_settings()
     token, csrf = new_token(), new_token()
     now = utcnow()
     auth_session = AuthSession(
@@ -206,11 +214,154 @@ def login(body: LoginRequest, request: Request, response: Response, db: DbSessio
     )
     db.add(auth_session)
     user.last_login_at = now
-    audit.record(db, "auth.login", actor_id=user.id, entity="user", entity_id=user.id)
+    audit.record(
+        db,
+        "auth.login",
+        actor_id=user.id,
+        entity="user",
+        entity_id=user.id,
+        details={"method": method},
+    )
     db.commit()
 
     _set_cookies(response, token, csrf)
     return _me(db, user, auth_session)
+
+
+# ------------------------------------------------------------ Windows-Anmeldung (HL-403)
+
+_WINDOWS_FAILED = (
+    "Die Windows-Anmeldung hat nicht geklappt. Bitte mit Benutzername und Passwort anmelden."
+)
+_NEGOTIATE = {"WWW-Authenticate": "Negotiate"}
+
+
+class KerberosAvailability(BaseModel):
+    #: Windows-Anmeldung eingerichtet und nutzbar
+    available: bool
+    #: Anmeldeseite versucht sie automatisch (nicht nach bewusstem Abmelden, TA-SSO25)
+    auto_login: bool
+
+
+@router.get(
+    "/kerberos",
+    response_model=KerberosAvailability,
+    summary="Windows-Anmeldung: verfügbar? (für die Anmeldeseite)",
+)
+def kerberos_availability(db: DbSession) -> KerberosAvailability:
+    active = kerberos.is_active(db)
+    return KerberosAvailability(
+        available=active, auto_login=active and kerberos.get_config(db).auto_login
+    )
+
+
+def _kerberos_failed(
+    db: Session, limit_key: str, code: str, user: User | None = None
+) -> HTTPException:
+    login_limiter.register_failure(limit_key)
+    audit.record(
+        db,
+        "auth.login_failed",
+        actor_id=user.id if user else None,
+        entity="user" if user else None,
+        entity_id=user.id if user else None,
+        details={"method": "kerberos", "reason": code},
+    )
+    db.commit()
+    return HTTPException(status.HTTP_401_UNAUTHORIZED, detail=_WINDOWS_FAILED)
+
+
+@router.post(
+    "/kerberos",
+    response_model=MeResponse,
+    summary="Anmelden mit Windows-Anmeldung (Kerberos/SPNEGO)",
+    responses={401: {"description": "Ticket fehlt (WWW-Authenticate: Negotiate) oder ungültig"}},
+)
+def login_kerberos(request: Request, response: Response, db: DbSession):  # noqa: ANN201
+    """Ohne Ticket antwortet der Server mit 401 „Negotiate“; der Browser auf einem Domänenrechner
+    sendet daraufhin das Kerberos-Ticket. Der Kopf ``X-VAMIREO-Login`` kann nur ein Skript vom
+    eigenen Ursprung setzen – fremde Seiten lösen so keine Anmeldung aus (TA-SSO26)."""
+    if request.headers.get("X-VAMIREO-Login") != "1":
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, detail="Die Anfrage konnte nicht bestätigt werden."
+        )
+    cfg = kerberos.get_config(db)
+    if not kerberos.is_active(db):
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, detail="Die Windows-Anmeldung ist nicht eingerichtet."
+        )
+    scheme, _, value = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "negotiate" or not value.strip():
+        return JSONResponse(
+            {"detail": "Windows-Anmeldung wird angefordert."},
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            headers=_NEGOTIATE,
+        )
+
+    settings = get_settings()
+    limit_key = f"kerberos|{_client_ip(request)}"
+    if login_limiter.is_blocked(
+        limit_key, settings.login_max_failures, settings.login_window_minutes * 60
+    ):
+        audit.record(
+            db, "auth.login_blocked", details={"method": "kerberos", "reason": "rate_limit"}
+        )
+        db.commit()
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Zu viele Fehlversuche. Bitte später erneut versuchen.",
+        )
+    try:
+        token = base64.b64decode(value.strip(), validate=True)
+    except (binascii.Error, ValueError):
+        token = b""
+    # Jedes Ticket nur einmal – zusätzlich zur Sperre der Kerberos-Bibliothek (TA-SSO22)
+    if token and not kerberos.register_token(db, token):
+        raise _kerberos_failed(db, limit_key, "replayed_ticket")
+    try:
+        result = kerberos.accept(
+            token, kerberos.keytab_path(), kerberos.service_principal(), cfg.realm
+        )
+    except kerberos.KerberosRejected as exc:
+        raise _kerberos_failed(db, limit_key, exc.code) from None
+
+    # Ab hier wie die Anmeldung mit AD-Passwort: aktiv, in der Gruppe, Konto ohne Rollen
+    found = directory.get_directory()
+    try:
+        person = found.find(result.username) if found else None
+        user = directory_login.provision(db, person, trigger="windows_login") if person else None
+    except directory_login.DirectoryConflict:
+        db.commit()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail="Ihre Windows-Anmeldung hat geklappt, aber für Sie gibt es bereits ein "
+            "VAMIREO-Konto. Bitte die Administration bitten, es auf das Active Directory "
+            "umzustellen.",
+        ) from None
+    except directory.DirectoryError:
+        audit.record(
+            db,
+            "auth.login_failed",
+            details={"method": "kerberos", "reason": "directory_unavailable"},
+        )
+        db.commit()
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Die Anmeldung über das Verzeichnis ist gerade nicht möglich. "
+            "Bitte später erneut versuchen oder die Administration informieren.",
+        ) from None
+    if person is None:
+        raise _kerberos_failed(db, limit_key, "not_in_group")
+    if user is None or not user.is_active:
+        raise _kerberos_failed(db, limit_key, "account_blocked", user)
+
+    login_limiter.reset(limit_key)
+    me = _start_session(db, user, response, "kerberos")
+    if result.output_token:
+        response.headers["WWW-Authenticate"] = "Negotiate " + base64.b64encode(
+            result.output_token
+        ).decode("ascii")
+    return me
 
 
 @router.post("/logout", status_code=204, summary="Abmelden")

@@ -21,6 +21,9 @@ PUBLIC = {
     ("GET", "/api/health"),  # Betrieb: Lebenszeichen ohne Inhalte
     ("GET", "/api/health/ready"),  # Betrieb: Datenbank erreichbar
     ("POST", "/api/auth/login"),  # Anmeldung selbst
+    # Windows-Anmeldung (HL-403): Kerberos-Ticket statt Passwort; 404, solange nicht eingerichtet
+    ("POST", "/api/auth/kerberos"),
+    ("GET", "/api/auth/kerberos"),  # nur „verfügbar ja/nein“ für die Anmeldeseite
     ("GET", "/api/public/imprint"),  # Impressum (vor der Anmeldung sichtbar)
     ("GET", "/api/public/privacy"),  # Datenschutzhinweise (vor der Anmeldung sichtbar)
     # WhatsApp-Webhook: kein Sitzungs-Cookie, eigener Schutz über Verify-Token und Signatur
@@ -55,6 +58,7 @@ SYS_PREFIXES = (
     "/api/admin/users",
     "/api/admin/organization",
     "/api/admin/directory",
+    "/api/admin/kerberos",
     "/api/admin/mail",
     "/api/admin/permissions",
     "/api/admin/settings",
