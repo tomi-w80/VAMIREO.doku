@@ -6,8 +6,18 @@ Stand: VAMIREO.doku 0.5.1 (13.12.2026). Protokoll zur Abnahme nach Abschnitt 6 v
 geprüft werden kann. Die Abnahme führt die Projektleitung durch, mit der IT für Server, AD und Geräte.
 
 Ablauf:
-1. VAMIREO.doku nach `INSTALLATION.md` Abschnitte 1–4 und 6 installieren und mit Demodaten befüllen
-   (`docker compose --env-file .env exec api python -m app.cli seed-demo`).
+1. VAMIREO.doku nach `INSTALLATION.md` Abschnitte 1–4 und 6 installieren und mit Demodaten befüllen:
+
+   ```bash
+   docker compose --env-file .env exec -e LH_ENVIRONMENT=development api python -m app.cli seed-demo
+   ```
+
+   Im Betrieb (`LH_ENVIRONMENT=production`) lehnt `seed-demo` Demodaten ab. `-e` setzt den
+   Entwicklungsmodus nur für diesen einen Befehl; die laufende Anwendung bleibt im Betriebsmodus.
+   Der Befehl gibt das gemeinsame Passwort der Demokonten aus (`demo.admin` Systemadministration,
+   `olga.orga` Organisationsadministration, `anna.beispiel`, `bernd.muster`, `carla.leitung`).
+   Weil es bekannt ist, die Probeinstallation nur für die Dauer der Abnahme erreichbar lassen; der
+   Schritt 3 löscht sie samt Demokonten.
 2. **Teil 1** und **Teil 2** prüfen und abhaken.
 3. Leer neu installieren und in Betrieb nehmen (`INSTALLATION.md` 16.1), dann **Teil 3**.
 4. Nach der Freigabe: Version 1.0.0 mit Tag `v1.0.0` (HL-007).
