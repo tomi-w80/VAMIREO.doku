@@ -15,6 +15,7 @@ from app.changelog import parse, releases, releases_between
 from app.core.config import Settings, get_settings
 from app.db.session import get_sessionmaker
 from app.files import organization as ORG
+from app.mail import config as mail_config
 from app.mail import outbox, smtp
 from app.mail import version_notice as notice
 from app.models import AppSetting, AuditEvent, MailJob, Role, UserRole
@@ -284,6 +285,7 @@ def test_audit_jobs_and_logs_hold_no_addresses_or_names(db, staff, mailer, caplo
         "version": __version__,
         "previous": "0.0.9",
         "mail": True,
+        "notice": True,
         "queued": 3,
     }
     stored = " ".join(f"{j.meta} {j.dedupe_key} {j.reason}" for j in jobs(db))
@@ -302,7 +304,10 @@ def test_mail_jobs_overview_retry_and_discard(client, make_client, db, staff, ma
     f.login(client, "sven")
     overview = client.get("/api/admin/mail/jobs").json()
     failed = [j for j in overview["items"] if j["status"] == "failed"]
-    assert len(failed) == 1 and "example.org" not in str(overview)
+    # Versandprotokoll nach TA-M06: Empfänger ja, Inhalt nein
+    assert len(failed) == 1 and failed[0]["recipient_email"].endswith("@example.org")
+    assert failed[0]["kind_label"] == "Hinweis auf neue Version"
+    assert "subject" not in failed[0] and "body" not in failed[0]
     job_id = failed[0]["id"]
 
     mailer.refuse = set()
@@ -384,9 +389,14 @@ def test_smtp_settings_are_validated():
             Settings(**bad)
 
 
+def _send():
+    """Versand mit der Konfiguration aus der Umgebung (wie vor den Sys-Einstellungen)."""
+    smtp.send("carla@example.org", "Test", "Text", config=mail_config.from_env())
+
+
 def test_send_refuses_when_disabled():
     with pytest.raises(smtp.MailError) as error:
-        smtp.send("carla@example.org", "Test", "Test")
+        _send()
     assert error.value.code == "disabled"
 
 
@@ -395,7 +405,7 @@ def test_ssl_mode_and_no_login_without_user(mailer, monkeypatch):
     monkeypatch.setenv("LH_SMTP_PORT", "465")
     monkeypatch.setenv("LH_SMTP_USER", "")
     get_settings.cache_clear()
-    smtp.send("carla@example.org", "Test", "Text")
+    _send()
     assert mailer.calls == [("connect", "mail.example.org", 465, 15)]
 
 
@@ -406,8 +416,10 @@ def test_status_and_test_mail_for_system_admin_only(client, make_client, db, sta
     f.login(client, "sven")
     assert client.get("/api/admin/mail").json() == {
         "enabled": True,
+        "source": "env",
         "version": __version__,
         "announced_version": None,
+        "version_notice": True,
         "recipients": 3,
         "without_address": 1,
         "own_address": True,
@@ -575,7 +587,7 @@ def trusted(monkeypatch, certificate):
     """Das Testzertifikat gilt als vertrauenswürdige Stelle – der Name wird echt geprüft."""
     import ssl
 
-    def context(verify: bool):
+    def context(verify: bool, ca_pem: str = ""):
         ctx = ssl.create_default_context(cafile=certificate[0])
         if not verify:
             ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
@@ -594,9 +606,9 @@ def test_ip_address_as_host_fails_certificate_check_with_clear_code(
     server = TlsMailServer(*certificate)
     tls_settings(monkeypatch, server.port)
     with pytest.raises(smtp.MailError) as error:
-        smtp.send("carla@example.org", "Test", "Text")
+        _send()
     assert error.value.code == "tls_cert"
-    assert "LH_SMTP_TLS_NAME" in smtp.reason("tls_cert")
+    assert "Zertifikatsnamen" in smtp.reason("tls_cert")
     assert server.received == []
 
 
@@ -609,7 +621,7 @@ def test_tls_name_checks_certificate_against_that_name(monkeypatch, certificate,
         LH_SMTP_SECURITY=security,
         LH_SMTP_TLS_NAME="mail.example.test",
     )
-    smtp.send("carla@example.org", "Test", "Text")
+    _send()
     server.thread.join(5)
     assert len(server.received) == 1
 
@@ -618,7 +630,7 @@ def test_wrong_tls_name_is_still_rejected(monkeypatch, certificate, trusted):
     server = TlsMailServer(*certificate)
     tls_settings(monkeypatch, server.port, LH_SMTP_TLS_NAME="anderer.example.test")
     with pytest.raises(smtp.MailError) as error:
-        smtp.send("carla@example.org", "Test", "Text")
+        _send()
     assert error.value.code == "tls_cert"
 
 
@@ -627,12 +639,12 @@ def test_untrusted_certificate_needs_explicit_opt_out(monkeypatch, certificate):
     server = TlsMailServer(*certificate)
     tls_settings(monkeypatch, server.port, LH_SMTP_TLS_NAME="mail.example.test")
     with pytest.raises(smtp.MailError) as error:
-        smtp.send("carla@example.org", "Test", "Text")
+        _send()
     assert error.value.code == "tls_cert"
 
     server = TlsMailServer(*certificate)
     tls_settings(monkeypatch, server.port, LH_SMTP_TLS_VERIFY="false")
-    smtp.send("carla@example.org", "Test", "Text")
+    _send()
     server.thread.join(5)
     assert len(server.received) == 1
     monkeypatch.undo()
@@ -648,20 +660,20 @@ def test_error_codes_tell_causes_apart(monkeypatch, certificate):
     free.close()
     tls_settings(monkeypatch, port, LH_SMTP_SECURITY="none")
     with pytest.raises(smtp.MailError) as error:
-        smtp.send("carla@example.org", "Test", "Text")
+        _send()
     assert error.value.code == "refused"
 
     tls_settings(monkeypatch, port, LH_SMTP_HOST="gibt-es-nicht.invalid", LH_SMTP_SECURITY="none")
     with pytest.raises(smtp.MailError) as error:
-        smtp.send("carla@example.org", "Test", "Text")
+        _send()
     assert error.value.code == "dns"
 
     server = TlsMailServer(*certificate, reject_sender=True)
     tls_settings(monkeypatch, server.port, LH_SMTP_HOST="127.0.0.1", LH_SMTP_TLS_VERIFY="false")
     with pytest.raises(smtp.MailError) as error:
-        smtp.send("carla@example.org", "Test", "Text")
+        _send()
     assert error.value.code == "sender_refused"
-    assert "LH_MAIL_FROM" in smtp.reason("sender_refused")
+    assert "Absenderadresse" in smtp.reason("sender_refused")
     for code in smtp.REASONS:
         assert smtp.reason(code) and "example" not in smtp.reason(code)
     monkeypatch.undo()

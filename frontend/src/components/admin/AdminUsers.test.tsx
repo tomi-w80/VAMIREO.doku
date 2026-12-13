@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "../../api";
-import { AdminUsers, generatePassword, MailNotice } from "./AdminUsers";
+import { AdminUsers, generatePassword } from "./AdminUsers";
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), {
@@ -19,67 +19,6 @@ const STATUS = {
 };
 
 afterEach(() => vi.restoreAllMocks());
-
-describe("Hinweis auf neue Versionen per E-Mail", () => {
-  it("zeigt Empfängerzahlen und verschickt eine Testnachricht", async () => {
-    const posts: string[] = [];
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-      if (init?.method === "POST") {
-        posts.push(String(input));
-        return new Response(null, { status: 204 });
-      }
-      return json(STATUS);
-    });
-    render(<MailNotice />);
-    expect(await screen.findByText("eingeschaltet")).toBeInTheDocument();
-    expect(screen.getByText("3")).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Testnachricht an mich senden" }),
-    );
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Testnachricht an Ihre eigene Adresse",
-    );
-    expect(posts).toHaveLength(1);
-    expect(posts[0]).toContain("/admin/mail/test");
-  });
-
-  it("bietet ohne Einrichtung keine Testnachricht an", async () => {
-    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
-      json({ ...STATUS, enabled: false }),
-    );
-    render(<MailNotice />);
-    expect(await screen.findByText(/ausgeschaltet/)).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Testnachricht an mich senden" }),
-    ).toBeNull();
-  });
-
-  it("sperrt die Testnachricht ohne eigene Adresse und zeigt Fehler des Mailservers", async () => {
-    let own = false;
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) => {
-      if (init?.method === "POST")
-        return json({ detail: "Der Mailserver ist nicht erreichbar." }, 502);
-      return json({ ...STATUS, own_address: own });
-    });
-    const first = render(<MailNotice />);
-    expect(
-      await screen.findByRole("button", {
-        name: "Testnachricht an mich senden",
-      }),
-    ).toBeDisabled();
-    first.unmount();
-    own = true;
-    render(<MailNotice />);
-    const button = await screen.findByRole("button", {
-      name: "Testnachricht an mich senden",
-    });
-    await waitFor(() => expect(button).toBeEnabled());
-    fireEvent.click(button);
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "nicht erreichbar",
-    );
-  });
-});
 
 const ADMIN: Me = {
   id: "sys",

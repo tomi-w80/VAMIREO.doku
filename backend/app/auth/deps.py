@@ -155,3 +155,7 @@ def require_doku(user: CurrentUser) -> User:
     if not user.role_names & DOKU_ROLES:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Kein Zugang zu VAMIREO.doku.")
     return user
+
+
+#: Angemeldet und mit einer doku-Rolle (Nr. 40, HL-411)
+DokuUser = Annotated[User, Depends(require_doku)]

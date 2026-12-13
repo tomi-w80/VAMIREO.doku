@@ -241,7 +241,7 @@ def test_mail_text_without_public_url(db, monkeypatch):
     monkeypatch.setenv("LH_PUBLIC_URL", "")
     get_settings.cache_clear()
     user = f.user(db, "neu", Role.STAFF)
-    _, text = welcome.compose(user, "x", None)
+    _, text = welcome.compose(db, user, "x")
     assert "erhalten Sie von Ihrer Administration" in text
     get_settings.cache_clear()
     assert smtp.reason("auth")

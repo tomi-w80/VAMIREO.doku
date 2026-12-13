@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, ApiError, formatDateTime } from "../../api";
+import { api, ApiError, formatDateTime, type MailStatus } from "../../api";
+import { MailServer, MailTest } from "./AdminMailServer";
+import { MailTemplates } from "./AdminMailTemplates";
 import { Section, useSubmit } from "./common";
 
 type Job = {
   id: string;
   kind: string;
+  kind_label: string;
+  recipient_name: string | null;
+  recipient_email: string | null;
   status: string;
   reason: string | null;
   attempts: number;
@@ -51,9 +56,29 @@ const LIMIT = 50;
 /** Ohne Lebenszeichen seit dieser Zeit gilt der Worker als nicht laufend. */
 const WORKER_STALE_MS = 10 * 60 * 1000;
 
-/** Übersicht der E-Mail-Warteschlange (HL-103) – nur Metadaten, nur Systemadministration. */
+/** Sys → E-Mail (TA §8): Mailserver, Testmail, Vorlagen, Versandprotokoll. Update-Mitteilung: Sys → Einstellungen. */
 export function AdminMail() {
+  const [mail, setMail] = useState<MailStatus | null>(null);
+  const loadStatus = useCallback(() => {
+    api<MailStatus>("/admin/mail").then(setMail).catch(() => setMail(null));
+  }, []);
+  useEffect(loadStatus, [loadStatus]);
+  return (
+    <>
+      <MailServer onSaved={loadStatus} />
+      {mail && <MailTest status={mail} />}
+      <MailTemplates />
+      <MailProtocol />
+    </>
+  );
+}
+
+/** Versandprotokoll der E-Mail-Warteschlange (HL-103, TA-M06) – ohne Inhalte. */
+export function MailProtocol() {
   const [status, setStatus] = useState("");
+  const [kind, setKind] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [offset, setOffset] = useState(0);
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,11 +86,14 @@ export function AdminMail() {
   const load = useCallback(() => {
     const p = new URLSearchParams({ limit: String(LIMIT), offset: String(offset) });
     if (status) p.set("status", status);
+    if (kind) p.set("kind", kind);
+    if (dateFrom) p.set("date_from", dateFrom);
+    if (dateTo) p.set("date_to", dateTo);
     setError(null);
     api<Overview>(`/admin/mail/jobs?${p}`)
       .then(setData)
       .catch((e) => setError(e instanceof ApiError ? e.message : "Die Übersicht konnte nicht geladen werden."));
-  }, [status, offset]);
+  }, [status, kind, dateFrom, dateTo, offset]);
   useEffect(load, [load]);
   const decide = useSubmit(load);
 
@@ -73,10 +101,11 @@ export function AdminMail() {
   const review = data?.counts["review"] ?? 0;
 
   return (
-    <Section id="adm-mail-jobs" title="E-Mail-Versand">
+    <Section id="adm-mail-jobs" title="Versandprotokoll">
       <p>
         E-Mails aus der Warteschlange (z. B. der Hinweis auf eine neue Version) verschickt der Worker-Dienst. Hier
-        stehen nur Art, Zustand, Versuche und Zeitpunkte – keine Namen, Adressen oder Inhalte.
+        stehen Empfänger, Art, Zustand und Zeitpunkte – keine Inhalte. Zugangsdaten und Begrüßungen gehen sofort
+        hinaus; ihr Versand steht im Protokoll unter „Protokoll“.
       </p>
       {error && (
         <p className="error" role="alert">
@@ -122,6 +151,42 @@ export function AdminMail() {
             </option>
           ))}
         </select>
+        <label htmlFor="mail-kind">Art</label>
+        <select
+          id="mail-kind"
+          value={kind}
+          onChange={(e) => {
+            setOffset(0);
+            setKind(e.target.value);
+          }}
+        >
+          <option value="">Alle</option>
+          {Object.entries(KIND_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="mail-from">Von</label>
+        <input
+          id="mail-from"
+          type="date"
+          value={dateFrom}
+          onChange={(e) => {
+            setOffset(0);
+            setDateFrom(e.target.value);
+          }}
+        />
+        <label htmlFor="mail-to">Bis</label>
+        <input
+          id="mail-to"
+          type="date"
+          value={dateTo}
+          onChange={(e) => {
+            setOffset(0);
+            setDateTo(e.target.value);
+          }}
+        />
       </form>
       {decide.feedback}
       {data && data.items.length === 0 && <p className="muted">Keine Versandaufträge.</p>}
@@ -132,6 +197,7 @@ export function AdminMail() {
             <thead>
               <tr>
                 <th scope="col">Angelegt</th>
+                <th scope="col">Empfänger</th>
                 <th scope="col">Art</th>
                 <th scope="col">Zustand</th>
                 <th scope="col">Versuche</th>
@@ -146,7 +212,11 @@ export function AdminMail() {
               {data.items.map((job) => (
                 <tr key={job.id}>
                   <td>{formatDateTime(job.created_at)}</td>
-                  <td>{KIND_LABELS[job.kind] ?? job.kind}</td>
+                  <td>
+                    {job.recipient_name ?? "–"}
+                    {job.recipient_email && <span className="field-hint"> {job.recipient_email}</span>}
+                  </td>
+                  <td>{job.kind_label || (KIND_LABELS[job.kind] ?? job.kind)}</td>
                   <td>
                     {STATUS_LABELS[job.status] ?? job.status}
                     {job.reason && <span className="field-hint"> – {REASON_LABELS[job.reason] ?? job.reason}</span>}

@@ -44,9 +44,9 @@ export function SoftwareInfo() {
           <dt>Handbuch</dt>
           <dd>
             <a href={HANDBOOK_URL} target="_blank" rel="noopener">
-              Handbuch als PDF öffnen
+              Benutzerhandbuch öffnen
             </a>{" "}
-            <span className="muted">– passend zu dieser Version, zum Lesen, Drucken und Weitergeben</span>
+            <span className="muted">– passend zu dieser Version, durchsuchbar und druckbar (Menü Info)</span>
           </dd>
           <dt>Lizenz</dt>
           <dd>GNU General Public License, Version 3 (GPL-3.0-or-later)</dd>

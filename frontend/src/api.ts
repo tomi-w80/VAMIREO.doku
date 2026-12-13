@@ -102,7 +102,11 @@ export type AdminUser = {
 /** Status des E-Mail-Versands (ADR 0008) – nur Systemadministration. */
 export type MailStatus = {
   enabled: boolean;
+  /** "sys": in VAMIREO.doku gespeichert, "env": aus der Umgebung (.env) */
+  source: "sys" | "env";
   version: string;
+  /** Update-Mitteilung eingeschaltet (TA-M07) */
+  version_notice: boolean;
   announced_version: string | null;
   recipients: number;
   without_address: number;

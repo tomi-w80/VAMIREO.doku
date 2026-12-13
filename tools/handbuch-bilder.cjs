@@ -1,5 +1,5 @@
 /*
- * Bildschirmfotos für das Handbuch von VAMIREO.doku (backend/app/handbook/bilder/).
+ * Bildschirmfotos für das Handbuch von VAMIREO.doku (docs/bilder/).
  *
  * Nur mit SYNTHETISCHEN Demodaten verwenden (CLAUDE.md). Die passenden Daten legen
  * `python -m app.cli seed-demo` und tools/handbuch_demodaten.py in einer leeren Datenbank an:
@@ -18,7 +18,7 @@ const crypto = require("crypto");
 const path = require("path");
 
 const BASE = process.argv[2] || "http://127.0.0.1:8090";
-const OUT = process.argv[3] || path.join(__dirname, "..", "backend", "app", "handbook", "bilder");
+const OUT = process.argv[3] || path.join(__dirname, "..", "docs", "bilder");
 const PW = process.env.DEMO_PASSWORD || "Demo-Passwort-2026";
 /** Nur diese Bilder neu aufnehmen (durch Komma getrennt), z. B. DEMO_ONLY=benutzer,mailversand */
 const ONLY = (process.env.DEMO_ONLY || "").split(",").filter(Boolean);
@@ -65,7 +65,6 @@ async function nav(p, name, group) {
   await s.getByRole("button", { name, exact: true }).click();
   await p.waitForTimeout(900);
 }
-/** Freigegebenen Fertigungsauftrag zu einem Artikel öffnen */
 async function shot(p, name) {
   await p.waitForTimeout(400);
   await p.screenshot({ path: path.join(OUT, `${name}.jpg`), type: "jpeg", quality: 80 });
@@ -109,6 +108,10 @@ async function step(label, fn) {
     await p.waitForTimeout(500);
     await p.locator(".candidate-list button", { hasText: "Meyer" }).first().click();
     await p.locator("#d-action_taken").fill("Gemeinsames Einkaufstraining im Supermarkt (synthetisches Beispiel).");
+    // Feld verlassen und so scrollen, dass die feste Aktionsleiste kein Eingabefeld verdeckt.
+    await p.locator("#d-action_taken").blur();
+    await p.getByText("Leistungsdatum", { exact: true }).first().evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await p.evaluate(() => window.scrollBy(0, -24));
     await shot(p, "dokumentation-neu");
   });
   await step("dokumentation-ansicht", async () => {
@@ -116,6 +119,13 @@ async function step(label, fn) {
     await p.locator(".doc-card", { has: p.locator(".status-badge--final") }).first().click();
     await p.waitForTimeout(900);
     await shot(p, "dokumentation-ansicht");
+  });
+  await step("handbuch", async () => {
+    const s = p.locator("#sidebar");
+    if (!(await s.getByRole("button", { name: "Info", exact: true }).isVisible())) await s.getByRole("tab", { name: "sys" }).click();
+    await nav(p, "Benutzerhandbuch", "Info");
+    await p.getByRole("heading", { level: 1, name: /Benutzerhandbuch/ }).waitFor();
+    await shot(p, "handbuch");
   });
   await p.context().close();
 
@@ -152,9 +162,17 @@ async function step(label, fn) {
     await nav(p, "Benutzer", "Benutzer und Rechte");
     await shot(p, "benutzer");
   });
+  await step("mailserver", async () => {
+    await nav(p, "E-Mail-Versand", "Anbindungen");
+    await p.getByRole("heading", { name: "Mailserver" }).waitFor();
+    await shot(p, "mailserver");
+  });
   await step("mailversand", async () => {
     await nav(p, "E-Mail-Versand", "Anbindungen");
-    await p.getByRole("table").waitFor();
+    const kopf = p.getByRole("heading", { name: "Versandprotokoll" });
+    await kopf.scrollIntoViewIfNeeded();
+    await kopf.evaluate((el) => el.scrollIntoView({ block: "start" }));
+    await p.evaluate(() => window.scrollBy(0, -16));
     await shot(p, "mailversand");
   });
   await step("audit-protokoll", async () => {

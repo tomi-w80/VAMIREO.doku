@@ -6,8 +6,8 @@ type ImprintData = { organization: string | null; text: string | null };
 
 export const IMPRINT_PATH = "/impressum";
 export const PRIVACY_PATH = "/datenschutz";
-/** Anwenderhandbuch als PDF, passend zur installierten Version (Nr. 49) */
-export const HANDBOOK_URL = "/api/handbook.pdf";
+/** Benutzerhandbuch in der Anwendung, ohne Anmeldung (Nr. 49, HL-406) */
+export const HANDBOOK_URL = "/handbuch";
 
 /** Öffentliche Rechtstexte – ohne Anmeldung (§ 5 DDG, Art. 13 DSGVO) */
 export const LEGAL_PAGES = {
@@ -85,14 +85,14 @@ export function LegalLinks({
 }: {
   newTab?: boolean;
   className?: string;
-  /** Handbuch als PDF (ohne Anmeldung abrufbar) */
+  /** Benutzerhandbuch (ohne Anmeldung abrufbar) */
   withHandbook?: boolean;
 }) {
   const extra = newTab ? { target: "_blank", rel: "noopener" } : {};
   return (
     <span className={className}>
       {withHandbook && (
-        <a href={HANDBOOK_URL} target="_blank" rel="noopener">
+        <a href={HANDBOOK_URL} {...extra}>
           Handbuch
         </a>
       )}

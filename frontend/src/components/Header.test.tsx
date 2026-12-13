@@ -125,7 +125,8 @@ describe("Mein Profil – Zwei-Faktor und Info (HL-401, TA-S01)", () => {
     expect(screen.getByRole("button", { name: "Einrichten" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Changelog" }));
     expect(onNavigate).toHaveBeenCalledWith("changelog");
-    expect(screen.getByRole("link", { name: "Handbuch (PDF)" })).toHaveAttribute("target", "_blank");
+    fireEvent.click(screen.getByRole("button", { name: "Benutzerhandbuch" }));
+    expect(onNavigate).toHaveBeenCalledWith("handbook");
   });
 
   it("lässt Pflichtkonten die Zwei-Faktor-Anmeldung nicht ausschalten", async () => {

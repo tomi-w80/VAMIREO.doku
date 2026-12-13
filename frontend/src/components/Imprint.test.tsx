@@ -41,7 +41,7 @@ describe("Impressum", () => {
     render(<Login notice={null} onLoggedIn={() => {}} />);
     expect(screen.getByRole("link", { name: "Impressum" })).toHaveAttribute("href", "/impressum");
     expect(screen.getByRole("link", { name: "Datenschutz" })).toHaveAttribute("href", "/datenschutz");
-    expect(screen.getByRole("link", { name: "Handbuch" })).toHaveAttribute("href", "/api/handbook.pdf");
+    expect(screen.getByRole("link", { name: "Handbuch" })).toHaveAttribute("href", "/handbuch");
   });
 
   it("Datenschutzerklärung ohne Anmeldung unter /datenschutz", async () => {

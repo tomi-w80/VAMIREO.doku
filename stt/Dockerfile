@@ -6,6 +6,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 ENV ORT_DISABLE_TELEMETRY=1
 WORKDIR /app
 
+# Sicherheitsupdates der Systempakete beim Bauen (HL-601: Trivy prüft das fertige Image)
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --system app && useradd --system --gid app --home /app app
 
 COPY requirements.txt ./

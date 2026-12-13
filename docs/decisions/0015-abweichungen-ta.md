@@ -75,7 +75,9 @@ nur in die Nachricht geschrieben – nicht gespeichert“). Diese Mails werden d
 sofort von der API verschickt (`backend/app/mail/welcome.py`). Schlägt der Versand fehl, wird das
 Konto trotzdem angelegt und die Administration erhält einen Hinweis (Nr. 39).
 
-Damit weicht die Umsetzung vom Wortlaut von HL-103 ab. Der Zweck von HL-103 – eine allgemeine
+Damit weicht die Umsetzung vom Wortlaut von HL-103 ab. Seit 0.4.0 kommen auch diese Mails aus den
+pflegbaren Vorlagen und gehen über den in Sys eingestellten Mailserver (ADR 0018); im
+Versandprotokoll erscheinen sie nicht, ihr Versand steht im Protokoll. Der Zweck von HL-103 – eine allgemeine
 Warteschlange der Grundausstattung ohne project-Bezüge, mit Worker-Dienst und Wiederholung – ist
 erfüllt. Ob Begrüßungen ohne Passwort (z. B. für AD-Konten, Nr. 48) später über die Warteschlange
 laufen sollen, ist nicht entschieden.

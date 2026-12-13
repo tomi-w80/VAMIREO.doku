@@ -1,7 +1,7 @@
 """Versand über den Mailserver der Einrichtung (SMTP) – ADR 0008.
 
-- Standardmäßig aus (`LH_MAIL=disabled`): dann baut VAMIREO keine Verbindung auf (TECH-006).
-- Zugangsdaten nur aus der Umgebung (`LH_SMTP_*`), nie aus dem Repository (TECH-003).
+- Standardmäßig aus: dann baut VAMIREO keine Verbindung auf (TECH-006).
+- Einstellungen aus Sys oder der Umgebung (:mod:`app.mail.config`), nie aus dem Repository.
 - Verschickt werden nur Betriebshinweise (z. B. neue Version) – keine Klientendaten.
 - Logs enthalten keine Adressen und keine Inhalte (SEC-003).
 """
@@ -12,7 +12,7 @@ import ssl
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
 
-from app.core.config import get_settings
+from app.mail.config import MailConfig
 
 #: Transport ``LH_MAIL=memory`` (nur Tests): zugestellte Nachrichten und vorgegebene Fehler
 MEMORY_OUTBOX: list[EmailMessage] = []
@@ -30,8 +30,8 @@ class MailError(Exception):
         self.code = code
 
 
-def enabled() -> bool:
-    return get_settings().mail != "disabled"
+def enabled(config: MailConfig) -> bool:
+    return config.enabled
 
 
 def send(
@@ -39,21 +39,28 @@ def send(
     subject: str,
     body: str,
     *,
+    config: MailConfig,
     attachments: list[tuple[str, str, bytes]] | None = None,
     automatic: bool = True,
     message_id: str | None = None,
 ) -> None:
-    """`attachments`: (Dateiname, MIME-Typ, Inhalt). `automatic=False` für Nachrichten, die eine
-    Person ausgelöst hat (z. B. Bestellung an den Lieferanten) – Antworten sind erwünscht."""
-    settings = get_settings()
-    if settings.mail == "disabled":
+    """`config`: wirksame Einstellungen (:func:`app.mail.config.load`).
+
+    `attachments`: (Dateiname, MIME-Typ, Inhalt). `automatic=False` für Nachrichten, die eine
+    Person ausgelöst hat – Antworten sind erwünscht."""
+    if config.transport == "disabled":
         raise MailError("disabled")
+    if config.password_unreadable:
+        raise MailError("password_unreadable")
     message = EmailMessage()
-    message["From"] = settings.mail_from
+    message["From"] = config.sender
     message["To"] = to
-    message["Subject"] = subject
+    # Zeilenumbrüche im Betreff würden weitere Kopfzeilen erzeugen (Header-Injection)
+    message["Subject"] = " ".join(subject.split())
+    if config.reply_to:
+        message["Reply-To"] = config.reply_to
     message["Date"] = formatdate(localtime=True)
-    domain = settings.mail_from.rsplit("@", 1)[-1].strip(">") or "vamireo.invalid"
+    domain = config.from_address.rsplit("@", 1)[-1].strip(">") or "vamireo.invalid"
     # Stabile Kennung, wenn der Aufruf eine vorgibt (Versandaufträge, ADR 0012 Nr. 9)
     message["Message-ID"] = f"<{message_id}@{domain}>" if message_id else make_msgid(domain=domain)
     if automatic:
@@ -63,27 +70,27 @@ def send(
         maintype, _, subtype = content_type.partition("/")
         message.add_attachment(data, maintype=maintype, subtype=subtype, filename=filename)
 
-    if settings.mail == "memory":
+    if config.transport == "memory":
         if MEMORY_FAILURES:
             raise MailError(MEMORY_FAILURES.pop(0))
         MEMORY_OUTBOX.append(message)
         return
 
-    host, port, timeout = settings.smtp_host, settings.smtp_port, settings.smtp_timeout_s
-    context = _tls_context(settings.smtp_tls_verify)
-    tls_name = settings.smtp_tls_name or host
+    host, port, timeout = config.host, config.port, config.timeout_s
+    context = _tls_context(config.tls_verify, config.ca_pem)
+    tls_name = config.tls_name or host
     try:
-        if settings.smtp_security == "ssl":
+        if config.security == "ssl":
             server: smtplib.SMTP = _SMTPSSL(host, port, timeout, context, tls_name)
         else:
             server = smtplib.SMTP(host, port, timeout=timeout)
         with server:
-            if settings.smtp_security == "starttls":
+            if config.security == "starttls":
                 # Das Zertifikat wird gegen diesen Namen geprüft (nicht gegen eine IP-Adresse)
                 server._host = tls_name
                 server.starttls(context=context)
-            if settings.smtp_user:
-                server.login(settings.smtp_user, settings.smtp_password)
+            if config.user:
+                server.login(config.user, config.password)
             server.send_message(message)
     except smtplib.SMTPAuthenticationError:
         raise MailError("auth") from None
@@ -120,8 +127,10 @@ def _temporary(code: int) -> bool:
     return 400 <= code < 500
 
 
-def _tls_context(verify: bool) -> ssl.SSLContext:
+def _tls_context(verify: bool, ca_pem: str = "") -> ssl.SSLContext:
     context = ssl.create_default_context()
+    if ca_pem:
+        context.load_verify_locations(cadata=ca_pem)
     if not verify:
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
@@ -142,24 +151,27 @@ class _SMTPSSL(smtplib.SMTP_SSL):
 
 #: Verständliche Meldungen zu den Fehlercodes (ohne Adressen, Namen oder Zugangsdaten)
 REASONS = {
-    "disabled": "Der E-Mail-Versand ist ausgeschaltet (LH_MAIL).",
+    "disabled": "Der E-Mail-Versand ist ausgeschaltet.",
+    "password_unreadable": "Das gespeicherte Passwort für den Mailserver lässt sich nicht lesen "
+    "(LH_SECRET_KEY wurde geändert). Bitte das Passwort neu eintragen.",
     "auth": "Der Mailserver hat die Anmeldung abgelehnt (Benutzername oder Passwort).",
     "recipient_refused": "Der Mailserver hat die Empfängeradresse abgelehnt.",
-    "sender_refused": "Der Mailserver hat die Absenderadresse (LH_MAIL_FROM) abgelehnt. "
+    "sender_refused": "Der Mailserver hat die Absenderadresse abgelehnt. "
     "Viele Mailserver erlauben nur die Adresse des angemeldeten Postfachs.",
     "not_supported": "Der Mailserver unterstützt die gewählte Verschlüsselung oder Anmeldung "
-    "nicht (LH_SMTP_SECURITY und Port prüfen).",
-    "disconnected": "Der Mailserver hat die Verbindung beendet (Port und LH_SMTP_SECURITY "
-    "prüfen: 587 mit starttls, 465 mit ssl).",
-    "tls_cert": "Die Verbindung steht, aber das Zertifikat des Mailservers passt nicht zu "
-    "LH_SMTP_HOST. Bitte den Namen aus dem Zertifikat als LH_SMTP_TLS_NAME eintragen oder "
-    "als LH_SMTP_HOST verwenden.",
+    "nicht (Verschlüsselung und Port prüfen).",
+    "disconnected": "Der Mailserver hat die Verbindung beendet (Port und Verschlüsselung "
+    "prüfen: 587 mit STARTTLS, 465 mit SMTPS).",
+    "tls_cert": "Die Verbindung steht, aber das Zertifikat des Mailservers ist nicht "
+    "vertrauenswürdig oder passt nicht zum Servernamen. Bitte den Namen aus dem Zertifikat "
+    "als Servernamen oder Zertifikatsnamen eintragen bzw. die eigene Zertifizierungsstelle "
+    "hinterlegen.",
     "tls": "Die verschlüsselte Verbindung zum Mailserver kam nicht zustande (Port und "
-    "LH_SMTP_SECURITY prüfen).",
+    "Verschlüsselung prüfen).",
     "timeout": "Der Mailserver antwortet nicht (Zeitüberschreitung) – Adresse, Port und "
     "Firewall prüfen.",
     "refused": "Der Mailserver nimmt auf diesem Port keine Verbindung an.",
-    "dns": "Der Name des Mailservers (LH_SMTP_HOST) lässt sich nicht auflösen.",
+    "dns": "Der Name des Mailservers lässt sich nicht auflösen.",
     "unreachable": "Der Mailserver ist nicht erreichbar.",
     "smtp_temp": "Der Mailserver hat die Nachricht vorübergehend abgelehnt (SMTP 4xx).",
 }

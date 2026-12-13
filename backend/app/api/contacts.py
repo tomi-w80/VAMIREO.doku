@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app import audit
 from app.access import client_for_record
-from app.auth.deps import CurrentUser, DbSession
+from app.auth.deps import DbSession, DokuUser
 from app.documentation.service import berlin_today
 from app.messaging import phone as phone_numbers
 from app.models import (
@@ -77,7 +77,7 @@ def _role_out(db: Session, role: ContactRole) -> RoleOut:
 
 
 @router.get("/contact-roles", response_model=list[RoleOut], summary="Aktive Kontaktrollen")
-def active_roles(_: CurrentUser, db: DbSession) -> list[RoleOut]:
+def active_roles(_: DokuUser, db: DbSession) -> list[RoleOut]:
     rows = db.execute(
         select(ContactRole).where(ContactRole.is_active.is_(True)).order_by(ContactRole.name)
     ).scalars()
@@ -399,7 +399,7 @@ _ORDER = (
     summary="Kontaktpersonen suchen (für Zuordnungen)",
 )
 def search_persons(
-    _: CurrentUser,
+    _: DokuUser,
     db: DbSession,
     q: str | None = Query(default=None, max_length=100),
     role_id: uuid.UUID | None = None,
@@ -623,7 +623,7 @@ def _validate_role(
     summary="Kontakte eines Klienten",
 )
 def client_contacts(
-    client_id: uuid.UUID, user: CurrentUser, db: DbSession, include_ended: bool = False
+    client_id: uuid.UUID, user: DokuUser, db: DbSession, include_ended: bool = False
 ) -> list[ClientContactOut]:
     client = _client_for_contacts(db, user, client_id)
     today = berlin_today()
@@ -648,7 +648,7 @@ def client_contacts(
     summary="Kontaktperson zuordnen",
 )
 def add_client_contact(
-    client_id: uuid.UUID, body: ClientContactIn, user: CurrentUser, db: DbSession
+    client_id: uuid.UUID, body: ClientContactIn, user: DokuUser, db: DbSession
 ) -> ClientContactOut:
     check(db, user, "record.contacts.assign", "Kontakte zuordnen")
     client = _client_for_contacts(db, user, client_id)
@@ -699,7 +699,7 @@ def update_client_contact(
     client_id: uuid.UUID,
     contact_id: uuid.UUID,
     body: ClientContactPatch,
-    user: CurrentUser,
+    user: DokuUser,
     db: DbSession,
 ) -> ClientContactOut:
     check(db, user, "record.contacts.assign", "Kontakte zuordnen")
@@ -741,7 +741,7 @@ def update_client_contact(
     summary="Zuordnung beenden",
 )
 def end_client_contact(
-    client_id: uuid.UUID, contact_id: uuid.UUID, body: EndIn, user: CurrentUser, db: DbSession
+    client_id: uuid.UUID, contact_id: uuid.UUID, body: EndIn, user: DokuUser, db: DbSession
 ) -> ClientContactOut:
     check(db, user, "record.contacts.assign", "Kontakte zuordnen")
     client = _client_for_contacts(db, user, client_id)

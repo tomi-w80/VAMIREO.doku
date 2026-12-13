@@ -15,6 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.session import get_sessionmaker
+from app.mail import config as mail_config
 from app.mail import outbox, smtp
 from app.mail import version_notice as _version_notice  # noqa: F401 – registriert die Art
 from app.models import AppSetting
@@ -57,8 +58,11 @@ def main(clock: Callable[[], datetime] = _now, stop: threading.Event | None = No
     stop = stop or threading.Event()
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stop.set())
-    if not smtp.enabled():
-        log.warning("E-Mail-Versand ist aus (LH_MAIL) – der Worker sendet nichts.")
+    with get_sessionmaker()() as db:
+        if not smtp.enabled(mail_config.load(db)):
+            log.warning(
+                "E-Mail-Versand ist aus – der Worker sendet nichts, bis er eingeschaltet ist."
+            )
     if not settings.public_url:
         log.warning("LH_PUBLIC_URL ist nicht gesetzt – E-Mails enthalten keinen Link.")
     log.info("Worker gestartet, Takt %s s", settings.worker_interval_s)

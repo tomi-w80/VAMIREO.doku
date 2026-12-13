@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Me } from "./api";
 import { NAV } from "./App";
@@ -60,7 +60,7 @@ describe("Pflichtgliederung des Sys-Bereichs (HL-404, TA §5.1)", () => {
       ["Organisation", ["Organisation"]],
       ["Anbindungen", ["Verzeichnisdienst (LDAP)", "E-Mail-Versand"]],
       ["System", ["Einstellungen", "Audit-Protokoll"]],
-      ["Info", ["Software-Info", "Changelog", "Handbuch"]],
+      ["Info", ["Software-Info", "Changelog", "Benutzerhandbuch", "Administrationshandbuch"]],
     ]);
   });
 
@@ -85,9 +85,12 @@ describe("Pflichtgliederung des Sys-Bereichs (HL-404, TA §5.1)", () => {
     expect(within(nav).getByRole("button", { name: "Info" })).toBeInTheDocument();
   });
 
-  it("öffnet das Handbuch als Link in einem neuen Tab", () => {
-    const nav = show(["staff"], "info");
-    const link = within(nav).getByRole("link", { name: /^Handbuch \(öffnet in neuem Tab\)$/ });
-    expect(link).toHaveAttribute("target", "_blank");
+  it("zeigt das Administrationshandbuch nur mit Sys-Rechten (TA-H09)", () => {
+    const staff = show(["staff"], "info");
+    expect(within(staff).getByRole("button", { name: "Benutzerhandbuch" })).toBeInTheDocument();
+    expect(within(staff).queryByRole("button", { name: "Administrationshandbuch" })).toBeNull();
+    cleanup();
+    const admin = show(["system_admin"], "info");
+    expect(within(admin).getByRole("button", { name: "Administrationshandbuch" })).toBeInTheDocument();
   });
 });

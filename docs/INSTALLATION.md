@@ -359,53 +359,67 @@ ausgehend `graph.facebook.com` erlauben.
 3. *Mitteilungen:* Empfängerkreis und Vorlage wählen, Empfänger prüfen, senden. Zum ersten Test
    an die eigene Nummer senden.
 
-## 12. E-Mail-Hinweis auf neue Versionen einrichten (optional)
+## 12. E-Mail-Versand einrichten (optional)
 
-Nach einem Update informiert VAMIREO.doku Leitung, Organisations- und Systemadministration per
-E-Mail über die neue Version (ADR 0008). Dafür braucht VAMIREO.doku ein Postfach oder ein Relay auf
-dem **Mailserver der Einrichtung**. Ohne Einrichtung wird nichts verschickt.
+VAMIREO.doku verschickt Zugangsdaten, Begrüßungen und den Hinweis auf neue Versionen über den
+**Mailserver der Einrichtung** (ADR 0008, ADR 0018). Dafür braucht es ein Postfach oder ein Relay
+(nur Versand nötig). Ohne Einrichtung wird nichts verschickt.
 
-1. Beim Mailserver ein Konto für VAMIREO.doku anlegen (nur Versand nötig) und in `.env`
-   eintragen – das Passwort gehört nur in diese Datei, nicht in den Chat oder ins Repository:
+**Empfohlen: Einrichtung in der Anwendung.** Melden Sie sich als Systemadministration an und öffnen
+Sie **sys → E-Mail-Versand**:
 
-   ```
-   LH_MAIL=smtp
-   LH_SMTP_HOST=mail.example.org
-   LH_SMTP_PORT=587
-   LH_SMTP_SECURITY=starttls
-   LH_SMTP_USER=vamireo@example.org
-   LH_SMTP_PASSWORD=…
-   LH_MAIL_FROM=VAMIREO.doku <vamireo-doku@example.org>
-   LH_PUBLIC_URL=https://vamireo.example.org
-   ```
+1. **Mailserver:** Name, Verschlüsselung (STARTTLS, meist Port 587, oder SSL/TLS, meist Port 465),
+   Benutzername und Passwort des Postfachs, Absenderadresse, optional Absendername und
+   Antwortadresse. **E-Mail-Versand eingeschaltet** ankreuzen und **Speichern**. Das Passwort wird
+   verschlüsselt gespeichert (mit `LH_SECRET_KEY`) und nie wieder angezeigt.
+2. **Testmail:** eine Adresse eingeben (leer = eigene Adresse aus „Mein Profil“) und **Testmail
+   senden**.
+3. Adressen der Empfänger: Jede Leitung/Administration trägt sie im eigenen Profil ein, oder die
+   Systemadministration ergänzt sie im jeweiligen Konto. Sys → Einstellungen zeigt unter „Hinweis auf
+   neue Versionen“, wie viele Empfänger noch keine Adresse haben.
 
-   **Mailserver über IP-Adresse:** Das Zertifikat des Mailservers ist auf einen Namen
-   ausgestellt, nicht auf eine IP-Adresse. Tragen Sie dann zusätzlich den Namen aus dem
-   Zertifikat ein, sonst scheitert die Prüfung:
+Unter **Weitere Einstellungen** stehen der Zertifikatsname, eine eigene Zertifizierungsstelle (PEM)
+und das Zeitlimit.
 
-   ```
-   LH_SMTP_HOST=192.0.2.15
-   LH_SMTP_TLS_NAME=mail.example.org
-   ```
+- **Mailserver über IP-Adresse:** Das Zertifikat des Mailservers ist auf einen Namen ausgestellt,
+  nicht auf eine IP-Adresse. Tragen Sie dann den Namen aus dem Zertifikat als **Zertifikatsname** ein.
+  Den Namen zeigt:
+  `openssl s_client -connect 192.0.2.15:587 -starttls smtp </dev/null 2>/dev/null | openssl x509 -noout -subject -ext subjectAltName`
+- **Eigene Zertifizierungsstelle:** deren Zertifikat im PEM-Format eintragen. Nur wenn das nicht
+  geht und nur im eigenen Netz: **Zertifikat prüfen** ausschalten (weiterhin verschlüsselt, aber
+  ohne Prüfung, wer am anderen Ende ist).
+- Der Server von VAMIREO.doku muss den Mailserver auf dem gewählten Port erreichen (Firewall).
 
-   Den Namen zeigt:
-   `openssl s_client -connect 192.0.2.15:587 -starttls smtp </dev/null 2>/dev/null | openssl x509 -noout -subject -ext subjectAltName`
+**Alternativ in `.env`:** Solange in sys → E-Mail-Versand nichts gespeichert ist, gelten die Werte
+aus `.env`. Mit dem ersten Speichern in der Anwendung gelten nur noch die dort eingetragenen Werte;
+ein Passwort aus `.env` wird dabei übernommen, wenn Sie das Feld leer lassen.
 
-   Nur bei einem selbst ausgestellten Zertifikat im eigenen Netz: `LH_SMTP_TLS_VERIFY=false`
-   (weiterhin verschlüsselt, aber ohne Prüfung, wer am anderen Ende ist).
+```
+LH_MAIL=smtp
+LH_SMTP_HOST=mail.example.org
+LH_SMTP_PORT=587
+LH_SMTP_SECURITY=starttls
+LH_SMTP_USER=vamireo@example.org
+LH_SMTP_PASSWORD=…
+LH_SMTP_TLS_NAME=            # nur bei Zugriff über IP-Adresse
+LH_SMTP_TLS_VERIFY=true
+LH_MAIL_FROM=VAMIREO.doku <vamireo-doku@example.org>
+LH_PUBLIC_URL=https://doku.example.org
+```
 
-   Port 465 verlangt `LH_SMTP_SECURITY=ssl`. Der Server von VAMIREO.doku muss den Mailserver auf diesem
-   Port erreichen (Firewall).
-2. Neu starten: `docker compose --env-file .env up -d`
-3. In VAMIREO.doku unter **Mein Profil** die eigene E-Mail-Adresse eintragen, dann unter
-   **sys → Benutzer** ganz unten **„Testnachricht an mich senden“**.
-4. Adressen der Empfänger: Jede Leitung/Administration trägt sie im eigenen Profil ein, oder
-   die Systemadministration ergänzt sie im jeweiligen Konto. Die Benutzerverwaltung zeigt,
-   wie viele Empfänger noch keine Adresse haben.
+Danach neu starten: `docker compose --env-file .env up -d`. Das Passwort gehört nur in diese Datei,
+nicht in einen Chat oder ins Repository.
 
-Schlägt die Testnachricht fehl, nennt die Meldung die Ursache: Zertifikat, Anmeldung,
-Absenderadresse (`LH_MAIL_FROM` muss der Mailserver für das angemeldete Postfach erlauben),
-Port/Verschlüsselung, Zeitüberschreitung oder Namensauflösung.
+**Wichtig:** Wird `LH_SECRET_KEY` geändert, lässt sich das in der Anwendung gespeicherte
+Mailpasswort nicht mehr lesen. sys → E-Mail-Versand weist darauf hin; geben Sie das Passwort dann
+neu ein.
+
+Schlägt die Testmail fehl, nennt die Meldung die Ursache: Zertifikat, Anmeldung, Absenderadresse
+(viele Mailserver erlauben nur die Adresse des angemeldeten Postfachs), Port/Verschlüsselung,
+Zeitüberschreitung oder Namensauflösung.
+
+**Texte anpassen:** Unter sys → E-Mail-Versand → **Vorlagen** lassen sich Betreff und Text jeder
+E-Mail ändern, mit Vorschau. **Standardtext verwenden** stellt den mitgelieferten Text wieder her.
 
 Mit eingerichtetem Versand erhalten **neue Benutzer** ihre Zugangsdaten (Adresse, Benutzername,
 Startpasswort, Rollen) automatisch per E-Mail. Damit die Adresse in der E-Mail stimmt, sollte
@@ -413,7 +427,8 @@ Startpasswort, Rollen) automatisch per E-Mail. Damit die Adresse in der E-Mail s
 übergeben Sie dann persönlich.
 
 Der Hinweis geht beim **ersten Start einer neuen Version** einmalig hinaus. Wird der Versand
-erst später eingeschaltet, kommt der nächste Hinweis mit dem nächsten Update.
+erst später eingeschaltet, kommt der nächste Hinweis mit dem nächsten Update. Abschalten lässt er
+sich unter **sys → Einstellungen → Hinweis auf neue Versionen**.
 
 **Warteschlange und Worker:** Den Hinweis auf eine neue Version stellt VAMIREO.doku in die
 E-Mail-Warteschlange; der Dienst `worker` verschickt ihn und wiederholt bei vorübergehenden
@@ -423,8 +438,9 @@ Störungen. Prüfen, ob er läuft:
 docker compose --env-file .env ps worker
 ```
 
-Unter **sys → Organisation & Benutzer → E-Mail-Versand** steht, wann der Worker zuletzt gelaufen ist und
-welche Aufträge fehlgeschlagen sind oder zur Prüfung stehen (Handbuch Kapitel 19). Zugangsdaten
+Unter **sys → E-Mail-Versand → Versandprotokoll** steht, wann der Worker zuletzt gelaufen ist, an
+wen welche Aufträge gingen und welche fehlgeschlagen sind oder zur Prüfung stehen (Handbuch,
+Kapitel „E-Mail-Versand“). Zugangsdaten
 neuer Konten gehen sofort hinaus, nicht über die Warteschlange.
 
 ## 13. Anmeldung über das Active Directory einrichten (optional)

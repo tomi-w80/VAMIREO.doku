@@ -6,7 +6,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 from sqlalchemy import or_, select
 
-from app.auth.deps import CurrentUser, DbSession
+from app.auth.deps import CurrentUser, DbSession, DokuUser
 from app.models import CareGroup, User, UserGroupMembership, utcnow
 
 router = APIRouter(prefix="/me", tags=["Anmeldung"])
@@ -42,7 +42,7 @@ class Colleague(BaseModel):
 
 
 @router.get("/colleagues", response_model=list[Colleague], summary="Aktive Mitarbeitende (Auswahl)")
-def colleagues(user: CurrentUser, db: DbSession) -> list[Colleague]:
+def colleagues(user: DokuUser, db: DbSession) -> list[Colleague]:
     """Für „Beteiligte Mitarbeiter“ – nur Anzeigenamen, keine Rollen oder Kontodaten."""
     rows = db.execute(
         select(User.id, User.display_name)

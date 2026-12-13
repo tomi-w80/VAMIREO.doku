@@ -1,6 +1,6 @@
 # Testplan
 
-Stand: VAMIREO.doku 0.2.0. Der Plan beschreibt, was wo geprüft wird – vorhanden und
+Stand: VAMIREO.doku 0.4.0. Der Plan beschreibt, was wo geprüft wird – vorhanden und
 geplant. Ergebnisse je Version stehen im [`TESTREPORT.md`](TESTREPORT.md), die Zuordnung von
 Anforderungen zu Tests in der [`ANFORDERUNGSMATRIX.md`](ANFORDERUNGSMATRIX.md).
 
@@ -46,6 +46,16 @@ cd backend && pytest
   Einrichtung, Bestätigung, Wiederherstellungscodes, Begrenzung der Versuche, Zurücksetzen,
   verschlüsselter Schlüssel), Sys-Rechte nur für lokale Konten und getrennte Konten
   (`test_sys_rechte.py`), Links zu VAMIREO-Anwendungen und Audit-Protokoll (`test_system.py`).
+- Seit 0.4.0 zusätzlich:
+  - **default deny** für jeden Endpunkt (`test_endpunkte.py`, HL-411): Die Endpunkte kommen aus
+    dem OpenAPI-Schema der laufenden Anwendung, ein neuer Endpunkt ist also automatisch dabei;
+  - E-Mail nach TA §8 (`test_mail_sys.py`): Einstellungen, Testmail, Vorlagen, Protokoll;
+  - Versand gegen **Mailpit** (`test_mailpit.py`, **Simulation**, TA-M09): läuft nur, wenn
+    `LH_TEST_SMTP_HOST` gesetzt ist (in der CI immer), sonst übersprungen;
+  - WhatsApp gegen einen nachgebauten Dienst (`test_whatsapp_simulation.py`, **Simulation**,
+    HL-413): ausgeschaltet ohne Netzzugriff, Aufbau der Anfrage, Fehlercodes, Zeitlimit,
+    Signatur der Rückmeldungen. Ein echter Versand ist damit **nicht** geprüft (Nr. 74);
+  - Sicherheits-Header im Proxy (`test_proxy_header.py`, HL-410): liest `frontend/nginx.conf`.
 
 ### 1.2 Migrationen
 
@@ -78,7 +88,9 @@ cd frontend && npm run lint && npm run typecheck && npm test && npm run build
   Offline-Schnelldokumentation, Benutzer, AD, Rollen & Rechte, CSV-Import, Organisation,
   Darstellung hell/dunkel; seit 0.3.0 Gliederung des Sys-Bereichs nach TA §5.1, Zwei-Faktor-Masken,
   Einstellungen und Audit-Protokoll, Links zu VAMIREO-Anwendungen und Kontrast der
-  Navigationsfarbe in allen Paletten, `navigation-colors.test.ts`).
+  Navigationsfarbe in allen Paletten, `navigation-colors.test.ts`; seit 0.4.0 Handbücher mit
+  Suche und Hilfe-Knöpfen, `help/help.test.tsx`, E-Mail-Masken, `AdminMail.test.tsx`, sowie
+  Manifest, Seite „Keine Verbindung“ und Service Worker, `pwa/pwa.test.tsx`).
 - `npm run build`: `tsc -b` und Vite-Build; liest `VERSION` und `CHANGELOG.md` aus dem
   Wurzelverzeichnis.
 
@@ -101,7 +113,24 @@ die API hochgeladener Anhang, ERP-Rolle, ERP-Recht und erp-/project-Protokollein
 4. `backup`, `uninstall --alles`, `install`, `restore`, danach dieselbe Prüfung.
 Die Dauer der Schritte steht in der Zusammenfassung des CI-Laufs (TA-B06).
 
-### 1.6 CI
+### 1.6 E2E mit Playwright und axe
+
+```bash
+cd e2e/browser && npm ci && E2E_BASE_URL=http://127.0.0.1:8090 npx playwright test
+```
+
+Braucht einen laufenden Stapel mit Demodaten (`seed-demo`), Ablauf in
+[`e2e/README.md`](../e2e/README.md). Projekte: Desktop hell, Desktop dunkel, Telefon
+(360 × 780, Touch), Tablet (768 × 1024).
+- `barrierefreiheit.spec.ts`: axe mit WCAG 2.0/2.1/2.2 A und AA auf allen Hauptseiten von doku
+  und sys; schwere und kritische Verstöße lassen den Test scheitern (HL-603).
+- `mobil.spec.ts`: kein waagerechtes Scrollen, Navigation als Schublade, Bedienelemente
+  mindestens 44 px (HL-412, AT-18).
+- `offline.spec.ts`: Schnelldokumentation ohne Verbindung, Neuladen ohne Verbindung, danach
+  Übertragung (HL-412, AT-18).
+- Der Einrichtungsschritt richtet die Zwei-Faktor-Anmeldung für `demo.admin` ein.
+
+### 1.7 CI
 
 `.github/workflows/ci.yml` führt bei jedem Pull Request und auf `main` aus:
 - Backend: Lint, Format, pytest mit SQLite, pytest mit PostgreSQL 17, Migrationen hoch/runter
@@ -111,22 +140,22 @@ Die Dauer der Schritte steht in der Zusammenfassung des CI-Laufs (TA-B06).
 - Betriebsskripte: ShellCheck (Job `skripte`), Probelauf mit simulierter Quelle (Job `probelauf`),
   Probelauf mit der echten Quelle VAMIREO 0.37.5 (Job `probelauf-quelle`, nur mit dem Secret
   `VAMIREO_QUELLE_TOKEN`, sonst sichtbar übersprungen);
-- Trivy für Abhängigkeiten, Secrets und Konfiguration.
+- Mailpit als Dienst im Job `backend` (E-Mail-Tests, Simulation);
+- E2E mit Playwright und axe gegen den Compose-Stapel (Job `e2e`, Bericht als Artefakt bei Fehlern);
+- Hinweis, wenn sich die Oberfläche ändert, das Handbuch aber nicht (Job `handbuch-hinweis`,
+  TA-H03, nur Hinweis);
+- Trivy für Abhängigkeiten, Secrets und Konfiguration (Job `trivy`) und für die gebauten Images
+  `api`, `proxy`, `stt` (Job `images`), jeweils HIGH/CRITICAL.
 
 Änderungen nur per Pull Request mit grüner CI (HL-007).
 
 ## 2. Geplant – noch nicht vorhanden
 
-Diese Prüfungen gibt es in 0.3.0 **noch nicht**. Sie kommen mit den genannten Versionen
+Diese Prüfungen gibt es in 0.4.0 **noch nicht**. Sie kommen mit den genannten Versionen
 ([`ENTWICKLUNGSPLAN.md`](ENTWICKLUNGSPLAN.md)).
 
 | Prüfung | Inhalt | Anforderung | Version |
 |---|---|---|---|
-| Endpunkt-Test | Jeder Endpunkt prüft Anmeldung und Autorisierung (default deny) | HL-411 | 0.4.0 |
-| E-Mail mit Mailpit | Versand in den Tests gegen Mailpit | HL-407 | 0.4.0 |
-| WhatsApp in der CI | Anbindung gegen einen simulierten Dienst (heute schon in pytest mit nachgebautem Meta-Server) | HL-413 | 0.4.0 |
-| E2E mit Playwright und axe | Ordner `e2e/`, `compose.test.yaml`; Telefon-, Tablet- und Desktopgröße, auch Offline-Schnelldokumentation (AT-18); axe ohne schwere Verstöße (WCAG 2.2 AA) | HL-412, HL-601, HL-603 | 0.4.0 |
-| Trivy für die Images | Prüfung der gebauten Container-Abbilder; Abhängigkeiten, Secrets und Dockerfiles prüft der CI-Job `trivy` schon seit 0.1.0 (`trivy fs`, HIGH/CRITICAL) | HL-601 | 0.4.0 |
 | Kerberos | Anmeldung über Kerberos (nur AES, ohne Sys-Rechte) | HL-403 | 0.5.0 |
 
 ## 3. Manuelle Prüfungen
@@ -134,3 +163,7 @@ Diese Prüfungen gibt es in 0.3.0 **noch nicht**. Sie kommen mit den genannten V
 - Jedes neue oder geänderte Handbuchbild vor dem Einchecken ansehen (nur Demodaten).
 - Vor einer Version: Abnahmetests nach Pflichtenheft §13 im Testreport abhaken (HL-602).
 - Vor 1.0.0: Stichprobe der Projektleitung nach der Übernahme (HL-701 Schritt 5).
+- Vor 1.0.0: Installation der App auf echten Geräten (TA-W04, HL-408): Android mit Chrome,
+  iPhone/iPad mit Safari („Zum Home-Bildschirm“), Windows oder macOS mit Chrome/Edge. Je Gerät:
+  installieren, anmelden mit Zwei-Faktor (TA-W05), Schnelldokumentation ohne Verbindung,
+  „Neue Version verfügbar“ nach einem Update. Ergebnis im Testreport eintragen.

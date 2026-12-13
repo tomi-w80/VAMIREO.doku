@@ -1,70 +1,87 @@
-"""Anwenderhandbuch (Nr. 49): als PDF in VAMIREO.doku, Stand passend zur Version."""
+"""Handbücher in der Anwendung (HL-406, TA-H01–H09, Nr. 49).
+
+Quelle sind `docs/BENUTZERHANDBUCH.md` und `docs/ADMINISTRATION.md`; die Oberfläche übernimmt sie
+beim Bauen. Diese Tests prüfen die Pflege: Stand passend zur Version, Änderungsvermerk, Bilder.
+"""
 
 import re
+from pathlib import Path
+
+import pytest
 
 from app import __version__
-from app.handbook import render
-from app.models import Role
-from tests import factories as f
-from tests.pdfutil import page_count, pdf_text
+
+DOCS = Path(__file__).resolve().parents[2] / "docs"
+BOOKS = {
+    "Benutzerhandbuch": DOCS / "BENUTZERHANDBUCH.md",
+    "Administrationshandbuch": DOCS / "ADMINISTRATION.md",
+}
+IMAGES = DOCS / "bilder"
+IMAGE = re.compile(r"!\[([^\]]*)\]\(bilder/([^)]+)\)")
 
 
-def test_handbook_states_current_version():
-    """Bei jeder neuen Version das Handbuch ergänzen und die Stand-Zeile anpassen."""
-    text = render.source_text()
-    assert render.stand(text) == __version__, (
-        "Handbuch app/handbook/handbuch.md: Stand-Zeile auf die neue Version setzen und die "
-        "Neuerungen beschreiben (auch unter „Änderungen an diesem Handbuch“)."
+def text(name: str) -> str:
+    return BOOKS[name].read_text("utf-8")
+
+
+@pytest.mark.parametrize("name", BOOKS)
+def test_handbook_states_current_version(name):
+    """Bei jeder neuen Version das Handbuch ergänzen und die Stand-Zeile anpassen (TA-H02)."""
+    source = text(name)
+    stand = re.search(r"^Stand: Version (\S+) · \d{2}\.\d{2}\.\d{4}$", source, re.M)
+    assert stand and stand.group(1) == __version__, (
+        f"{BOOKS[name].name}: Stand-Zeile auf die neue Version setzen und die Neuerungen "
+        "beschreiben (auch unter „Änderungen an diesem Handbuch“)."
     )
-    assert f"**Version {__version__}**" in text.split("## Änderungen an diesem Handbuch")[1]
+    changes = source.split("## Änderungen an diesem Handbuch")[1]
+    assert f"**Version {__version__}**" in changes
 
 
-def test_handbook_pdf_without_login(client, db, make_client):
-    """Entscheidung Nr. 49: ohne Anmeldung abrufbar."""
-    response = client.get("/api/handbook.pdf")
-    assert response.status_code == 200
-    assert response.headers["content-type"] == "application/pdf"
-    f.user(db, "lisa", Role.STAFF)
-    http = make_client()
-    f.login(http, "lisa")
-    assert http.get("/api/handbook.pdf").status_code == 200
-    text = pdf_text(response.content)
-    for heading in ("Teil A", "Teil B", "Teil C", "Inhalt", "E-Mail-Versand", "VAMIREO.doku"):
-        assert heading in text, heading
-    assert f"Version {__version__}" in text
-    assert page_count(response.content) >= 10
+@pytest.mark.parametrize("name", BOOKS)
+def test_chapters_have_unique_titles(name):
+    """Jeder Abschnitt hat eine feste, eindeutige Adresse (TA-H05)."""
+    titles, in_code = [], False
+    for line in text(name).splitlines():
+        if line.startswith("```"):
+            in_code = not in_code
+        elif not in_code and re.match(r"^#{2,3} ", line):
+            titles.append(line.lstrip("#").strip())
+    duplicates = {t for t in titles if titles.count(t) > 1}
+    assert not duplicates, duplicates
 
 
-def test_markdown_is_escaped_and_formatted():
-    st = render._styles()
-    story = render.parse(
-        "# T\nStand: Version 1.2.3\n\n## K\n\nText mit **fett** und <script>x</script>.\n", st
-    )
-    texts = [getattr(p, "text", "") for p in story]
-    assert any("<b>fett</b>" in t and "&lt;script&gt;" in t for t in texts)
-    assert re.search(r"Kapitel|K", " ".join(texts))
+def test_no_html_in_handbooks():
+    """Die Oberfläche stellt kein HTML aus den Handbüchern dar – also auch keines schreiben."""
+    for name in BOOKS:
+        prose = re.sub(r"```.*?```|`[^`\n]*`", "", text(name), flags=re.S)  # Code ist Text
+        assert not re.search(r"<(?!https?://)[a-zA-Z/][^>]*>", prose), name
 
 
-def _referenced_images() -> set[str]:
-    return set(re.findall(r"!\[[^\]]*\]\(bilder/([^)]+)\)", render.source_text()))
+def _referenced() -> set[str]:
+    return {image for name in BOOKS for _, image in IMAGE.findall(text(name))}
 
 
 def test_every_referenced_image_exists():
-    """Jedes eingebundene Bildschirmfoto liegt in bilder/ (sonst fehlt es still im PDF)."""
-    missing = {name for name in _referenced_images() if not (render.IMAGES / name).is_file()}
-    assert not missing, f"Bilder fehlen in app/handbook/bilder/: {sorted(missing)}"
+    missing = {name for name in _referenced() if not (IMAGES / name).is_file()}
+    assert not missing, f"Bilder fehlen in docs/bilder/: {sorted(missing)}"
 
 
 def test_no_unused_images():
     """Keine verwaisten Bilder, z. B. aus der Quelle übernommene Masken anderer Module."""
-    files = {p.name for p in render.IMAGES.iterdir() if p.suffix in {".jpg", ".png"}}
-    unused = files - _referenced_images()
-    assert not unused, f"Nicht eingebundene Bilder in app/handbook/bilder/: {sorted(unused)}"
+    files = {p.name for p in IMAGES.iterdir() if p.suffix in {".jpg", ".png"}}
+    unused = files - _referenced()
+    assert not unused, f"Nicht eingebundene Bilder in docs/bilder/: {sorted(unused)}"
 
 
 def test_image_captions_mark_demo_data():
     """Bildschirmfotos aus der Anwendung tragen „(Demodaten)“ in der Unterschrift (CLAUDE.md)."""
-    for caption, name in re.findall(r"!\[([^\]]*)\]\(bilder/([^)]+)\)", render.source_text()):
-        if name in {"anmeldung.jpg", "vamireo-bedeutung.jpg"}:
-            continue  # zeigen keine Personendaten
-        assert "(Demodaten)" in caption, name
+    for name in BOOKS:
+        for caption, image in IMAGE.findall(text(name)):
+            if image in {"anmeldung.jpg", "vamireo-bedeutung.jpg"}:
+                continue  # zeigen keine Personendaten
+            assert "(Demodaten)" in caption, image
+
+
+def test_pdf_handbook_is_gone(client):
+    """Das PDF-Handbuch entfällt (HL-406, TA-OE-06)."""
+    assert client.get("/api/handbook.pdf").status_code == 404

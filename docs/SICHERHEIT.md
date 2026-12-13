@@ -25,7 +25,7 @@ zugeschnitten: Die Abschnitte zu VAMIREO.erp und VAMIREO.project sind entfernt. 
 
 ## Umgesetzt in P0
 - Konfiguration nur über Umgebungsvariablen; Start in `production` verweigert unsichere/fehlende `SECRET_KEY`.
-- Sicherheits-Header (CSP, X-Content-Type-Options, Referrer-Policy, Frame-Schutz) im Frontend-Nginx und in der API.
+- Sicherheits-Header (CSP, X-Content-Type-Options, Referrer-Policy, Frame-Schutz, Permissions-Policy) im Frontend-Nginx für alle Antworten, auch für `/api/` (HL-410). Die API setzt dieselben Header zusätzlich für den direkten Aufruf im Test; der Proxy gibt sie nicht doppelt weiter. `backend/tests/test_proxy_header.py` prüft die Konfiguration, der CI-Job `compose` die ausgelieferten Header.
 - DB nur im internen Docker-Netz.
 - Container laufen als Nicht-Root-Benutzer.
 
