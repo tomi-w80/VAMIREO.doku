@@ -23,6 +23,8 @@ dependencies = [
   "pyotp>=2.9,<3",
   "segno>=1.6,<2",
   "cryptography>=44",
+  # Windows-Anmeldung über Kerberos wie VAMIREO.recruiting (ADR 0020); braucht libkrb5
+  "gssapi>=1.12,<2",
 ]
 
 [project.optional-dependencies]

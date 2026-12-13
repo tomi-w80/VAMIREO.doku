@@ -16,7 +16,7 @@ from sqlalchemy import delete, func, select
 
 from app import accounts, audit
 from app.api.admin import UserOut, _guard_directory_admin, mail_info
-from app.auth import directory, directory_sync
+from app.auth import directory, directory_sync, kerberos
 from app.auth.deps import DbSession, require_roles
 from app.auth.directory_login import apply_directory_data, local_match
 from app.core.config import get_settings
@@ -493,3 +493,97 @@ def copy_assignments(body: CopyIn, actor: SystemAdmin, db: DbSession) -> CopyOut
     else:
         db.rollback()
     return CopyOut(applied=not body.dry_run, skipped_parts=skipped, rows=rows)
+
+
+# --------------------------------------------------------------- Windows-Anmeldung (HL-403)
+
+
+class KeytabEntryOut(BaseModel):
+    principal: str
+    kvno: int
+    enctype: str
+    strong: bool
+
+
+class KerberosOut(BaseModel):
+    enabled: bool
+    realm: str
+    auto_login: bool
+    version: int
+    #: eingeschaltet und nutzbar – nur dann ist sie auf der Anmeldeseite zu sehen
+    active: bool
+    keytab_present: bool
+    #: Prinzipal, Schlüsselversion, Verschlüsselungsart – nie die Schlüssel (TA-SSO24)
+    keytab_entries: list[KeytabEntryOut]
+    service_principal: str | None
+    problems: list[str]
+
+
+class KerberosIn(BaseModel):
+    enabled: bool
+    realm: str = Field(default="", max_length=255)
+    auto_login: bool = True
+    version: int = Field(ge=0)
+
+
+def _kerberos_out(db: DbSession) -> KerberosOut:
+    cfg = kerberos.get_config(db)
+    info = kerberos.read_keytab(kerberos.keytab_path())
+    return KerberosOut(
+        enabled=cfg.enabled,
+        realm=cfg.realm,
+        auto_login=cfg.auto_login,
+        version=cfg.version,
+        active=cfg.enabled and not kerberos.blocking(cfg, info),
+        keytab_present=info.present,
+        keytab_entries=[
+            KeytabEntryOut(
+                principal=e.principal, kvno=e.kvno, enctype=e.enctype_name, strong=e.strong
+            )
+            for e in info.entries
+        ],
+        service_principal=kerberos.service_principal() or None,
+        problems=kerberos.problems(cfg, info),
+    )
+
+
+@router.get("/kerberos", response_model=KerberosOut, summary="Windows-Anmeldung: Einrichtung")
+def kerberos_status(actor: DirectoryAdmin, db: DbSession) -> KerberosOut:
+    return _kerberos_out(db)
+
+
+@router.put("/kerberos", response_model=KerberosOut, summary="Windows-Anmeldung einrichten")
+def kerberos_update(body: KerberosIn, actor: DirectoryAdmin, db: DbSession) -> KerberosOut:
+    current = kerberos.get_config(db)
+    if body.version != current.version:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail="Die Einstellungen wurden inzwischen geändert. Bitte neu laden.",
+        )
+    realm = body.realm.strip().upper()
+    if realm and not kerberos.REALM_PATTERN.match(realm):
+        raise HTTPException(
+            422,
+            detail="Der Kerberos-Bereich darf nur Buchstaben, Ziffern, Punkt und Bindestrich "
+            "enthalten, z. B. FIRMA.LOCAL.",
+        )
+    if body.enabled and not realm:
+        raise HTTPException(
+            422,
+            detail="Zum Einschalten bitte den Kerberos-Bereich (Realm) eintragen.",
+        )
+    wanted = kerberos.KerberosSettings(body.enabled, realm, body.auto_login, current.version)
+    changed = [
+        name
+        for name in ("enabled", "realm", "auto_login")
+        if getattr(wanted, name) != getattr(current, name)
+    ]
+    kerberos.save_config(db, wanted, actor.id)
+    audit.record(
+        db,
+        "config.kerberos.updated",
+        actor_id=actor.id,
+        details={"changed": changed, "enabled": wanted.enabled},
+    )
+    db.commit()
+    return _kerberos_out(db)

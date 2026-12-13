@@ -5,6 +5,7 @@ import {
   can,
   DOKU_ROLES,
   hasDoku,
+  rememberNoAutoWindowsLogin,
   setCsrfToken,
   setUnauthorizedHandler,
   SYS_ROLES,
@@ -323,6 +324,8 @@ export default function App({ initialView }: { initialView?: View } = {}) {
     )
       return;
     await forgetProfile().catch(() => {}); // Klientenliste nicht auf dem Gerät zurücklassen
+    // Nach bewusstem Abmelden nicht gleich wieder per Windows anmelden (TA-SSO25)
+    rememberNoAutoWindowsLogin(true);
     try {
       await api("/auth/logout", { method: "POST" });
     } finally {

@@ -39,9 +39,10 @@ FORMAT = "vamireo-doku-uebernahme/1"
 SOURCE_REVISION = "0042"
 #: Dateiordner unter /data/files, die übernommen werden (HL-301)
 FILE_DIRS = ("photos", "attachments", "signatures", "organization")
-#: Tabellen des Ziels, die nicht übernommen werden: Anmeldesitzungen (HL-303) und die neue
-#: Mail-Warteschlange (die Versandaufträge der Quelle gehören zu VAMIREO.project).
-NOT_TRANSFERRED = frozenset({"auth_sessions", "mail_jobs"})
+#: Tabellen des Ziels, die nicht übernommen werden: Anmeldesitzungen (HL-303), die neue
+#: Mail-Warteschlange (die Versandaufträge der Quelle gehören zu VAMIREO.project) und die
+#: Wiederholungssperre der Windows-Anmeldung (HL-403, gibt es in der Quelle nicht).
+NOT_TRANSFERRED = frozenset({"auth_sessions", "mail_jobs", "kerberos_replay"})
 #: Einstellungen, die das Ziel selbst führt (Versionshinweis, Lebenszeichen des Workers)
 OWN_SETTINGS = ("announced_version", "worker_seen")
 #: Enthält eine dieser Tabellen im Ziel Zeilen, gilt das Ziel als bereits benutzt (HL-305).

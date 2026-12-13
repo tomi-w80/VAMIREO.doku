@@ -7,9 +7,7 @@ weiterlaufen: eigener Projektname `vamireo-doku`, eigene Netze, Volumes und ein 
 
 > **Testdaten:** Bis Version 1.0.0 nur **synthetische** Klientendaten verwenden
 > (z. B. „Monika Meyer“, Kundennummer `0815`). Vor echten Daten fehlen noch unter anderem die
-> Skripte für Sicherung und Wiederherstellung mit Prüfung in der CI (HL-507), die
-> Zwei-Faktor-Anmeldung für die Administration und die Kerberos-Anmeldung (siehe
-> `docs/ENTWICKLUNGSPLAN.md`).
+> Abnahme von Version 1.0.0 (siehe `docs/ENTWICKLUNGSPLAN.md`).
 
 Platzhalter in dieser Anleitung – durch eure Werte ersetzen:
 
@@ -565,22 +563,126 @@ Bei einem Wechsel:
 1. DNS: neuen **A-Record** anlegen (kein CNAME).
 2. nginx: `server_name` und Zertifikat für die neue Domain.
 3. `.env`: `LH_PUBLIC_URL=https://NEUE-DOMAIN`, dann `scripts/install` (startet mit der neuen Adresse neu).
-4. Kerberos (sobald eingerichtet): neuen SPN `HTTP/NEUE-DOMAIN` und neue Keytab (Abschnitt 15).
+4. Windows-Anmeldung (falls eingerichtet): neuer SPN `HTTP/NEUE-DOMAIN`, neue Keytab und
+   `LH_KERBEROS_SERVICE_PRINCIPAL` anpassen, Browser-Freigabe ändern (Abschnitt 15).
 5. Benutzer: Die App ist an die Adresse gebunden. **Vorher** alle Geräte die noch nicht
    übertragenen Schnelldokumentationen senden lassen (App mit Verbindung öffnen, angemeldet sein),
    danach die App unter der neuen Adresse neu installieren.
 
-## 15. Kerberos-Anmeldung vorbereiten (folgt in einer späteren Version)
+## 15. Windows-Anmeldung über Kerberos einrichten (optional, Terminalserver)
 
-Die Anmeldung per Kerberos am Terminalserver ist vor Version 1.0.0 vorgesehen (Nr. 71 c), aber
-**noch nicht eingebaut**. Damit sie später ohne Umbau funktioniert, schon jetzt beachten:
+Auf dem Terminalserver und auf Rechnern der Domäne meldet VAMIREO.doku die Person mit ihrer
+Windows-Anmeldung an, ohne erneute Passworteingabe (HL-403, ADR 0020). Geprüft wird nur Kerberos
+mit AES; NTLM wird abgewiesen. Auf Smartphones, Tablets und Geräten außerhalb der Domäne bleibt die
+Anmeldung mit Benutzername und Passwort.
 
-- **DNS:** `DOMAIN` als **A-Record**, kein CNAME – Browser bilden den Dienstnamen aus dem
-  aufgelösten Namen.
-- **SPN:** Im AD wird für ein Dienstkonto der SPN `HTTP/DOMAIN` eingetragen
-  (`setspn -S HTTP/DOMAIN DOMÄNE\dienstkonto`).
-- **Keytab:** Die Keytab wird später nur lesbar in den Container `api` eingebunden; sie gehört wie
-  `.env` nie ins Git.
+**Voraussetzung:** Die Anmeldung über das Active Directory ist eingerichtet (Abschnitt 13). Die
+Windows-Anmeldung ersetzt nur die Passworteingabe; Konto, Zugangsgruppe und Rollen kommen weiter
+aus Abschnitt 13.
+
+Beispielwerte unten: Domäne `wfb-weddersleben.local` (Kerberos-Bereich `WFB-WEDDERSLEBEN.LOCAL`),
+Dienstkonto `vamireo-doku-http`.
+
+### 15.1 DNS
+
+`DOMAIN` als **A-Record** eintragen, **kein CNAME**: Browser bilden den Dienstnamen aus dem
+aufgelösten Namen. Bei einem CNAME fragt der Browser ein Ticket für den falschen Namen an.
+
+### 15.2 Im Active Directory (IT, als Domänen-Administration)
+
+1. Ein eigenes Dienstkonto `vamireo-doku-http` als **normales Domänenkonto ohne weitere Rechte**
+   anlegen. In den Kontoeigenschaften „Kennwort läuft nie ab“ und „Dieses Konto unterstützt
+   Kerberos-AES-256-Bit-Verschlüsselung“ ankreuzen.
+2. Den Dienstprinzipal (SPN) eintragen, in PowerShell:
+
+```powershell
+setspn -S HTTP/DOMAIN WFB\vamireo-doku-http
+```
+
+3. Die Keytab **nur mit AES** erzeugen. `ktpass` setzt dabei ein neues Passwort für das
+   Dienstkonto (Eingabe bei `/pass *`):
+
+```powershell
+ktpass /out C:\vamireo-doku.keytab /princ HTTP/DOMAIN@WFB-WEDDERSLEBEN.LOCAL /mapuser WFB\vamireo-doku-http /crypto AES256-SHA1 /ptype KRB5_NT_PRINCIPAL /pass *
+```
+
+Die Keytab ist ein **Geheimnis** wie ein Passwort: Wer sie hat, kann sich als VAMIREO.doku
+ausgeben. Sie gehört nie ins Git, nicht in die Datenbank und nicht in E-Mails. Nach dem Kopieren auf
+den Server die Datei auf dem Windows-Rechner löschen.
+
+### 15.3 Keytab auf dem Server ablegen
+
+Die Datei nach `secrets/kerberos.keytab` im Verzeichnis von VAMIREO.doku kopieren (ersetzt die
+leere Datei, die `scripts/install` angelegt hat):
+
+```bash
+cd /docker/vamireo-doku && install -m 644 /root/vamireo-doku.keytab secrets/kerberos.keytab && rm /root/vamireo-doku.keytab
+```
+
+Das Verzeichnis `secrets/` ist nur für `root` zugänglich (0700); die Datei selbst ist lesbar, damit
+der Benutzer im Container sie über das Docker-Secret lesen kann. Im Container liegt sie nur lesbar
+unter `/run/secrets/kerberos.keytab`.
+
+In `.env` den Dienstprinzipal eintragen:
+
+```bash
+LH_KERBEROS_SERVICE_PRINCIPAL=HTTP/DOMAIN@WFB-WEDDERSLEBEN.LOCAL
+```
+
+Dann die API mit der neuen Keytab starten:
+
+```bash
+docker compose --env-file .env up -d --force-recreate api
+```
+
+### 15.4 nginx
+
+Der nginx der Einrichtung reicht die Köpfe `Authorization` und `WWW-Authenticate` ohne weitere
+Einstellung durch (Beispiel in Abschnitt 6). Sie dürfen nicht entfernt oder überschrieben werden,
+z. B. durch eine vorgeschaltete Basic-Anmeldung.
+
+### 15.5 In VAMIREO.doku
+
+Mit dem Konto der **Verzeichnisadministration** (Abschnitt 13.6): *sys → Anbindungen →
+Verzeichnisdienst (LDAP)* → Bereich **Windows-Anmeldung**.
+
+1. Unter **Keytab** prüfen: Prinzipal `HTTP/DOMAIN@WFB-WEDDERSLEBEN.LOCAL`, Verschlüsselung
+   `aes256-cts-hmac-sha1-96`. Schlüssel werden nie angezeigt.
+2. **Kerberos-Bereich** `WFB-WEDDERSLEBEN.LOCAL` eintragen, **Windows-Anmeldung einschalten**,
+   **Speichern**. Der Zustand muss „eingeschaltet und nutzbar“ lauten; sonst stehen darüber die
+   Hinweise, was fehlt.
+3. **Automatisch anmelden** ist voreingestellt: Die Anmeldeseite versucht die Windows-Anmeldung
+   beim Öffnen. Ausgeschaltet bleibt nur die Schaltfläche „Mit Windows-Anmeldung anmelden“.
+
+### 15.6 Browser auf Terminalserver und Domänen-PCs
+
+Browser senden das Ticket nur an freigegebene Adressen. Die Freigabe verteilt die IT per
+Gruppenrichtlinie (Administrationshandbuch, Kapitel B5):
+
+- Microsoft Edge und Google Chrome: Richtlinie `AuthServerAllowlist` = `DOMAIN`
+- zusätzlich `DOMAIN` in die Zone **Lokales Intranet** (Internetoptionen → Sicherheit)
+- Firefox: `network.negotiate-auth.trusted-uris` = `https://DOMAIN`
+
+### 15.7 Prüfen
+
+Auf dem Terminalserver `https://DOMAIN` öffnen: Die Anmeldung geschieht ohne Eingabe. Danach zeigt
+
+```powershell
+klist
+```
+
+ein Ticket für `HTTP/DOMAIN`. Jede Anmeldung steht im Audit-Protokoll (*sys → System →
+Audit-Protokoll*) als „auth.login“ mit der Anmeldeart `kerberos`.
+
+| Meldung oder Zustand | Ursache und Abhilfe |
+|---|---|
+| Anmeldeseite ohne Schaltfläche „Mit Windows-Anmeldung anmelden“ | Nicht eingeschaltet oder nicht nutzbar: Hinweise in Sys lesen (15.5). |
+| „Dieser Rechner hat keine Windows-Anmeldung mitgeschickt“ | Browser-Freigabe fehlt (15.6), Rechner nicht in der Domäne oder Adresse ist ein CNAME (15.1). |
+| „Die Windows-Anmeldung hat nicht geklappt“ | Im Audit-Protokoll steht der Grund: `invalid_ticket` (Keytab passt nicht zum Dienstkonto, z. B. nach erneutem `ktpass` – Keytab neu ablegen), `foreign_realm` (falscher Kerberos-Bereich), `not_in_group` (nicht in der VAMIREO-Gruppe), `ntlm_not_allowed` (SPN fehlt, der Browser ist auf NTLM ausgewichen). |
+| Hinweis „nur RC4- oder DES-Schlüssel“ | Keytab mit `/crypto AES256-SHA1` neu erzeugen (15.2). |
+
+Das lokale Administrationskonto mit Zwei-Faktor-Anmeldung bleibt immer nutzbar; über die
+Windows-Anmeldung angemeldete Konten erhalten keine Sys-Rechte.
 
 ## 16. Umstellung von VAMIREO: Übernahme der Testdaten
 

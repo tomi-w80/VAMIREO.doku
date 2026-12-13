@@ -68,6 +68,15 @@ def login_with_directory(db: Session, login: str, password: str) -> User | None:
     person = directory.authenticate(login, password)
     if person is None:
         return None
+    return provision(db, person)
+
+
+def provision(db: Session, person: DirectoryUser, trigger: str = "first_login") -> User | None:
+    """Konto zu einer im AD bestätigten Person (Passwort oder Windows-Anmeldung, HL-403).
+
+    Legt beim ersten Mal ein Konto ohne Rollen an. None, wenn die Kennung zu einem lokalen Konto
+    gehört; DirectoryConflict, wenn es die Person schon als lokales Konto gibt.
+    """
     user = db.execute(select(User).where(User.directory_id == person.guid)).scalar_one_or_none()
     if user is None:
         existing = local_match(db, person)
@@ -99,7 +108,7 @@ def login_with_directory(db: Session, login: str, password: str) -> User | None:
             actor_id=user.id,
             entity="user",
             entity_id=user.id,
-            details={"trigger": "first_login"},
+            details={"trigger": trigger},
         )
     if user.auth_source != AuthSource.LDAP:
         return None

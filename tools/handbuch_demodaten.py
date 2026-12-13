@@ -6,6 +6,12 @@ E-Mail-Warteschlange (HL-103) in verschiedenen Zuständen, damit das Bild „E-M
 (Handbuch Kapitel 19) etwas zeigt. Es wird nichts verschickt; die Aufträge enthalten wie im
 Betrieb nur Art, Empfänger-ID und Versionsangaben.
 
+Für die Bilder der Windows-Anmeldung (HL-403) erhält demo.admin zusätzlich die
+Verzeichnisadministration. Ist ``LH_KERBEROS_KEYTAB`` gesetzt, wird dort eine **synthetische**
+Keytab mit Zufallsschlüsseln für ``HTTP/doku.vamireo.example@VAMIREO.EXAMPLE`` angelegt – sie passt
+zu keinem echten Dienstkonto. Die API für die Bilder dann mit ``LH_LDAP=ad`` und derselben
+``LH_KERBEROS_KEYTAB`` starten.
+
     cd backend
     LH_DATABASE_URL=postgresql+psycopg://…/vamireo_doku_demo alembic upgrade head
     LH_DATABASE_URL=… python -m app.cli seed-demo
@@ -13,6 +19,7 @@ Betrieb nur Art, Empfänger-ID und Versionsangaben.
 """
 
 import os
+import struct
 import sys
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -25,7 +32,7 @@ from app import __version__
 from app.core.config import get_settings
 from app.db.session import get_sessionmaker
 from app.mail import version_notice
-from app.models import AppSetting, MailJob, User
+from app.models import AppSetting, MailJob, Role, User, UserRole
 from app.worker import SEEN_SETTING
 from sqlalchemy import select
 
@@ -86,12 +93,43 @@ def mail_jobs() -> None:
         db.commit()
 
 
+DEMO_PRINCIPAL = ("HTTP", "doku.vamireo.example", "VAMIREO.EXAMPLE")
+
+
+def demo_keytab() -> bytes:
+    """MIT-Keytab 0x0502 mit zwei AES-Einträgen; Schlüssel sind Zufallszahlen (synthetisch)."""
+    service, host, realm = DEMO_PRINCIPAL
+    out = b"\x05\x02"
+    for enctype, size in ((18, 32), (17, 16)):
+        rec = struct.pack(">HH", 2, len(realm)) + realm.encode()
+        for part in (service, host):
+            rec += struct.pack(">H", len(part)) + part.encode()
+        key = os.urandom(size)
+        rec += struct.pack(">IIBHH", 1, 0, 2, enctype, len(key)) + key
+        out += struct.pack(">i", len(rec)) + rec
+    return out
+
+
+def windows_login() -> None:
+    with get_sessionmaker()() as db:
+        admin = db.execute(select(User).where(User.username == "demo.admin")).scalar_one()
+        if Role.DIRECTORY_ADMIN.value not in admin.role_names:
+            admin.roles = [*admin.roles, UserRole(role=Role.DIRECTORY_ADMIN.value)]
+            db.commit()
+    target = os.environ.get("LH_KERBEROS_KEYTAB")
+    if target and not (Path(target).exists() and Path(target).stat().st_size):
+        Path(target).parent.mkdir(parents=True, exist_ok=True)
+        Path(target).write_bytes(demo_keytab())
+        print("Synthetische Keytab angelegt:", target)
+
+
 def main() -> int:
     if get_settings().environment == "production":
         print("Fehler: Demodaten sind in Produktion nicht erlaubt.", file=sys.stderr)
         return 1
     try:
         mail_jobs()
+        windows_login()
     except Fail as exc:
         print("Fehler:", exc, file=sys.stderr)
         return 1

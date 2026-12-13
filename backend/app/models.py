@@ -643,6 +643,21 @@ class AppSetting(Base):
     updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
 
 
+class KerberosReplay(Base):
+    """Bereits verwendete Kerberos-Tickets (Hash), damit jedes nur einmal gilt (TA-SSO22).
+
+    Einträge älter als die Zeittoleranz von Kerberos (5 Minuten) werden beim nächsten Login
+    gelöscht; aufbewahrt wird nur der SHA-256-Hash, nie das Ticket.
+    """
+
+    __tablename__ = "kerberos_replay"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    __table_args__ = (Index("ix_kerberos_replay_seen_at", "seen_at"),)
+
+
 # ================================================================ Kontakte (Klientenakte)
 
 

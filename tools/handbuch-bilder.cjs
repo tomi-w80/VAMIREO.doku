@@ -12,6 +12,10 @@
  *
  * demo.admin richtet dabei die Zwei-Faktor-Anmeldung ein (HL-401); den Code berechnet das Skript
  * selbst aus dem angezeigten Demo-Schlüssel. Deshalb nur gegen eine frisch angelegte Datenbank.
+ *
+ * Bilder der Windows-Anmeldung (HL-403): API mit LH_LDAP=ad und LH_KERBEROS_KEYTAB starten
+ * (tools/handbuch_demodaten.py legt dort eine synthetische Keytab an). Der Schritt
+ * „windows-anmeldung“ schaltet sie in Sys ein, danach zeigt „anmeldung-windows“ die Anmeldeseite.
  */
 const { chromium } = require("playwright");
 const crypto = require("crypto");
@@ -40,7 +44,7 @@ async function login(p, user) {
   await p.goto(BASE);
   await p.getByLabel("Benutzername").fill(user);
   await p.getByLabel("Passwort").fill(PW);
-  await p.getByRole("button", { name: "Anmelden" }).click();
+  await p.getByRole("button", { name: "Anmelden", exact: true }).click();
   await p.locator("#sidebar").waitFor();
   await p.waitForTimeout(1200);
 }
@@ -134,7 +138,7 @@ async function step(label, fn) {
   await p.goto(BASE);
   await p.getByLabel("Benutzername").fill("demo.admin");
   await p.getByLabel("Passwort").fill(PW);
-  await p.getByRole("button", { name: "Anmelden" }).click();
+  await p.getByRole("button", { name: "Anmelden", exact: true }).click();
   await p.getByRole("button", { name: "Einrichtung starten" }).click();
   await p.locator(".mfa-qr").waitFor();
   const secret = (await p.locator(".mfa-secret").textContent()).replace(/\s/g, "");
@@ -180,6 +184,30 @@ async function step(label, fn) {
     await p.getByRole("table").waitFor();
     await shot(p, "audit-protokoll");
   });
+  await step("windows-anmeldung", async () => {
+    await nav(p, "Verzeichnisdienst (LDAP)", "Anbindungen");
+    const kopf = p.getByRole("heading", { name: "Windows-Anmeldung" });
+    await kopf.waitFor();
+    await p.getByLabel("Windows-Anmeldung einschalten").check();
+    await p.getByLabel("Kerberos-Bereich (Realm)").fill("vamireo.example");
+    await p.getByRole("region", { name: "Windows-Anmeldung" }).getByRole("button", { name: "Speichern" }).click();
+    await p.getByText("Gespeichert.").waitFor();
+    // Ende des Bereichs mit der Keytab-Tabelle und der Rückmeldung zeigen
+    await p.getByRole("region", { name: "Windows-Anmeldung" }).evaluate((el) => el.scrollIntoView({ block: "end" }));
+    await p.evaluate(() => window.scrollBy(0, 16));
+    await shot(p, "windows-anmeldung");
+  });
+  await p.context().close();
+
+  // Anmeldeseite mit eingeschalteter Windows-Anmeldung; der automatische Versuch scheitert hier
+  // ohne Ticket, die normale Anmeldung bleibt stehen.
+  p = await page(b);
+  await step("anmeldung-windows", async () => {
+    await p.goto(BASE);
+    await p.getByRole("button", { name: "Mit Windows-Anmeldung anmelden" }).waitFor();
+    await p.waitForTimeout(800);
+    await shot(p, "anmeldung-windows");
+  });
   await p.context().close();
 
   // Spätere Anmeldung: zweiter Schritt mit dem Code aus der App
@@ -188,7 +216,7 @@ async function step(label, fn) {
     await p.goto(BASE);
     await p.getByLabel("Benutzername").fill("demo.admin");
     await p.getByLabel("Passwort").fill(PW);
-    await p.getByRole("button", { name: "Anmelden" }).click();
+    await p.getByRole("button", { name: "Anmelden", exact: true }).click();
     await p.getByRole("heading", { name: "Anmeldung bestätigen" }).waitFor();
     await shot(p, "anmeldung-bestaetigen");
   });

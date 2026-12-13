@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError, formatDate, type AdminUser, type Me } from "../../api";
 import { RoleChecks } from "./AdminUsers";
 import { Section } from "./common";
+import { WindowsLoginSection } from "./WindowsLogin";
 
 export type DirectoryStatus = {
   enabled: boolean;
@@ -56,6 +57,7 @@ export function AdminDirectory({ me }: { me: Me }) {
           <p className="muted">Einstellungen und Verbindungstest sieht nur die Verzeichnisadministration.</p>
         )}
       </Section>
+      {isDirectoryAdmin && <WindowsLoginSection />}
       {status.enabled && isSystemAdmin && <DirectoryImport me={me} />}
       {status.enabled && isSystemAdmin && <DirectorySync />}
     </>

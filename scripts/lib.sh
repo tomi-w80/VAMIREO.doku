@@ -6,6 +6,7 @@
 #   DOKU_COMPOSE_FILES            Compose-Dateien, durch Leerzeichen getrennt (Standard: compose.yaml)
 #   DOKU_BACKUP_PASSPHRASE_FILE   Passphrase für Sicherungen und Übergabedatei
 #                                 (Standard: secrets/backup-passphrase)
+#   DOKU_KERBEROS_KEYTAB          Keytab der Windows-Anmeldung (Standard: secrets/kerberos.keytab)
 #   DOKU_BUILD                    0 = Abbilder nicht bauen (bereits gebaut oder geladen)
 #   DOKU_WAIT_TIMEOUT             Sekunden für den Start aller Dienste (Standard: 600)
 #   DOKU_SERVICES                 nur diese Dienste starten, durch Leerzeichen getrennt
@@ -29,8 +30,20 @@ warn() { printf 'Hinweis: %s\n' "$*" >&2; }
 die() { printf 'Fehler: %s\n' "$*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "Programm '$1' fehlt (${2:-bitte installieren})."; }
 
+# Keytab der Windows-Anmeldung (HL-403): Docker-Secret aus secrets/kerberos.keytab. Die IT legt
+# sie dort ab; eine leere Datei heißt „nicht eingerichtet“. Lesbar (0644), damit der Container-
+# Benutzer sie lesen kann; geschützt ist sie über das Verzeichnis secrets/ (0700).
+KEYTAB_FILE="${DOKU_KERBEROS_KEYTAB:-$ROOT/secrets/kerberos.keytab}"
+ensure_keytab() {
+  [ -e "$KEYTAB_FILE" ] && return 0
+  mkdir -p "$(dirname "$KEYTAB_FILE")"
+  : > "$KEYTAB_FILE"
+  chmod 644 "$KEYTAB_FILE"
+}
+
 compose() {
   local args=() f
+  ensure_keytab
   for f in "${COMPOSE_FILES[@]}"; do args+=(-f "$f"); done
   docker compose "${args[@]}" --env-file "$ENV_FILE" "$@"
 }
