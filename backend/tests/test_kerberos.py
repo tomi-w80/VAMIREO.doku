@@ -218,6 +218,7 @@ def test_without_ticket_asks_for_negotiate(client, db, keytab, ad):
     response = client.post("/api/auth/kerberos", headers=LOGIN)
     assert response.status_code == 401
     assert response.headers["www-authenticate"] == "Negotiate"
+    assert response.json()["code"] == "negotiate"
 
 
 def test_ntlm_and_garbage_are_rejected_and_logged(client, db, keytab, ad):

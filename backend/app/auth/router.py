@@ -293,7 +293,7 @@ def login_kerberos(request: Request, response: Response, db: DbSession):  # noqa
     scheme, _, value = request.headers.get("authorization", "").partition(" ")
     if scheme.lower() != "negotiate" or not value.strip():
         return JSONResponse(
-            {"detail": "Windows-Anmeldung wird angefordert."},
+            {"detail": "Windows-Anmeldung wird angefordert.", "code": "negotiate"},
             status_code=status.HTTP_401_UNAUTHORIZED,
             headers=_NEGOTIATE,
         )

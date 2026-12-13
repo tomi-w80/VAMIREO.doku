@@ -37,6 +37,18 @@ const MEMBERS = [
   { guid: "g3", login: "anna", display_name: "Anna Beispiel", email: null, user_id: null, local_user_id: "anna" },
 ];
 
+const KERBEROS_OFF = {
+  enabled: false,
+  realm: "",
+  auto_login: true,
+  version: 0,
+  active: false,
+  keytab_present: false,
+  keytab_entries: [],
+  service_principal: null,
+  problems: [],
+};
+
 afterEach(() => vi.restoreAllMocks());
 
 describe("Active Directory", () => {
@@ -52,6 +64,7 @@ describe("Active Directory", () => {
       const url = String(input);
       if (url.endsWith("/admin/directory/test") && init?.method === "POST")
         return json({ ok: false, message: "Der Domänencontroller ist nicht erreichbar.", group_dn: null, members: null });
+      if (url.endsWith("/admin/kerberos")) return json(KERBEROS_OFF);
       return json({
         enabled: true,
         host: "ad01.wfb-weddersleben.local",

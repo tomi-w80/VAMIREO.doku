@@ -753,3 +753,52 @@ export function formatAddress(c: {
   if (!text) return c.district || null;
   return c.district ? `${text} (${c.district})` : text;
 }
+
+/** Nach bewusstem Abmelden keine automatische Windows-Anmeldung (TA-SSO25). */
+export const NO_AUTO_WINDOWS_LOGIN = "vamireo-doku.no-auto-windows-login";
+
+export function rememberNoAutoWindowsLogin(on: boolean) {
+  try {
+    if (on) sessionStorage.setItem(NO_AUTO_WINDOWS_LOGIN, "1");
+    else sessionStorage.removeItem(NO_AUTO_WINDOWS_LOGIN);
+  } catch {
+    // ohne Sitzungsspeicher (z. B. privates Fenster) einfach weiter
+  }
+}
+
+export function noAutoWindowsLogin(): boolean {
+  try {
+    return sessionStorage.getItem(NO_AUTO_WINDOWS_LOGIN) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export type WindowsLoginAvailability = { available: boolean; auto_login: boolean };
+
+/**
+ * Windows-Anmeldung (HL-403): Der Server antwortet zuerst mit 401 „Negotiate“; ein Browser auf
+ * einem Domänenrechner sendet daraufhin selbst das Kerberos-Ticket. Der Kopf X-VAMIREO-Login
+ * zeigt dem Server, dass die Anfrage von dieser Seite kommt (TA-SSO26).
+ */
+export async function windowsLogin(): Promise<Me> {
+  let response: Response;
+  try {
+    response = await fetch("/api/auth/kerberos", {
+      method: "POST",
+      headers: { Accept: "application/json", "X-VAMIREO-Login": "1" },
+      credentials: "same-origin",
+    });
+  } catch {
+    throw new ApiError(0, "Server nicht erreichbar. Bitte Verbindung prüfen.");
+  }
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message =
+      response.status === 401 && (body as { code?: string } | null)?.code === "negotiate"
+        ? "Dieser Rechner hat keine Windows-Anmeldung mitgeschickt. Bitte mit Benutzername und Passwort anmelden."
+        : errorMessage(response.status, body);
+    throw new ApiError(response.status, message);
+  }
+  return body as Me;
+}
