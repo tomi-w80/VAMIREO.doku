@@ -1,6 +1,6 @@
 # Testplan
 
-Stand: VAMIREO.doku 0.4.0. Der Plan beschreibt, was wo geprüft wird – vorhanden und
+Stand: VAMIREO.doku 0.5.0. Der Plan beschreibt, was wo geprüft wird – vorhanden und
 geplant. Ergebnisse je Version stehen im [`TESTREPORT.md`](TESTREPORT.md), die Zuordnung von
 Anforderungen zu Tests in der [`ANFORDERUNGSMATRIX.md`](ANFORDERUNGSMATRIX.md).
 
@@ -56,6 +56,14 @@ cd backend && pytest
     HL-413): ausgeschaltet ohne Netzzugriff, Aufbau der Anfrage, Fehlercodes, Zeitlimit,
     Signatur der Rückmeldungen. Ein echter Versand ist damit **nicht** geprüft (Nr. 74);
   - Sicherheits-Header im Proxy (`test_proxy_header.py`, HL-410): liest `frontend/nginx.conf`.
+- Seit 0.5.0 zusätzlich: Windows-Anmeldung über Kerberos (`test_kerberos.py`, HL-403). Echte
+  Tickets stellt ein lokaler MIT-KDC aus (`tests/kdc.py`, Bereich `VAMIREO.TEST`): Anmeldung mit
+  SPNEGO und reinem Kerberos, Anlage und Zuordnung über das AD, Wiederholung desselben Tickets,
+  fremder Bereich, NTLM, Keytab mit nur RC4, fehlende Keytab, ausgeschaltete Funktion, Konflikt
+  mit lokalem Konto, AD nicht erreichbar, Begrenzung der Versuche, keine Sys-Rechte, Audit ohne
+  Namen, Einstellungen nur für die Verzeichnisadministration; dazu die Anleitung (HL-506). Ohne
+  KDC (`krb5kdc` fehlt) werden die Ticket-Tests übersprungen; in der CI ist `LH_TEST_KDC=required`
+  gesetzt, dort schlagen sie dann fehl. Frontend: `Login.test.tsx`, `admin/WindowsLogin.test.tsx`.
 
 ### 1.2 Migrationen
 
@@ -151,18 +159,17 @@ Braucht einen laufenden Stapel mit Demodaten (`seed-demo`), Ablauf in
 
 ## 2. Geplant – noch nicht vorhanden
 
-Diese Prüfungen gibt es in 0.4.0 **noch nicht**. Sie kommen mit den genannten Versionen
-([`ENTWICKLUNGSPLAN.md`](ENTWICKLUNGSPLAN.md)).
-
-| Prüfung | Inhalt | Anforderung | Version |
-|---|---|---|---|
-| Kerberos | Anmeldung über Kerberos (nur AES, ohne Sys-Rechte) | HL-403 | 0.5.0 |
+Alle bis 1.0.0 geplanten automatischen Prüfungen sind seit 0.5.0 vorhanden. Mit 1.0.0 kommen
+nur die manuellen Prüfungen der Umstellung hinzu (§3, HL-701).
 
 ## 3. Manuelle Prüfungen
 
 - Jedes neue oder geänderte Handbuchbild vor dem Einchecken ansehen (nur Demodaten).
 - Vor einer Version: Abnahmetests nach Pflichtenheft §13 im Testreport abhaken (HL-602).
 - Vor 1.0.0: Stichprobe der Projektleitung nach der Übernahme (HL-701 Schritt 5).
+- Vor 1.0.0: Windows-Anmeldung auf dem Terminalserver und einem Rechner der Domäne mit der
+  echten Keytab (`docs/INSTALLATION.md` 15.7). Der lokale KDC der Tests ersetzt das Active
+  Directory nicht.
 - Vor 1.0.0: Installation der App auf echten Geräten (TA-W04, HL-408): Android mit Chrome,
   iPhone/iPad mit Safari („Zum Home-Bildschirm“), Windows oder macOS mit Chrome/Edge. Je Gerät:
   installieren, anmelden mit Zwei-Faktor (TA-W05), Schnelldokumentation ohne Verbindung,

@@ -1,6 +1,6 @@
 # VAMIREO.doku – Benutzerhandbuch
 
-Stand: Version 0.4.0 · 12.12.2026
+Stand: Version 0.5.0 · 13.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.doku so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -52,6 +52,16 @@ Smartphone erscheint nur die Anmeldung.
 **Mit dem Windows-Konto:** Ist Ihr Konto mit dem Active Directory verbunden, melden Sie sich mit Ihrem
 Windows-Anmeldenamen (z. B. `mmeyer`) und Ihrem Windows-Passwort an. Ein eigenes VAMIREO-Passwort gibt
 es dann nicht; das Passwort ändern Sie wie gewohnt in Windows.
+
+**Windows-Anmeldung ohne Passwort:** Auf dem Terminalserver und auf Rechnern der Einrichtung kann
+VAMIREO.doku Sie mit Ihrer Windows-Anmeldung anmelden, ohne dass Sie etwas eingeben. Hat die
+Administration das eingerichtet, erscheint auf der Anmeldeseite oben die Schaltfläche **Mit
+Windows-Anmeldung anmelden**. Meist geschieht die Anmeldung schon beim Öffnen der Seite von selbst.
+Klappt sie nicht, zum Beispiel auf dem Smartphone oder einem privaten Rechner, melden Sie sich wie
+gewohnt mit Benutzername und Passwort an. Nach dem **Abmelden** meldet die Seite Sie nicht sofort
+wieder an; mit der Schaltfläche geht es bei Bedarf wieder.
+
+![Die Anmeldeseite mit der Schaltfläche „Mit Windows-Anmeldung anmelden“ über der Anmeldung mit Benutzername und Passwort (Demodaten)](bilder/anmeldung-windows.jpg)
 
 **Mit einem VAMIREO-Konto:** Haben Sie ein Startpasswort per E-Mail erhalten, verlangt VAMIREO bei der
 ersten Anmeldung ein neues Passwort. Erst danach können Sie arbeiten. Löschen Sie die E-Mail mit dem
@@ -364,6 +374,9 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.5.0** – Kapitel 2 „Anmelden und Abmelden“ um die Windows-Anmeldung ohne Passwort auf
+  dem Terminalserver und auf Rechnern der Einrichtung ergänzt (neues Bildschirmfoto:
+  anmeldung-windows).
 - **Version 0.4.0** – Das Handbuch steht jetzt in der Anwendung statt als PDF, durchsuchbar, mit
   Inhaltsverzeichnis und Druckansicht. Es ist in zwei Handbücher geteilt: dieses Benutzerhandbuch
   (bisher Teil A bis C) und das Administrationshandbuch (bisher Teil D „Verwaltung (sys)“). Neues

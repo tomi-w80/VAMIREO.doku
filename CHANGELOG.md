@@ -9,6 +9,24 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.5.0] - 2026-12-13 – Windows-Anmeldung über Kerberos
+
+### Hinzugefügt
+
+- Windows-Anmeldung über Kerberos für den Terminalserver und Rechner der Domäne: „Mit Windows-Anmeldung anmelden“ auf der Anmeldeseite, auf Wunsch automatisch beim Öffnen; nach bewusstem Abmelden kein sofortiger neuer Versuch (HL-403, ADR 0020).
+- sys → Anbindungen → Verzeichnisdienst (LDAP): Abschnitt „Windows-Anmeldung“ mit Zustand, Hinweisen, Kerberos-Bereich und den Einträgen der Keytab (ohne Schlüssel); nur für die Verzeichnisadministration.
+- Anleitung zur Einrichtung in `docs/INSTALLATION.md` Abschnitt 15 (DNS, SPN, Keytab nur mit AES, nginx, Browser-Freigabe, Fehlersuche) und Hinweise für Gruppenrichtlinien im Administrationshandbuch (HL-506, TA-SSO27).
+
+### Geändert
+
+- Das Audit-Protokoll vermerkt bei jeder Anmeldung die Art (Passwort oder Windows).
+- Die Keytab wird als Docker-Secret nur lesbar eingebunden; ohne eingerichtete Windows-Anmeldung legen die Skripte eine leere Datei `secrets/kerberos.keytab` an.
+
+### Sicherheit
+
+- Angenommen werden nur Kerberos-Tickets mit AES aus dem eingestellten Bereich; NTLM, RC4 und DES werden abgelehnt, jedes Ticket gilt nur einmal (Schutz gegen Wiederholung), Fehlversuche zählen zur Begrenzung der Anmeldeversuche.
+- Über Windows angemeldete Konten sind AD-Konten und erhalten wie bisher keine Sys-Rechte (HL-402).
+
 ## [0.4.0] - 2026-12-12 – Handbücher in der App, E-Mail nach VAMIREO.sys, App und Tests
 
 ### Hinzugefügt

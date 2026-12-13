@@ -81,12 +81,19 @@ services:
       LH_LDAP_GROUP: ${LH_LDAP_GROUP:-}
       LH_LDAP_INACTIVE_DAYS: ${LH_LDAP_INACTIVE_DAYS:-30}
       LH_LDAP_SYNC_HOURS: ${LH_LDAP_SYNC_HOURS:-6}
+      # Windows-Anmeldung über Kerberos (HL-403, ADR 0020): Keytab als Docker-Secret; ein/aus in Sys
+      LH_KERBEROS_KEYTAB: /run/secrets/kerberos.keytab
+      LH_KERBEROS_SERVICE_PRINCIPAL: ${LH_KERBEROS_SERVICE_PRINCIPAL:-}
+      # Wiederholungssperre der Kerberos-Bibliothek im beschreibbaren /tmp
+      KRB5RCACHEDIR: /tmp
       LH_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       TZ: UTC
     volumes:
       - files:/data/files
       # Zertifikate für die AD-Verbindung (z. B. certs/ad01.pem), nur lesbar
       - ./certs:/etc/vamireo/certs:ro
+    secrets:
+      - { source: kerberos_keytab, target: kerberos.keytab }
     # intern: Datenbank, Virenscanner, Spracherkennung; egress: SMTP, AD, WhatsApp (HL-501)
     networks: [intern, egress]
     read_only: true
@@ -188,3 +195,9 @@ volumes:
   db-data:
   files:
   clamav-db:
+
+secrets:
+  # Keytab des Dienstkontos für die Windows-Anmeldung (HL-403); leer = nicht eingerichtet.
+  # scripts/install und scripts/update legen die leere Datei an.
+  kerberos_keytab:
+    file: ${DOKU_KERBEROS_KEYTAB:-./secrets/kerberos.keytab}

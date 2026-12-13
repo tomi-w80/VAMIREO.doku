@@ -136,7 +136,7 @@ export function Login({ notice, onLoggedIn }: Props) {
             )}
             <button
               type="submit"
-              className={windows?.available ? "secondary" : "primary"}
+              className={windows?.available ? "primary secondary" : "primary"}
               disabled={busy || windowsBusy}
             >
               {busy ? "Anmeldung läuft …" : "Anmelden"}

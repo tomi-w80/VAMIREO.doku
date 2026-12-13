@@ -6,6 +6,71 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 
 ---
 
+## Version 0.5.0
+
+| | |
+|---|---|
+| Version | 0.5.0 |
+| Stand | Branch `claude/doku-0.5.0` |
+| Datum | 13.12.2026 |
+| CI-Lauf | folgt mit dem Pull Request |
+| Geprüft von | Claude Code (lokal); Abnahme durch die Projektleitung steht aus |
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Backend-Lint | `cd backend && ruff check . && ruff format --check .` | bestanden | – |
+| Backend-Tests mit SQLite | `cd backend && pytest` (lokaler MIT-KDC vorhanden) | bestanden | 652 / 21 / 0 |
+| Backend-Tests mit PostgreSQL | `LH_TEST_DATABASE_URL=… LH_TEST_KDC=required pytest`, lokal PostgreSQL 16, ohne Mailpit | bestanden bis auf die Versionsprüfung (siehe unten) | 669 / 3 / 1 |
+| Neue Tests 0.5.0 (Teil der Backend-Tests) | `test_kerberos.py` mit echten Tickets des lokalen KDC | bestanden | 25 / 0 / 0 |
+| Migrationen | `alembic upgrade head`, `alembic check`, `downgrade 0002`, `upgrade head` auf PostgreSQL | bestanden | – |
+| Frontend (Lint, Typprüfung, Tests, Build) | `cd frontend && …` | bestanden | 176 / 0 / 0 (24 Dateien), neu `Login.test.tsx`, `admin/WindowsLogin.test.tsx` |
+| ShellCheck | Dateiliste wie im CI-Job `skripte` | bestanden | 0 Befunde |
+| Trivy (Abhängigkeiten, Secrets, Konfiguration; HIGH/CRITICAL) | Trivy 0.77.0, `trivy fs` wie im CI-Job | bestanden | 0 Befunde |
+| Docker-Images, Teststapel mit Compose, E2E im Stapel, Probelauf | CI-Jobs `compose`, `e2e`, `images`, `probelauf` | lokal nicht ausgeführt: Die Paketquellen von Debian sind in dieser Umgebung gesperrt, die Images lassen sich nicht bauen. Neu ist eine Bau-Stufe für `gssapi` im API-Image; das prüft erst die CI | – |
+| Ticket-Tests in der CI | CI-Job `backend` mit `LH_TEST_KDC=required` | lokal bestanden, in der CI noch nicht gelaufen | – |
+
+**PostgreSQL-Version:** Wie bei 0.4.0 stand lokal nur PostgreSQL 16 zur Verfügung; deshalb schlägt
+nur die Prüfung „Server-Version mindestens 17“ (HL-201) in `test_grundschema.py` fehl. In der CI
+läuft PostgreSQL 17.
+
+**Einmaliger Ausfall:** Im ersten vollständigen Lauf mit PostgreSQL schlug zusätzlich
+`test_care_and_pdf.py::test_pdf_respects_permissions_and_marks_drafts` fehl. Einzeln, mit den
+vorangehenden Testdateien und in einem zweiten vollständigen Lauf war er grün; die Ursache ist
+nicht geklärt. Der Test betrifft nicht die Änderungen von 0.5.0.
+
+**Simulation:** Die Tickets stellt ein lokaler MIT-KDC aus (`tests/kdc.py`, Bereich
+`VAMIREO.TEST`), das Active Directory ist nachgebildet. Eine Anmeldung mit einem echten
+Windows-Ticket aus dem AD der Einrichtung ist damit **nicht** geprüft; das ist ein manueller Test
+vor 1.0.0 (TESTPLAN §3).
+
+### Handbuchbilder
+
+Neu: `windows-anmeldung` (sys → Verzeichnisdienst, Abschnitt Windows-Anmeldung mit Keytab) und
+`anmeldung-windows` (Anmeldeseite mit „Mit Windows-Anmeldung anmelden“), erzeugt mit
+`tools/handbuch-bilder.cjs` gegen Demodaten mit einer synthetischen Keytab (zufällige Schlüssel)
+und einzeln angesehen. Die übrigen Bilder sind unverändert.
+
+### Abnahmetests nach Pflichtenheft §13
+
+Wie 0.4.0. Betroffen von 0.5.0 sind:
+
+| Abnahmetest | Ergebnis 0.5.0 | Bemerkung |
+|---|---|---|
+| AT-03 LDAP-Berechtigung | bestanden (automatisch) | zusätzlich Windows-Anmeldung: nur mit Mitgliedschaft in der VAMIREO-Gruppe, Anlage und Zuordnung wie bei der AD-Anmeldung, Ablehnung bei fremdem Bereich, Wiederholung und NTLM |
+| AT-14 PDF-Ausgabe | bestanden | ein einmaliger, nicht reproduzierbarer Ausfall (siehe oben) |
+| AT-20 Sicherheit | bestanden | zusätzlich: nur AES, Schutz gegen Wiederholung, keine Sys-Rechte für Windows-Konten, Audit ohne Namen |
+
+### Bekannte Abweichungen und offene Punkte
+
+- Windows-Anmeldung mit dem echten AD, auf dem Terminalserver und mit Gruppenrichtlinien: manueller
+  Test vor 1.0.0.
+- Installation der App auf echten Geräten (TA-W04): manueller Test vor 1.0.0.
+- WhatsApp: nur Simulation (Nr. 74).
+
+---
+
 ## Version 0.4.0
 
 | | |

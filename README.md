@@ -12,11 +12,11 @@ Module bleiben im Gesamtsystem und sind von der Herauslösung nicht betroffen.
 
 ## Status
 
-**Version 0.4.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
+**Version 0.5.0 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
 der Umstellung (Plan in [`docs/ANFORDERUNG_HERAUSLOESUNG.md`](docs/ANFORDERUNG_HERAUSLOESUNG.md),
 Abschnitt 7). Bis dahin läuft VAMIREO.doku weiter im Gesamtsystem.
 
-Vorhanden in 0.4.0:
+Vorhanden in 0.5.0:
 
 - Alle Funktionen der Betreuungsdokumentation und der Verwaltung (sys) wie in VAMIREO 0.37.5,
   ohne VAMIREO.erp und VAMIREO.project
@@ -44,10 +44,12 @@ Vorhanden in 0.4.0:
   Teststapel mit Compose, E2E mit Playwright und axe (Desktop hell/dunkel, Telefon, Tablet,
   offline), Probelauf für Übernahme, Sicherung und Wiederherstellung, ShellCheck, Trivy für
   Repository und Images
+- Windows-Anmeldung über Kerberos für den Terminalserver und Rechner der Domäne (nur AES, ohne
+  Sys-Rechte); Einrichtung in [`docs/INSTALLATION.md`](docs/INSTALLATION.md) Abschnitt 15
 
 Noch **nicht** vorhanden (geplante Version):
 
-- Windows-Anmeldung über Kerberos für den Terminalserver (0.5.0)
+- Umstellung und Echtbetrieb (1.0.0)
 
 Alle Punkte von Nr. 71 sind entschieden; (e): Der Host der Einrichtung hat ausreichend
 Kapazität, auch für die lokale Spracherkennung

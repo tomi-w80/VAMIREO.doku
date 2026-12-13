@@ -1,6 +1,6 @@
 # VAMIREO.doku – Administrationshandbuch
 
-Stand: Version 0.4.0 · 12.12.2026
+Stand: Version 0.5.0 · 13.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -69,6 +69,31 @@ sys → Anbindungen → **Verzeichnisdienst (LDAP)**:
   mehr anmelden und wird nach 30 Tagen auch in VAMIREO.doku gesperrt. **Jetzt abgleichen** startet den
   Abgleich von Hand.
 - Einstellungen und **Verbindung testen** sieht nur die Verzeichnisadministration.
+
+### Windows-Anmeldung
+
+Auf dem Terminalserver und auf Rechnern der Domäne meldet VAMIREO.doku die Person mit ihrer
+Windows-Anmeldung an (Kerberos, ohne Passworteingabe). Den Bereich **Windows-Anmeldung** auf derselben
+Seite sieht und ändert nur die **Verzeichnisadministration**:
+
+- **Zustand:** ausgeschaltet, eingeschaltet und nutzbar, oder eingeschaltet, aber nicht nutzbar.
+  Darüber stehen **Hinweise zur Einrichtung**, wenn etwas fehlt: Active Directory nicht eingeschaltet,
+  kein Kerberos-Bereich, keine Keytab, kein Dienstprinzipal `HTTP/…`, nur RC4- oder DES-Schlüssel,
+  Bereich der Keytab passt nicht.
+- **Windows-Anmeldung einschalten**, **Kerberos-Bereich (Realm)** (z. B. `FIRMA.LOCAL`, wird in
+  Großbuchstaben gespeichert) und **Beim Öffnen der Anmeldeseite automatisch anmelden**. Speichern
+  wird im Audit-Protokoll festgehalten. Hat inzwischen jemand anderes gespeichert, erscheint ein
+  Hinweis; dann die Seite neu laden.
+- **Keytab:** Prinzipal, Schlüsselversion und Verschlüsselungsart jedes Eintrags. Die Schlüssel
+  selbst zeigt VAMIREO.doku nie an. Einträge mit RC4 oder DES sind als „unsicher, wird nicht
+  verwendet“ markiert.
+
+Erst wenn der Zustand „eingeschaltet und nutzbar“ lautet, erscheint auf der Anmeldeseite die
+Schaltfläche **Mit Windows-Anmeldung anmelden**. Konten aus der Windows-Anmeldung sind AD-Konten:
+gleiche Zugangsgruppe, beim ersten Mal ein Konto ohne Rollen, keine Sys-Rechte. Die Keytab legt der
+Betrieb auf dem Server ab (Teil B, Kapitel B5).
+
+![Sys → Verzeichnisdienst: Bereich Windows-Anmeldung mit Zustand, Kerberos-Bereich und Keytab ohne Schlüssel (Demodaten)](bilder/windows-anmeldung.jpg)
 
 ## A4. E-Mail-Versand
 
@@ -277,6 +302,38 @@ Demodaten (`python -m app.cli seed-demo`) sind im Betrieb gesperrt.
   Tagen (Standard 30) gesperrt (Nr. 46).
 - Einstellungen ansehen und Verbindung testen nur mit der Rolle Verzeichnis-Administration.
 
+### Windows-Anmeldung über Kerberos (HL-403, ADR 0020)
+
+- Für Terminalserver und Domänen-PCs: Der Browser sendet ein Kerberos-Ticket (SPNEGO, Kopf
+  `Authorization: Negotiate`), die API prüft es mit der **Keytab** des Dienstkontos. Nur Kerberos mit
+  AES; NTLM wird abgewiesen. Voraussetzung ist die AD-Anbindung oben.
+- **Keytab:** `secrets/kerberos.keytab` auf dem Server, im Container als Docker-Secret unter
+  `/run/secrets/kerberos.keytab`. `scripts/install` und `scripts/update` legen eine leere Datei an;
+  leer heißt „nicht eingerichtet“. Nie ins Git, nie in die Datenbank. Nach dem Austausch:
+  `docker compose --env-file .env up -d --force-recreate api`.
+- `LH_KERBEROS_SERVICE_PRINCIPAL` in `.env`, z. B. `HTTP/doku.example.org@FIRMA.LOCAL`; leer = jeder
+  `HTTP/`-Eintrag der Keytab.
+- Ein/aus, Kerberos-Bereich und automatische Anmeldung stellt die Verzeichnisadministration in
+  Sys ein (Kapitel A3). Ohne Einrichtung antwortet `/api/auth/kerberos` mit 404.
+- Jedes Ticket gilt nur einmal (Wiederholungssperre in der Datenbank, zusätzlich in der
+  Kerberos-Bibliothek). Fehlversuche zählen zur Anmeldebremse; im Audit-Protokoll stehen
+  `auth.login` mit der Anmeldeart `kerberos` und Fehlversuche mit Grund, ohne Ticket.
+- Einrichtung im AD (SPN, Keytab mit `ktpass … /crypto AES256-SHA1`), DNS als A-Record und
+  Fehlersuche: `INSTALLATION.md`, Abschnitt 15.
+
+**Browser-Einstellungen per Gruppenrichtlinie (TA-SSO27).** Browser senden das Ticket nur an
+freigegebene Adressen. Die IT verteilt für Terminalserver und Domänen-PCs:
+
+| Browser | Einstellung | Wert |
+|---|---|---|
+| Microsoft Edge | Richtlinie `AuthServerAllowlist` (Administrative Vorlagen → Microsoft Edge → HTTP-Authentifizierung) | Adresse ohne `https://`, z. B. `doku.example.org` |
+| Google Chrome | Richtlinie `AuthServerAllowlist` (Administrative Vorlagen → Google Chrome → HTTP-Authentifizierung) | wie bei Edge |
+| Edge, Chrome, Windows | Zonenzuweisung: Adresse in die Zone **Lokales Intranet** (Richtlinie „Liste der Site-zu-Zonen-Zuweisungen“, Wert `1`) | `https://doku.example.org` |
+| Mozilla Firefox | Richtlinie `Authentication` → `SPNEGO` bzw. Einstellung `network.negotiate-auth.trusted-uris` | `https://doku.example.org` |
+
+NTLM nicht freigeben (`AuthNegotiateDelegateAllowlist` ist nicht nötig, Weiterleitung von
+Anmeldedaten wird nicht gebraucht).
+
 ## B6. Proxy und Client-Adresse
 
 - Der vorgeschaltete nginx der Einrichtung beendet TLS und leitet an `DOKU_BIND:DOKU_PORT`
@@ -463,6 +520,9 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.5.0** – Kapitel A3 um den Bereich „Windows-Anmeldung“ ergänzt (neues Bildschirmfoto:
+  windows-anmeldung), Kapitel B5 um Betrieb, Keytab und die Browser-Einstellungen per
+  Gruppenrichtlinie für die Windows-Anmeldung über Kerberos.
 - **Version 0.4.0** – Erste Fassung als eigenes Handbuch in der Anwendung. Teil A aus Teil D
   „Verwaltung (sys)“ des bisherigen Handbuchs (Kapitel A1–A7); Kapitel A4 „E-Mail-Versand“ um
   Mailserver, Testmail, Vorlagen und Versandprotokoll ergänzt (neues Bildschirmfoto: mailserver), Kapitel A5 „Einstellungen“ um den

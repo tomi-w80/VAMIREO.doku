@@ -51,14 +51,18 @@ Netze:
 |---|---|---|
 | `intern` | `internal: true` (kein Internet), fester Bereich `DOKU_INTERN_SUBNET` (Standard `172.30.71.0/24`) | proxy, api, worker, db, clamav, stt |
 | `edge` | nur für den veröffentlichten Port; fester Bereich `DOKU_EDGE_SUBNET` (Standard `172.30.72.0/24`), damit die Adresse eines nginx auf demselben Host (Gateway `.1`) bekannt ist | proxy |
-| `egress` | ausgehende Verbindungen: SMTP, AD, Kerberos (geplant), WhatsApp | api, worker |
+| `egress` | ausgehende Verbindungen: SMTP, AD, WhatsApp (Kerberos braucht keine Verbindung zum AD: das Ticket wird mit der Keytab geprüft) | api, worker |
 | `updates` | Signatur-Updates des Virenscanners | clamav |
 
 Volumes: `db-data` (Datenbank), `files` (Dateiablage unter `/data/files`), `clamav-db`
 (Virensignaturen). Mit dem Projektnamen heißen sie auf dem Host z. B. `vamireo-doku_files`.
 
-Weitere Compose-Datei: `compose.dev.yaml` (Entwicklung). Die TA sehen zusätzlich
-`compose.test.yaml` vor; sie ist in 0.1.0 noch nicht vorhanden.
+Weitere Compose-Dateien: `compose.dev.yaml` (Entwicklung) und `compose.test.yaml` (Teststapel
+für CI und Probeläufe).
+
+Secret: `kerberos_keytab` aus `secrets/kerberos.keytab` (oder `DOKU_KERBEROS_KEYTAB`), im
+Container `api` nur lesbar unter `/run/secrets/kerberos.keytab`. Ohne Windows-Anmeldung ist die
+Datei leer; `scripts/lib.sh` legt sie bei Bedarf an.
 
 ### Vertrauen in weitergeleitete Header
 
@@ -164,7 +168,7 @@ frontend/
   (nur Einträge mit Adresse, TA-Q01–Q04).
 - Service Worker: speichert nur statische Programmdateien, nie `/api/`-Antworten.
   Ohne Verbindung steht nur die Schnelldokumentation bereit (ADR 0007).
-- Die PWA heißt im Manifest noch „VAMIREO“. Name und Manifest „VAMIREO.doku“ folgen mit HL-408 (0.4.0).
+- Die PWA heißt „VAMIREO.doku“ (eigenes Manifest, HL-408).
 - Farben: Grundfarbe `#0069B4` (Interaktion). **Navigationsfarbe von VAMIREO.doku (TA-F01–F04,
   HL-409):** „Doku-Grün“, fest für alle Reiter und in hellem wie dunklem Modus gleich, weil die
   Leiste immer dunkel ist. Die Werte stehen als Variablen `--nav-*` in den Paletten von
@@ -240,6 +244,10 @@ frontend/
   vor der Bestätigung nur `/auth/mfa/verify` zu, bei Pflichtkonten ohne Einrichtung nur
   `/auth/mfa/setup` und `/activate` (Antwort-Header `X-MFA-Required`). TOTP-Schlüssel mit
   AES-GCM verschlüsselt (`core/crypto.py`), Wiederherstellungscodes als Argon2-Hash.
+- **Windows-Anmeldung (HL-403, ADR 0020):** `POST /api/auth/kerberos` (SPNEGO) prüft das Ticket
+  mit der Keytab (`auth/kerberos.py`, python-gssapi, nur AES, kein NTLM), sperrt Wiederholungen
+  über `kerberos_replay` und legt Konten wie die AD-Anmeldung an (`directory_login.provision`).
+  Die Keytab ist ein Docker-Secret (`/run/secrets/kerberos.keytab`, nur lesbar).
 - **Administrationsrollen (HL-402):** `User.role_names` lässt Administrationsrollen an
   Nicht-Lokalkonten weg; `auth/role_rules.py` lehnt Vergabe an AD-Konten und Mischungen ab.
 - **Nur anfügbar:** Trigger in der Datenbank schützen `audit_events`, `client_history`,
@@ -250,6 +258,5 @@ frontend/
 
 ## 9. Noch nicht vorhanden (laut Entwicklungsplan)
 
-- `e2e/` mit Playwright und axe – 0.4.0 (HL-601); `e2e/uebernahme/` enthält seit 0.2.0 den
-  Probelauf für Übernahme und Sicherung.
-- Kerberos-Anmeldung – 0.5.0.
+- Umstellung und Echtbetrieb – 1.0.0 (HL-701–703). `e2e/` enthält seit 0.4.0 die Browser-Tests
+  mit Playwright und axe, `e2e/uebernahme/` seit 0.2.0 den Probelauf für Übernahme und Sicherung.

@@ -390,3 +390,18 @@ def test_admin_settings_forbidden_for_others(client, make_client, db):
     f.user(db, "pflege", Role.STAFF)
     f.login(other, "pflege")
     assert other.get("/api/admin/kerberos").status_code == 403
+
+
+def test_installation_describes_kerberos_setup():
+    """HL-506: SPN, nur lesbar eingebundene Keytab und A-Record stehen in der Anleitung."""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    with open(os.path.join(root, "docs", "INSTALLATION.md"), encoding="utf-8") as fh:
+        text = fh.read()
+    section = text[text.index("Windows-Anmeldung über Kerberos einrichten") :]
+    assert "setspn -S HTTP/DOMAIN" in section
+    assert "/crypto AES256-SHA1" in section
+    assert "secrets/kerberos.keytab" in section and "nur lesbar" in section
+    assert "A-Record" in section and "kein CNAME" in section
+    with open(os.path.join(root, "compose.yaml"), encoding="utf-8") as fh:
+        compose = fh.read()
+    assert "target: kerberos.keytab" in compose

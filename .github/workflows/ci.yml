@@ -30,11 +30,18 @@ jobs:
         ports: ["1025:1025", "8025:8025"]
     env:
       LH_ENVIRONMENT: test
+      # Windows-Anmeldung mit echten Tickets eines lokalen MIT-KDC (HL-403, tests/kdc.py)
+      LH_TEST_KDC: required
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: MIT Kerberos (Bibliothek für gssapi, KDC für die Tests)
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            libkrb5-dev krb5-kdc krb5-admin-server krb5-user
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: ruff format --check .
@@ -91,6 +98,8 @@ jobs:
       BASE: http://127.0.0.1:8090
     steps:
       - uses: actions/checkout@v4
+      - name: Leere Keytab für die Windows-Anmeldung (nicht eingerichtet, HL-403)
+        run: mkdir -p secrets && touch secrets/kerberos.keytab
       - name: Testkonfiguration aus .env.example erzeugen (nur CI, keine echten Werte)
         run: |
           set -eu
@@ -171,6 +180,8 @@ jobs:
     needs: [backend, frontend, skripte]
     steps:
       - uses: actions/checkout@v4
+      - name: Leere Keytab für die Windows-Anmeldung (nicht eingerichtet, HL-403)
+        run: mkdir -p secrets && touch secrets/kerberos.keytab
       - name: Abbilder bauen
         run: docker compose -f compose.yaml -f compose.test.yaml --env-file .env.example build api proxy
       - name: Probelauf Übernahme, Sicherung und Wiederherstellung (HL-301–308, HL-507)
@@ -193,6 +204,9 @@ jobs:
         run: echo "::notice title=Probelauf echte Quelle::übersprungen – Secret VAMIREO_QUELLE_TOKEN ist nicht eingerichtet."
       - uses: actions/checkout@v4
         if: env.QUELLE_TOKEN != ''
+      - name: Leere Keytab für die Windows-Anmeldung (nicht eingerichtet, HL-403)
+        if: env.QUELLE_TOKEN != ''
+        run: mkdir -p secrets && touch secrets/kerberos.keytab
       - name: VAMIREO 0.37.5 auschecken
         if: env.QUELLE_TOKEN != ''
         uses: actions/checkout@v4
@@ -218,6 +232,8 @@ jobs:
       E2E_BASE_URL: http://127.0.0.1:8090
     steps:
       - uses: actions/checkout@v4
+      - name: Leere Keytab für die Windows-Anmeldung (nicht eingerichtet, HL-403)
+        run: mkdir -p secrets && touch secrets/kerberos.keytab
       - name: Testkonfiguration aus .env.example erzeugen (nur CI, keine echten Werte)
         run: |
           set -eu
@@ -264,6 +280,8 @@ jobs:
       TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
     steps:
       - uses: actions/checkout@v4
+      - name: Leere Keytab für die Windows-Anmeldung (nicht eingerichtet, HL-403)
+        run: mkdir -p secrets && touch secrets/kerberos.keytab
       - name: Images bauen
         run: |
           set -eu

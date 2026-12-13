@@ -1,14 +1,22 @@
 # Datenmodell
 
-Stand: VAMIREO.doku 0.1.0. Quelle: `backend/app/models.py`, Grundmigration
-`backend/migrations/versions/20261212_0001_grundschema.py` und Schema-Abzug
+Stand: VAMIREO.doku 0.5.0. Quelle: `backend/app/models.py`, Grundmigration
+`backend/migrations/versions/20261212_0001_grundschema.py`, die Migrationen danach und der Schema-Abzug
 `backend/migrations/grundschema_0_37_5.sql` (ADR 0015 b).
 
-Die Datenbank hat **40 Tabellen** (dazu `alembic_version` für den Migrationsstand):
+Die Datenbank hat **41 Tabellen** (dazu `alembic_version` für den Migrationsstand):
 - 39 Tabellen wie in VAMIREO 0.37.5 ohne `erp_*` und `prj_*`. Ihre Spalten (Name, Typ, Länge,
   Nullbarkeit) stehen in `backend/tests/fixtures/schema_0_37_5.json`;
   `backend/tests/test_grundschema.py` vergleicht sie mit Modellen und migrierter Datenbank (HL-203).
-- 1 neue Tabelle: `mail_jobs`, die E-Mail-Warteschlange (HL-103).
+- 2 neue Tabellen: `mail_jobs`, die E-Mail-Warteschlange (HL-103), und seit 0.5.0
+  `kerberos_replay` (HL-403).
+
+Migrationen nach der Grundmigration:
+
+| Migration | Version | Änderung |
+|---|---|---|
+| `0002` Zwei-Faktor | 0.3.0 | `users`: `mfa_secret_enc`, `mfa_pending_secret_enc` (AES-GCM-verschlüsselt), `mfa_enabled_at`, `mfa_last_step`, `mfa_recovery_hashes` (Argon2); `auth_sessions`: `mfa_passed`; Recht `organization.manage` aus der Rechtetabelle entfernt, Organisation pflegt nur noch die Systemadministration (HL-401, HL-402) |
+| `0003` Kerberos | 0.5.0 | neue Tabelle `kerberos_replay`; die Einstellungen stehen in `app_settings` unter `kerberos` (HL-403, ADR 0020) |
 
 ## Grundsätze
 
@@ -110,11 +118,12 @@ Kontakte:
 | `csv_import_jobs` | CSV-Importvorgänge: Prüfsumme und Größe der Datei (die Rohdatei wird nie gespeichert), Kodierung, Trennzeichen, Datumsformat, Spaltenzuordnung, Fehler, Vorschau- und Ergebniszahlen, Strategie, Ausführung. |
 | `csv_import_rows` | Geparste Zeilen eines Imports mit Kundennummer (Text), Status, Änderungen, Fehlern und Warnungen. Die eingelesenen Werte (`data`, `changes`) werden nach der Ausführung bzw. spätestens nach `LH_IMPORT_STAGING_HOURS` geleert. |
 
-## Einstellungen & Audit (2)
+## Einstellungen & Audit (3)
 
 | Tabelle | Zweck |
 |---|---|
-| `app_settings` | Schlüssel-Wert-Einstellungen, u. a. Name und Logo der Organisation (`org_name`, `org_logo`), Impressum (`imprint`), Datenschutzerklärung (`privacy`), zuletzt gemeldete Version (`announced_version`), letzter Lauf des Worker-Dienstes (`worker_seen`). |
+| `app_settings` | Schlüssel-Wert-Einstellungen, u. a. Name und Logo der Organisation (`org_name`, `org_logo`), Impressum (`imprint`), Datenschutzerklärung (`privacy`), zuletzt gemeldete Version (`announced_version`), letzter Lauf des Worker-Dienstes (`worker_seen`), Windows-Anmeldung (`kerberos`: eingeschaltet, Kerberos-Bereich, automatisch anmelden, Versionsstand). |
+| `kerberos_replay` | **Neu in 0.5.0 (HL-403).** SHA-256 jedes angenommenen Kerberos-Tickets mit Zeitpunkt, damit ein Ticket nur einmal gilt; Einträge älter als 15 Minuten werden gelöscht. Kein Personenbezug; wird bei der Übernahme nicht übernommen. |
 | `audit_events` | Prüfprotokoll: Zeit, handelnde Person (Kennung), Aktion, betroffenes Objekt, Details ohne Inhalte. Nur anfügbar. |
 
 ## Versand (1)

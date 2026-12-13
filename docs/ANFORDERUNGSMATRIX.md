@@ -1,6 +1,6 @@
 # Anforderungsmatrix
 
-Stand: VAMIREO.doku 0.2.0, erzeugt am 12.12.2026 aus dem Quelltext der Tests.
+Stand: VAMIREO.doku 0.5.0 (13.12.2026). Erzeugt am 12.12.2026 aus dem Quelltext der Tests, seitdem je Version von Hand ergänzt.
 
 Die Matrix ordnet jeder Anforderung die Testdateien zu, die ihre Kennung nennen (im Testnamen,
 Docstring oder Kommentar). Durchsucht werden `backend/tests/**/*.py` und
@@ -130,7 +130,7 @@ HL-602 verlangt, dass die doku-Abnahmetests im Ziel laufen und im Testreport nac
 |---|---|---|
 | AT-01 | Gruppenrechte | `backend/tests/test_access.py`<br>`backend/tests/test_documentation.py` |
 | AT-02 | Direkte Zuordnung | `backend/tests/test_access.py` |
-| AT-03 | LDAP-Berechtigung | `backend/tests/test_ad_anmeldung.py`<br>`backend/tests/test_admin.py`<br>`frontend/src/components/admin/AdminDirectory.test.tsx` |
+| AT-03 | LDAP-Berechtigung | `backend/tests/test_ad_anmeldung.py`<br>`backend/tests/test_admin.py`<br>`frontend/src/components/admin/AdminDirectory.test.tsx`<br>`backend/tests/test_kerberos.py` |
 | AT-04 | Lokalkonto | `backend/tests/test_auth.py` |
 | AT-05 | CSV-Neuanlage | `backend/tests/test_csv_parser.py`<br>`backend/tests/test_import.py` |
 | AT-06 | CSV-Namensänderung | `backend/tests/test_import.py` |
@@ -147,7 +147,7 @@ HL-602 verlangt, dass die doku-Abnahmetests im Ziel laufen und im Testreport nac
 | AT-17 | Backup/Restore | – (CI-Job `probelauf`) ³ |
 | AT-18 | Mobil | noch ohne Test |
 | AT-19 | Deployment | noch ohne Test |
-| AT-20 | Sicherheit | `backend/tests/test_access.py`<br>`backend/tests/test_documentation.py` |
+| AT-20 | Sicherheit | `backend/tests/test_access.py`<br>`backend/tests/test_documentation.py`<br>`backend/tests/test_kerberos.py` |
 
 Anmerkungen:
 - AT-17 (Sicherung und Wiederherstellung) prüft seit 0.2.0 der CI-Job `probelauf` mit den Skripten
@@ -193,7 +193,7 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-308 | SOLL | 0.2.0 | Die Übergabedatei wird nach erfolgreicher Übernahme gelöscht; das … | – (CI-Job `probelauf`) ³ |
 | HL-401 | MUSS | 0.3.0 | Lokale Administration mit nicht abschaltbarer Zwei-Faktor-Anmeldung … | `backend/tests/test_zwei_faktor.py`, `backend/tests/test_cli.py`, `frontend/src/components/Mfa.test.tsx`, `Header.test.tsx` |
 | HL-402 | MUSS | 0.3.0 | Sys-Rechte nur für lokale Konten. AD-Konten erhalten keine … | `backend/tests/test_sys_rechte.py`, `backend/tests/test_admin.py` |
-| HL-403 | MUSS | 0.5.0 | Windows-Anmeldung über Kerberos (nur AES, ohne Sys-Rechte) für … | noch ohne Test |
+| HL-403 | MUSS | 0.5.0 | Windows-Anmeldung über Kerberos (nur AES, ohne Sys-Rechte) für … | `backend/tests/test_kerberos.py` (echte Tickets eines lokalen MIT-KDC), `test_endpunkte.py`, `frontend/src/components/Login.test.tsx`, `admin/WindowsLogin.test.tsx`; ADR 0020. Prüfung mit dem echten AD: manuell vor 1.0.0 (TESTPLAN §3) |
 | HL-404 | MUSS | 0.3.0 | Sys-Bereich in der Pflichtgliederung nach TA §5.1. Bisherige … | `frontend/src/navigation.test.tsx`, `backend/tests/test_system.py`, `test_anpassungen_024.py` |
 | HL-405 | MUSS | 0.3.0 | Links zu anderen VAMIREO-Anwendungen in Sys → Einstellungen frei … | `backend/tests/test_system.py`, `frontend/src/components/Sidebar.test.tsx`, `admin/AdminSystem.test.tsx` |
 | HL-406 | MUSS | 0.4.0 | Info: Software-Info aus VERSION, Changelog-Seite aus CHANGELOG.md. … | `backend/tests/test_handbuch.py`, `frontend/src/help/help.test.tsx`, `frontend/src/navigation.test.tsx` (TA-H09), CI-Hinweis TA-H03 im Job `frontend`; ADR 0019 |
@@ -209,7 +209,7 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-503 | MUSS | 0.1.0 | Der vorgeschaltete nginx beendet TLS und leitet an den … | noch ohne Test |
 | HL-504 | MUSS | 0.1.0 | Das Backend wertet weitergeleitete Header nur von konfigurierten … | noch ohne Test |
 | HL-505 | MUSS | 0.1.0 | Die Adresse der Anwendung ist anpassbar und steht nur in … | `backend/tests/test_herkunft.py` |
-| HL-506 | MUSS | 0.1.0 | Für Kerberos werden in docs/INSTALLATION.md beschrieben: SPN … | noch ohne Test ² |
+| HL-506 | MUSS | 0.1.0 | Für Kerberos werden in docs/INSTALLATION.md beschrieben: SPN … | `backend/tests/test_kerberos.py` (`test_installation_describes_kerberos_setup`) ² |
 | HL-507 | MUSS | 0.2.0 | Skripte install, update, backup, restore, uninstall und create-admin … | – (CI-Job `probelauf`) ³ |
 | HL-508 | MUSS | 0.1.0 | Das Ziel läuft parallel zur Quelle auf demselben Host, ohne Konflikte … | noch ohne Test |
 | HL-509 | MUSS | 0.1.0 | Images sind reproduzierbar gebaut. Keine CDNs, keine Webfonts von … | noch ohne Test |
@@ -222,8 +222,8 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-801 | MUSS | 0.1.0 (ADR 0015) | React 18 statt 19, Datenabruf ohne TanStack Query, eigene Jobtabelle … | – (Abweichung, begründet in `docs/decisions/0015-abweichungen-ta.md`) |
 
 ² Bis 0.3.0 war hier `backend/tests/test_handbuch.py` eingetragen; der Test prüfte aber das
-Handbuch (HL-406), nicht die Kerberos-Beschreibung. Seit 0.4.0 ist er HL-406 zugeordnet. Ein Test
-für die Kerberos-Beschreibung folgt mit 0.5.0.
+Handbuch (HL-406), nicht die Kerberos-Beschreibung. Seit 0.4.0 ist er HL-406 zugeordnet. Seit
+0.5.0 prüft `test_kerberos.py` die Kerberos-Beschreibung.
 
 ³ Geprüft im CI-Job `probelauf` (`e2e/uebernahme/probelauf.sh`), nicht in einer Testdatei und
 deshalb nicht mitgezählt: Ausfuhr aus einer Quelle mit Demodaten, Übernahme, Prüfung über die API,
