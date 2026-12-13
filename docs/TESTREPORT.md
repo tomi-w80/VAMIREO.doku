@@ -11,9 +11,9 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | | |
 |---|---|
 | Version | 0.5.0 |
-| Stand | Branch `claude/doku-0.5.0` |
+| Stand | Branch `claude/doku-0.5.0`, Pull Request [#7](https://github.com/tomi-w80/VAMIREO.doku/pull/7) |
 | Datum | 13.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request |
+| CI-Lauf | [Lauf 49087322701](https://github.com/tomi-w80/VAMIREO.doku/actions/runs/49087322701) auf `d8d84fd`: alle zehn Jobs grün (backend, frontend, handbuch-hinweis, skripte, compose, e2e, images, probelauf, probelauf-quelle, trivy); Backend mit PostgreSQL 17.12 und lokalem KDC (`LH_TEST_KDC=required`): 670 / 3 / 0, mit SQLite 652 / 21 / 0, Mailpit 3 / 0 / 0; E2E 52 / 0 / 0; API-Image mit `gssapi` gebaut, Images ohne Befund (HIGH/CRITICAL) |
 | Geprüft von | Claude Code (lokal); Abnahme durch die Projektleitung steht aus |
 
 ### Automatische Prüfungen
@@ -28,8 +28,8 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | Frontend (Lint, Typprüfung, Tests, Build) | `cd frontend && …` | bestanden | 176 / 0 / 0 (24 Dateien), neu `Login.test.tsx`, `admin/WindowsLogin.test.tsx` |
 | ShellCheck | Dateiliste wie im CI-Job `skripte` | bestanden | 0 Befunde |
 | Trivy (Abhängigkeiten, Secrets, Konfiguration; HIGH/CRITICAL) | Trivy 0.77.0, `trivy fs` wie im CI-Job | bestanden | 0 Befunde |
-| Docker-Images, Teststapel mit Compose, E2E im Stapel, Probelauf | CI-Jobs `compose`, `e2e`, `images`, `probelauf` | lokal nicht ausgeführt: Die Paketquellen von Debian sind in dieser Umgebung gesperrt, die Images lassen sich nicht bauen. Neu ist eine Bau-Stufe für `gssapi` im API-Image; das prüft erst die CI | – |
-| Ticket-Tests in der CI | CI-Job `backend` mit `LH_TEST_KDC=required` | lokal bestanden, in der CI noch nicht gelaufen | – |
+| Docker-Images, Teststapel mit Compose, E2E im Stapel, Probelauf | CI-Jobs `compose`, `e2e`, `images`, `probelauf` | lokal nicht ausgeführt: Die Paketquellen von Debian sind in dieser Umgebung gesperrt, die Images lassen sich nicht bauen. In der CI bestanden, auch die neue Bau-Stufe für `gssapi` im API-Image | – |
+| Ticket-Tests in der CI | CI-Job `backend` mit `LH_TEST_KDC=required` | bestanden (siehe CI-Lauf) | – |
 
 **PostgreSQL-Version:** Wie bei 0.4.0 stand lokal nur PostgreSQL 16 zur Verfügung; deshalb schlägt
 nur die Prüfung „Server-Version mindestens 17“ (HL-201) in `test_grundschema.py` fehl. In der CI
