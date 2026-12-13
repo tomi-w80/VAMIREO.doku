@@ -822,7 +822,7 @@ erledigt sind:
 
 - [ ] Abnahme nach `docs/ABNAHME.md` vollständig (Grundausstattung nach TA §15, manuelle Prüfungen)
 - [ ] Sicherung mit Verschlüsselung (`scripts/backup`, vorhanden seit 0.2.0) und **Ablage außerhalb der VM** eingerichtet; **Wiederherstellung auf dem Server real getestet** (TECH-004)
-- [ ] Zwei-Faktor-Anmeldung für privilegierte Zugänge (AUTH-008): für die Systemadministration seit 0.3.0 Pflicht – **erledigt**; für die Organisationsadministration offen (Nr. 76)
+- [x] Zwei-Faktor-Anmeldung für privilegierte Zugänge (AUTH-008): Pflicht für die Systemadministration seit 0.3.0; für die Organisationsadministration und andere fachliche Rollen freiwillig (Nr. 76, entschieden 13.12.2026) – **erledigt**
 - [ ] Risikoanalyse, DSFA-Prüfung, Verzeichnis der Verarbeitungstätigkeiten, TOM, unabhängiger Sicherheitstest (SEC-006)
 - [ ] Offene Fragen Nr. 1–8 entschieden (`docs/OFFENE_ENTSCHEIDUNGEN.md`), insbesondere Aufbewahrungs-/Löschfristen und Pilotumfang
 - [ ] Lasttest mit synthetischen Daten (NFR-001)

@@ -21,7 +21,7 @@ lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile
 ### Geändert
 
 - Benutzerhandbuch Kapitel 5 und Administrationshandbuch B3: voraussichtlich Neustart ohne die Daten aus dem Pilot.
-- Anforderung zur Herauslösung in Fassung 1.3: Varianten A (leere Datenbank) und B (Übernahme), Abnahme angepasst; offene Frage Nr. 76 zur Zwei-Faktor-Anmeldung der Organisationsadministration (AUTH-008).
+- Anforderung zur Herauslösung in Fassung 1.3: Varianten A (leere Datenbank) und B (Übernahme), Abnahme angepasst; Entscheidung Nr. 76: Zwei-Faktor bleibt nur für die Systemadministration Pflicht, für die Organisationsadministration freiwillig (AUTH-008).
 
 ## [0.5.0] - 2026-12-13 – Windows-Anmeldung über Kerberos
 

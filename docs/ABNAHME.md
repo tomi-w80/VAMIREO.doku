@@ -59,7 +59,7 @@ bei der Abnahme.
 | | Punkt | Erledigt (Datum, Kürzel) |
 |---|---|---|
 | ☐ | Leer neu installiert, erstes Konto und Einrichtung nach `INSTALLATION.md` 16.1 (Nr. 75); bei Übernahme statt dessen 16.2 mit Protokoll ohne Abweichung | |
-| ☐ | [Checkliste vor echten Daten](INSTALLATION.md#checkliste-vor-echten-daten) vollständig, insbesondere Nr. 76 entschieden | |
+| ☐ | [Checkliste vor echten Daten](INSTALLATION.md#checkliste-vor-echten-daten) vollständig | |
 | ☐ | Erste Sicherung nach der Inbetriebnahme | |
 | ☐ | Sperre in VAMIREO: `scripts/check-vamireo-sperre` meldet „doku ist in VAMIREO gesperrt“ (HL-702, `INSTALLATION.md` 16.3) | |
 | ☐ | **Freigabe durch die Projektleitung** | |

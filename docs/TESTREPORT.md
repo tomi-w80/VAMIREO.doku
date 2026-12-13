@@ -33,8 +33,9 @@ Probelauf und Dokumentation (Inbetriebnahme mit leerer Datenbank, Nr. 75; Abnahm
 ### Bekannte Abweichungen und offene Punkte
 
 - Abnahme auf dem Server nach `ABNAHME.md` (Teil 1–3) steht aus; danach Version 1.0.0.
-- Nr. 75 ist vorläufig entschieden (Start mit leerer Datenbank), Nr. 76 (Zwei-Faktor für die
-  Organisationsadministration, AUTH-008) ist offen.
+- Nr. 75 ist vorläufig entschieden (Start mit leerer Datenbank). Nr. 76 ist entschieden:
+  Zwei-Faktor nur für die Systemadministration Pflicht, für die Organisationsadministration
+  freiwillig (AUTH-008).
 - Wie 0.5.0: Windows-Anmeldung mit dem echten AD, App auf echten Geräten und WhatsApp (Nr. 74)
   sind nicht automatisch geprüft.
 
