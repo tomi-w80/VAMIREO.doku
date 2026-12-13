@@ -53,10 +53,13 @@ Host github-vamireo-doku
 
 ```bash
 mkdir -p /docker && git clone github-vamireo-doku:tomi-w80/VAMIREO.doku.git /docker/vamireo-doku
-cd /docker/vamireo-doku && git checkout v0.1.0
+cd /docker/vamireo-doku && git tag -l 'v*'
+git checkout vX.Y.Z
 ```
 
-Installiert wird immer ein **Release-Tag** (`vX.Y.Z`), nie ein beliebiger Zwischenstand.
+Installiert wird immer ein **Release-Tag** (`vX.Y.Z`), nie ein beliebiger Zwischenstand –
+`git tag -l 'v*'` zeigt die vorhandenen, für `vX.Y.Z` den neuesten einsetzen. Tags heißen immer
+mit vorangestelltem `v` (HL-007): `scripts/update` (Abschnitt 8) nimmt nur Tags in dieser Form an.
 
 ## 3. Konfiguration
 
@@ -705,7 +708,8 @@ gesperrt (16.3). Das Abnahmeprotokoll steht in `docs/ABNAHME.md`.
 ### 16.1 Inbetriebnahme mit leerer Datenbank (vorgesehen)
 
 - [ ] **1. Ziel bereit:** VAMIREO.doku ist nach den Abschnitten 1–4 und 6 installiert und mit
-      Demodaten abgenommen (`docs/ABNAHME.md` Teil 1 und 2). Danach **leer** neu installieren:
+      Demodaten abgenommen (`docs/ABNAHME.md` Teil 1 und 2; Demodaten laden siehe dort). Danach
+      **leer** neu installieren:
 
   ```bash
   cd /docker/vamireo-doku
