@@ -11,7 +11,7 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | | |
 |---|---|
 | Version | 0.5.1 |
-| Stand | Branch `claude/doku-1.0.0` |
+| Stand | Branch `claude/doku-0.5.1` |
 | Datum | 13.12.2026 |
 | CI-Lauf | folgt mit dem Pull Request |
 | Geprüft von | Claude Code (lokal); Abnahme durch die Projektleitung steht aus (`ABNAHME.md`) |
