@@ -122,11 +122,9 @@ curl -s http://127.0.0.1:8090/api/health/ready
 
 ## 5. Ersten Administrator anlegen
 
-**Bei der Umstellung von VAMIREO entfällt dieser Schritt:** Zuerst die Testdaten übernehmen
-(Abschnitt 16). Dabei kommen alle Konten mit ihren Passwörtern mit; die Übernahme setzt eine Datenbank
-ohne doku-Daten voraus.
-
-Bei einer Neuinstallation ohne Übernahme:
+Bei der Inbetriebnahme mit leerer Datenbank (vorgesehen, Abschnitt 16.1) ist dies das erste
+Konto. **Nur bei einer Übernahme aus VAMIREO (Abschnitt 16.2) entfällt der Schritt:** Dann kommen
+alle Konten mit ihren Passwörtern mit, und die Übernahme setzt eine Datenbank ohne doku-Daten voraus.
 
 ```bash
 scripts/create-admin vorname.nachname --name "Vorname Nachname"
@@ -206,13 +204,26 @@ dem Admin-Konto anmelden.
 
 ## 7. Erste Einrichtung in VAMIREO.doku
 
-1. **sys → Organisation:** Name und Logo, Impressum und Datenschutzerklärung.
-2. **sys → Kataloge → Fachbereiche**, danach **Gruppen & Zuordnungen:** Gruppen.
-3. **sys → Benutzer:** Konten für die Pilotgruppe; Rollen vergeben.
-4. **sys → Rollen & Rechte:** Startwerte prüfen.
-5. **Klienten:** nur **synthetische** Testklienten anlegen oder per CSV importieren.
+Mit dem Konto der Systemadministration (Abschnitt 5):
 
-Nach einer Übernahme aus VAMIREO (Abschnitt 16) sind Organisation, Kataloge, Gruppen, Benutzer
+1. **sys → Organisation:** Name und Logo, Impressum und Datenschutzerklärung.
+2. **sys → Anbindungen:** Verzeichnisdienst (Abschnitt 13), Windows-Anmeldung (Abschnitt 15) und
+   E-Mail-Versand (Abschnitt 12), soweit genutzt; jeweils mit dem Verbindungstest bzw. einer Testmail.
+3. **sys → Einstellungen:** Links zu anderen VAMIREO-Anwendungen (z. B. VAMIREO mit VAMIREO.erp).
+4. **sys → Rollen & Rechte:** Startwerte prüfen.
+5. **sys → Benutzer:** Konten für die fachliche Arbeit anlegen oder AD-Konten nach der ersten
+   Anmeldung Rollen geben. Mindestens ein Konto mit **Organisationsadministration** – getrennt vom
+   Konto der Systemadministration (HL-402).
+
+Mit dem Konto der Organisationsadministration (doku):
+
+6. **Kataloge → Fachbereiche**, danach **Gruppen & Zuordnungen:** Gruppen und Zuordnungen der
+   Mitarbeitenden.
+7. **Klienten:** per CSV importieren oder einzeln anlegen. Bis alle Punkte der
+   [Checkliste vor echten Daten](#checkliste-vor-echten-daten) erledigt sind, nur **synthetische**
+   Testklienten.
+
+Nach einer Übernahme aus VAMIREO (Abschnitt 16.2) sind Organisation, Kataloge, Gruppen, Benutzer
 und Klienten schon vorhanden; dann nur prüfen.
 
 ## 8. Updates und Rollback
@@ -684,11 +695,46 @@ Audit-Protokoll*) als „auth.login“ mit der Anmeldeart `kerberos`.
 Das lokale Administrationskonto mit Zwei-Faktor-Anmeldung bleibt immer nutzbar; über die
 Windows-Anmeldung angemeldete Konten erhalten keine Sys-Rechte.
 
-## 16. Umstellung von VAMIREO: Übernahme der Testdaten
+## 16. Inbetriebnahme und Umstellung von VAMIREO (HL-701)
 
-Die doku-Daten aus dem VAMIREO-Gesamtsystem (Version **0.37.5**, Migrationsstand `0042`) werden
-einmalig übernommen (HL-301 … HL-308). ERP und project bleiben dort unverändert. Ablauf als
-Checkliste (HL-701):
+VAMIREO.doku löst den Bereich doku im VAMIREO-Gesamtsystem ab; VAMIREO.erp und VAMIREO.project
+laufen dort unverändert weiter. **Vorgesehen ist der Start mit leerer Datenbank** (16.1, Nr. 75).
+Die Übernahme der Testdaten (16.2) bleibt möglich. In beiden Fällen wird doku danach in VAMIREO
+gesperrt (16.3). Das Abnahmeprotokoll steht in `docs/ABNAHME.md`.
+
+### 16.1 Inbetriebnahme mit leerer Datenbank (vorgesehen)
+
+- [ ] **1. Ziel bereit:** VAMIREO.doku ist nach den Abschnitten 1–4 und 6 installiert und mit
+      Demodaten abgenommen (`docs/ABNAHME.md` Teil 1 und 2). Danach **leer** neu installieren:
+
+  ```bash
+  cd /docker/vamireo-doku
+  scripts/uninstall --alles --ja
+  scripts/install --url https://DOMAIN
+  ```
+
+  `--alles` löscht Datenbank und Dateien der Probeinstallation; `.env`, `secrets/` und `backups/`
+  bleiben erhalten. Sicherungen aus der Probezeit enthalten Demodaten und werden nicht
+  zurückgespielt.
+- [ ] **2. Erstes Konto** nach Abschnitt 5 (`scripts/create-admin`), anmelden, eigenes Passwort und
+      Zwei-Faktor-Anmeldung einrichten.
+- [ ] **3. Einrichtung** nach Abschnitt 7: Organisation, Anbindungen, Rechte, Konten, Fachbereiche,
+      Gruppen. Klienten erst nach der Checkliste vor echten Daten.
+- [ ] **4. Erste Sicherung:** `scripts/backup`; Ablage außerhalb der VM prüfen (Abschnitt 9).
+- [ ] **5. Ankündigung:** Termin, neue Adresse und Ende der doku-Nutzung in VAMIREO an die
+      Anwender. Einträge in VAMIREO – auch noch nicht gesendete Offline-Einträge – sind Pilotdaten und
+      ziehen **nicht** mit um.
+- [ ] **6. Freigabe** durch die Projektleitung (`docs/ABNAHME.md` Teil 3).
+- [ ] **7. Anwender:** App unter der neuen Adresse installieren und anmelden
+      (Benutzerhandbuch Kapitel 5).
+- [ ] **8. Sperre in VAMIREO** nach Abschnitt 16.3.
+
+### 16.2 Übernahme der Testdaten aus VAMIREO (nur bei Bedarf)
+
+Nur wenn die Testdaten doch übernommen werden sollen (Nr. 75). Die doku-Daten aus dem
+VAMIREO-Gesamtsystem (Version **0.37.5**, Migrationsstand `0042`) werden einmalig übernommen
+(HL-301 … HL-308). ERP und project bleiben dort unverändert. Ablauf als Checkliste (HL-701,
+Variante B):
 
 - [ ] **1. Ziel bereit:** VAMIREO.doku ist nach den Abschnitten 1–4 und 6 installiert, mit
       Demodaten abgenommen und danach **leer** neu installiert (`scripts/uninstall --alles`,
@@ -738,17 +784,45 @@ Checkliste (HL-701):
       Klienten, Dokumentationen, Anhänge, Unterschriften. Danach Freigabe.
 - [ ] **8. Erste Sicherung:** `scripts/backup`.
 - [ ] **9. Anwender:** App unter der neuen Adresse installieren und neu anmelden.
-- [ ] **10. Sperre in VAMIREO:** allen Benutzern die doku-Rollen entziehen und prüfen, dass kein
-      doku-Zugriff mehr besteht (HL-702). Vorher die Fachbereiche in VAMIREO fertig pflegen.
+- [ ] **10. Sperre in VAMIREO** nach Abschnitt 16.3.
 
 Den gleichen Ablauf mit Demodaten prüft die CI bei jeder Änderung (`e2e/uebernahme/probelauf.sh`).
 
+### 16.3 Sperre von doku in VAMIREO (HL-702)
+
+In VAMIREO wird **kein Code geändert** und keine neue Version eingespielt; der ERP-Pilot läuft dort
+ungestört weiter.
+
+1. **Vorher die Fachbereiche in VAMIREO fertig pflegen:** Das Recht dazu hat dort nur die
+   Organisationsadministration, eine doku-Rolle. VAMIREO.erp nutzt die Fachbereiche bei den
+   Standorten. Spätere Änderungen brauchen die vorübergehende Vergabe dieser Rolle.
+2. In VAMIREO unter **sys → Benutzer** allen Konten die doku-Rollen entziehen: Betreuungskraft,
+   Leitung, Organisationsadministration, Prüfung/Revision. ERP- und project-Rollen bleiben. Über die
+   Oberfläche entzogen, steht jede Änderung im Audit-Protokoll von VAMIREO.
+3. Prüfen, nur lesend, auf dem Server von VAMIREO (mit einer Arbeitskopie von VAMIREO.doku):
+
+   ```bash
+   cd /docker/vamireo-doku
+   scripts/check-vamireo-sperre --quelle /docker/vamireo
+   ```
+
+   Ausgegeben werden nur Anzahlen je Rolle. Das Ergebnis muss lauten „doku ist in VAMIREO gesperrt“
+   (Rückgabe 0); sonst nennt das Skript, wie viele doku-Rollen noch vergeben sind (Rückgabe 1).
+4. Ohne doku-Rolle blendet VAMIREO den Reiter doku aus und lehnt alle doku-Endpunkte ab. Neue
+   AD-Konten erhalten in VAMIREO bei der ersten Anmeldung keine Rollen. **doku-Rollen in VAMIREO
+   ab jetzt nicht mehr vergeben;** `create-admin` von VAMIREO vergibt die
+   Organisationsadministration – danach erneut prüfen.
+5. Die Pilotdaten bleiben bis nach dem ERP-Pilot in VAMIREO. Eine eigene Version von VAMIREO
+   entfernt dann doku und löscht die Daten mit Löschnachweis (HL-702).
+
 ## Checkliste vor echten Daten
 
-Version **1.0.0** wird erst freigegeben, wenn alle Punkte erledigt sind:
+Version **1.0.0** wird erst freigegeben und echte Klientendaten erst erfasst, wenn alle Punkte
+erledigt sind:
 
-- [ ] Backup-Skript mit Verschlüsselung und Ablage außerhalb der VM; **Wiederherstellung real getestet** (TECH-004)
-- [ ] Zwei-Faktor-Anmeldung für System- und Organisationsadministration (AUTH-008)
+- [ ] Abnahme nach `docs/ABNAHME.md` vollständig (Grundausstattung nach TA §15, manuelle Prüfungen)
+- [ ] Sicherung mit Verschlüsselung (`scripts/backup`, vorhanden seit 0.2.0) und **Ablage außerhalb der VM** eingerichtet; **Wiederherstellung auf dem Server real getestet** (TECH-004)
+- [x] Zwei-Faktor-Anmeldung für privilegierte Zugänge (AUTH-008): Pflicht für die Systemadministration seit 0.3.0; für die Organisationsadministration und andere fachliche Rollen freiwillig (Nr. 76, entschieden 13.12.2026) – **erledigt**
 - [ ] Risikoanalyse, DSFA-Prüfung, Verzeichnis der Verarbeitungstätigkeiten, TOM, unabhängiger Sicherheitstest (SEC-006)
 - [ ] Offene Fragen Nr. 1–8 entschieden (`docs/OFFENE_ENTSCHEIDUNGEN.md`), insbesondere Aufbewahrungs-/Löschfristen und Pilotumfang
 - [ ] Lasttest mit synthetischen Daten (NFR-001)

@@ -1,6 +1,6 @@
 # VAMIREO.doku – Benutzerhandbuch
 
-Stand: Version 0.5.0 · 13.12.2026
+Stand: Version 0.5.1 · 13.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.doku so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -163,12 +163,17 @@ Die App gehört zur Adresse von VAMIREO.doku. Wechselt die Adresse, installieren
 neuen Adresse neu. Übertragen Sie vorher alle noch nicht gesendeten Schnelldokumentationen – dazu
 genügt es, die App mit Verbindung zu öffnen und angemeldet zu sein.
 
-**Umstellung von VAMIREO:** Haben Sie bisher im Bereich doku von VAMIREO dokumentiert, übernimmt die
-Administration Ihre Daten einmalig in VAMIREO.doku: Klienten, Gruppen, Dokumentationen mit Anhängen und
-Unterschriften, Dokumente der Klientenakte, Kontakte und Ihr Benutzerkonto. Sie melden sich danach unter
-der neuen Adresse mit Ihrem **bisherigen** Benutzernamen und Passwort an; bestehende Anmeldungen gelten
-nicht weiter. Senden Sie vor dem angekündigten Termin alle noch offenen Schnelldokumentationen in VAMIREO
-(siehe oben) – auf dem Gerät gespeicherte Notizen ziehen nicht mit um.
+**Umstellung von VAMIREO:** Haben Sie bisher im Bereich doku von VAMIREO dokumentiert, war das ein
+Pilotbetrieb. VAMIREO.doku startet voraussichtlich **neu, ohne die Daten aus dem Pilot**: Klienten,
+Gruppen und Ihr Konto legt die Administration neu an, Dokumentationen aus VAMIREO – auch noch nicht
+gesendete Schnelldokumentationen auf dem Gerät – ziehen nicht mit um. Wie Sie sich anmelden (Windows-
+Anmeldung, AD-Kennung oder neues Konto mit Startpasswort), teilt Ihnen die Administration mit dem
+Termin mit. Ab dem Termin sehen Sie in VAMIREO den Bereich doku nicht mehr; VAMIREO.erp und
+VAMIREO.project nutzen Sie dort wie bisher.
+
+Werden die Daten doch übernommen, kündigt die Administration das an. Dann melden Sie sich unter der
+neuen Adresse mit Ihrem **bisherigen** Benutzernamen und Passwort an und senden vorher alle noch
+offenen Schnelldokumentationen in VAMIREO (siehe oben).
 
 # Teil B – VAMIREO.doku
 
@@ -374,6 +379,7 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.5.1** – Kapitel 5: Hinweis zur Umstellung von VAMIREO angepasst – voraussichtlich Neustart ohne die Daten aus dem Pilot (Nr. 75).
 - **Version 0.5.0** – Kapitel 2 „Anmelden und Abmelden“ um die Windows-Anmeldung ohne Passwort auf
   dem Terminalserver und auf Rechnern der Einrichtung ergänzt (neues Bildschirmfoto:
   anmeldung-windows).

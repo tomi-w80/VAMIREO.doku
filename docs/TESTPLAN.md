@@ -1,6 +1,6 @@
 # Testplan
 
-Stand: VAMIREO.doku 0.5.0. Der Plan beschreibt, was wo geprüft wird – vorhanden und
+Stand: VAMIREO.doku 0.5.1. Der Plan beschreibt, was wo geprüft wird – vorhanden und
 geplant. Ergebnisse je Version stehen im [`TESTREPORT.md`](TESTREPORT.md), die Zuordnung von
 Anforderungen zu Tests in der [`ANFORDERUNGSMATRIX.md`](ANFORDERUNGSMATRIX.md).
 
@@ -118,7 +118,10 @@ die API hochgeladener Anhang, ERP-Rolle, ERP-Recht und erp-/project-Protokollein
    Passwort, Klienten, Dokumentation, Anhang inhaltsgleich, PDF-Bericht, keine ERP-Rollen und
    -Rechte, falsches Passwort abgelehnt;
 3. Übergabedatei gelöscht (HL-308), zweite Übernahme abgewiesen und Datei dann erhalten;
-4. `backup`, `uninstall --alles`, `install`, `restore`, danach dieselbe Prüfung.
+4. seit 0.5.1: `check-vamireo-sperre` meldet in der Quelle noch vergebene doku-Rollen (Rückgabe 1),
+   nach dem Entzug die Sperre (Rückgabe 0); andere Rollen der Quelle bleiben unverändert (HL-702);
+5. `backup`, `uninstall --alles`, `install`, seit 0.5.1 `create-admin` in der leeren Installation
+   (genau ein Konto, Nr. 75), dann `restore` und dieselbe Prüfung wie in Schritt 2.
 Die Dauer der Schritte steht in der Zusammenfassung des CI-Laufs (TA-B06).
 
 ### 1.6 E2E mit Playwright und axe
@@ -166,7 +169,9 @@ nur die manuellen Prüfungen der Umstellung hinzu (§3, HL-701).
 
 - Jedes neue oder geänderte Handbuchbild vor dem Einchecken ansehen (nur Demodaten).
 - Vor einer Version: Abnahmetests nach Pflichtenheft §13 im Testreport abhaken (HL-602).
-- Vor 1.0.0: Stichprobe der Projektleitung nach der Übernahme (HL-701 Schritt 5).
+- Vor 1.0.0: alle Punkte von [`ABNAHME.md`](ABNAHME.md) (Grundausstattung nach TA §15, manuelle
+  Prüfungen M1–M10 auf dem Server, Inbetriebnahme und Freigabe). Bei einer Übernahme zusätzlich
+  die Stichprobe der Projektleitung (HL-701 Variante B Schritt 5).
 - Vor 1.0.0: Windows-Anmeldung auf dem Terminalserver und einem Rechner der Domäne mit der
   echten Keytab (`docs/INSTALLATION.md` 15.7). Der lokale KDC der Tests ersetzt das Active
   Directory nicht.

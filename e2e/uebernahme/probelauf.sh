@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Probelauf mit Demodaten: Übernahme aus VAMIREO 0.37.5, danach Sicherung, Neuinstallation und
-# Wiederherstellung – alles über die Betriebsskripte in scripts/ (HL-301 … HL-308, HL-507).
+# Probelauf mit Demodaten: Übernahme aus VAMIREO 0.37.5, Prüfung der Sperre in der Quelle, danach
+# Sicherung, Neuinstallation mit erstem Konto und Wiederherstellung – alles über die
+# Betriebsskripte in scripts/ (HL-301 … HL-308, HL-507, HL-702).
 #
 #   e2e/uebernahme/probelauf.sh simuliert           Quelle: VAMIREO.doku mit Migrationsstand 0042
 #                                                   (gleiches doku-Schema wie 0.37.5; CI)
@@ -107,6 +108,19 @@ if scripts/import-from-vamireo "$WORK/kopie/uebergabe.tar.gpg"; then
 fi
 [ -e "$WORK/kopie/uebergabe.tar.gpg" ] || fail "Übergabedatei nach Abbruch gelöscht."
 
+step "Sperre von doku in der Quelle prüfen (HL-702)"
+set +e
+scripts/check-vamireo-sperre "${SOURCE_ARGS[@]}"
+rc=$?
+set -e
+[ "$rc" -eq 1 ] || fail "Prüfung der Sperre meldet vor dem Entzug der Rollen $rc statt 1."
+# Entzug der doku-Rollen wie unter sys → Benutzer; ERP- und project-Rollen bleiben
+other_roles="SELECT count(*) FROM user_roles WHERE role NOT IN ('staff', 'lead', 'org_admin', 'auditor')"
+before="$(q_psql -tA -c "$other_roles")"
+q_psql -c "DELETE FROM user_roles WHERE role IN ('staff', 'lead', 'org_admin', 'auditor')"
+scripts/check-vamireo-sperre "${SOURCE_ARGS[@]}" || fail "Sperre wird trotz entzogener Rollen nicht erkannt."
+[ "$(q_psql -tA -c "$other_roles")" = "$before" ] || fail "Andere Rollen in der Quelle wurden verändert."
+
 step "Sicherung (HL-507)"
 timed "Sicherung" scripts/backup
 # shellcheck disable=SC2012  # Dateinamen erzeugt scripts/backup selbst
@@ -115,6 +129,10 @@ backup="$(ls -t "$DOKU_BACKUP_DIR"/*.tar.gpg | head -1)"
 step "Neuinstallation ohne Daten, dann Wiederherstellung"
 scripts/uninstall --alles --ja
 scripts/install --url "$URL"
+# Inbetriebnahme mit leerer Datenbank (Nr. 75): erstes Konto anlegen
+timed "Erstes Konto" scripts/create-admin probe.admin --name "Probe Administration" > /dev/null
+[ "$("${T[@]}" exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "SELECT count(*) FROM users"')" = 1 ] \
+  || fail "Leere Installation hat nicht genau ein Konto."
 timed "Wiederherstellung" scripts/restore "$backup" --ja
 "${T[@]}" exec -T api python - pruefen < "$HERE/probelauf.py"
 

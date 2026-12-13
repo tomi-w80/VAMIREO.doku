@@ -160,6 +160,6 @@ nichts); bei AD-Ausfall keine neuen AD-Anmeldungen, lokale Konten bleiben. Gleic
 | AD-Gruppen auf Rollen abbilden (bewusst nicht gewünscht, Nr. 46) | bei Bedarf |
 | Prüfer/Revision: zeitlich begrenzte Lese-/Exportrechte | P3/P4 |
 | Upload-Prüfung, ClamAV, Quarantäne | P4 |
-| MFA für privilegierte Zugänge | vor Go-live |
+| MFA für privilegierte Zugänge – erledigt: Pflicht für die Systemadministration (0.3.0), für fachliche Rollen freiwillig (Nr. 76) | – |
 | Swagger-UI (`/api/docs`) lädt Skripte von einem CDN – nur Entwicklung, in Produktion abgeschaltet | – |
 | Unabhängiger Sicherheitstest, DSFA, TOM | vor Go-live (SEC-006) |

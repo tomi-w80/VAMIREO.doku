@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Stand | 12.12.2026, Fassung 1.2 (Entscheidungen zu Nr. 71 a–e eingearbeitet) |
+| Stand | 13.12.2026, Fassung 1.3 (Nr. 75: Inbetriebnahme voraussichtlich mit leerer Datenbank) |
 | Auftrag | Projektleitung, 12.12.2026 |
 | Quelle | Repository `tomi-w80/VAMIREO`, Version 0.37.5 (Commit `25d33ec`) |
 | Ziel | Repository `tomi-w80/VAMIREO.doku` |
@@ -139,6 +139,10 @@ Die Kopplungen zu HL-102 (Stand 0.37.5):
 
 Im doku-Bereich der Quelle liegen derzeit **ausschließlich Testdaten**. Sie werden vollständig in das Ziel übernommen.
 
+> **Fassung 1.3 (Nr. 75):** Voraussichtlich startet das Ziel mit einer **leeren Datenbank**; die
+> Übernahme entfällt dann (Variante A in Abschnitt 5). HL-301–308 sind umgesetzt und werden in der
+> CI weiter geprüft, damit die Übernahme bei Bedarf möglich bleibt (Variante B).
+
 Das Verfahren wird trotzdem so gebaut, dass es auch für personenbezogene Daten zulässig wäre:
 - keine Inhalte in Logs,
 - verschlüsselte Übergabe,
@@ -213,22 +217,40 @@ Was in der Quelle vorhanden ist (TA §16.1), wird übernommen. Folgende Lücken 
 | HL-702 | **ERP und project bleiben unangetastet.** Bei der Umstellung wird doku in der Quelle **ohne neue Version** gesperrt: Allen Benutzern werden die doku-Rollen entzogen. Vorher wird geprüft, dass danach kein doku-Zugriff mehr besteht. So ändert sich an der Instanz, auf der der ERP-Pilot läuft, kein Code (Nr. 71 b). Das Entfernen von Reitern, Endpunkten und Rechten von doku und das Löschen der doku-Daten mit Löschnachweis folgen in einer eigenen Version der Quelle **nach dem ERP-Pilot**. Es sind nur Testdaten, deshalb ist der Aufschub unkritisch. Tabellen und Funktionen von ERP und project sowie die gemeinsame Benutzer-, AD- und sys-Verwaltung bleiben dabei unverändert. **Achtung Fachbereiche:** Das Recht „Fachbereiche pflegen“ hat heute nur die Organisationsadministration, also eine doku-Rolle. Die Fachbereiche werden aber auch von ERP-Standorten genutzt. Sie müssen deshalb vor der Sperre fertig gepflegt sein. Spätere Änderungen in der Quelle brauchen bis zur Folgeversion die vorübergehende Vergabe dieser Rolle an eine Person aus der Administration. | MUSS |
 | HL-703 | Nach der Abschaltung verweist der bisherige doku-Reiter der Quelle nicht mehr auf die alte Funktion. Statt dessen kann die Quelle über die Links zu anderen Anwendungen auf die neue Adresse verweisen. | SOLL |
 
-Ablauf der Umstellung zu HL-701:
+Ablauf der Umstellung zu HL-701. Seit Fassung 1.3 gibt es zwei Varianten; **vorgesehen ist
+Variante A** (Nr. 75).
+
+Variante A – Inbetriebnahme mit leerer Datenbank:
+1. Das Ziel ist installiert und mit Demodaten abgenommen (Abschnitt 6), danach leer neu installiert.
+2. Erstes Administratorkonto, Grundeinrichtung (Organisation, Anbindungen, Rollen und Rechte), Konten, Fachbereiche, Gruppen und Klienten werden im Ziel neu angelegt.
+3. Das Ende der doku-Nutzung in der Quelle wird angekündigt. Noch nicht gesendete Offline-Einträge in der Quelle sind Pilotdaten und ziehen nicht mit um.
+4. Freigabe durch die Projektleitung nach der Prüfung der Inbetriebnahme.
+5. Die Anwender installieren die App unter der neuen Adresse und melden sich an.
+6. Sperre von doku in der Quelle durch Entzug der doku-Rollen, geprüft mit `scripts/check-vamireo-sperre` (HL-702); Entfernen und Löschen der Pilotdaten in der Quelle nach dem ERP-Pilot.
+
+Variante B – Übernahme der Testdaten (bisheriger Ablauf):
 1. Das Ziel ist installiert und mit Demodaten abgenommen (Abschnitt 6).
 2. Alle Geräte, die die Offline-Schnelldokumentation nutzen, übertragen ihre noch nicht gesendeten Einträge an die Quelle. Der Offline-Speicher gehört zur alten Adresse und zieht nicht mit um.
 3. In der Quelle wird doku auf „nur lesen“ gestellt oder die Nutzung angekündigt beendet.
 4. Ausfuhr nach HL-302, Einspielen nach HL-305, Protokoll nach HL-306.
 5. Stichprobe durch die Projektleitung im Ziel, danach Freigabe.
 6. Die Anwender installieren die App unter der neuen Adresse und melden sich neu an.
-7. Sperre von doku in der Quelle durch Entzug der doku-Rollen (HL-702); Entfernen und Löschen in der Quelle nach dem ERP-Pilot.
+7. Sperre von doku in der Quelle wie in Variante A Schritt 6.
+
+Zu HL-703: VAMIREO blendet den doku-Reiter aus, sobald ein Konto keine doku-Rolle mehr hat. Die
+Sperre nach HL-702 erfüllt damit den ersten Teil. Links zu anderen Anwendungen gibt es in
+VAMIREO 0.37.5 nicht; der Verweis auf die neue Adresse erfolgt bis zur Folgeversion der Quelle
+durch Ankündigung an die Anwender.
 
 ## 6. Abnahme
 
 Das Ziel ist abgenommen, wenn alle vier Punkte erfüllt sind:
 1. Alle MUSS-Anforderungen dieses Dokuments sind erfüllt und im Testreport nachgewiesen.
 2. Die Checkliste Grundausstattung (TA §15) ist vollständig abgehakt, einschließlich Kerberos.
-3. Das Übernahmeprotokoll (HL-306) aus dem Probelauf und aus der echten Übernahme zeigt keine Abweichung.
-4. Die Projektleitung hat die Stichprobe nach HL-701 Schritt 5 bestätigt.
+3. Das Übernahmeprotokoll (HL-306) aus dem Probelauf zeigt keine Abweichung; bei Variante B auch das aus der echten Übernahme.
+4. Die Projektleitung hat die Inbetriebnahme freigegeben (Variante A Schritt 4) bzw. die Stichprobe bestätigt (Variante B Schritt 5).
+
+Das Abnahmeprotokoll mit allen Punkten steht in [`ABNAHME.md`](ABNAHME.md).
 
 ## 7. Arbeitspakete und Versionen
 
@@ -262,3 +284,7 @@ Die Entscheidungen stehen als **Nr. 71** in `docs/offene-fragen.md` der Quelle. 
 | (e) | Host und Ausstattung | Der Host der Einrichtung hat ausreichend Kapazität, auch für die lokale Spracherkennung der Diktierfunktion. Die Mindestausstattung steht in `INSTALLATION.md` Abschnitt 1. |
 
 Damit sind alle Punkte von Nr. 71 entschieden.
+
+Nachtrag (Fassung 1.3): **Nr. 75** – voraussichtlich Start mit leerer Datenbank, keine Übernahme
+(Variante A in Abschnitt 5); die Übernahme bleibt möglich. Vorläufig entschieden am 13.12.2026,
+endgültig mit der Inbetriebnahme.

@@ -7,7 +7,7 @@ Arbeitskopie heraus und zeigen mit `-h` ihre Hilfe. Schritte und Hintergründe:
 | Skript | Zweck |
 |---|---|
 | `install --url https://DOMAIN [--nur-konfiguration]` | `.env` und Passphrase anlegen (Geheimnisse zufällig), bauen, starten |
-| `create-admin vorname.nachname --name "…"` | erstes Administratorkonto (nicht nach einer Übernahme); zeigt ein Startpasswort einmal an |
+| `create-admin vorname.nachname --name "…"` | erstes Administratorkonto bei der Inbetriebnahme mit leerer Datenbank (nicht nach einer Übernahme); zeigt ein Startpasswort einmal an |
 | `reset-2fa benutzername` | Notfallweg: Zwei-Faktor-Anmeldung eines Kontos zurücksetzen |
 | `update [vX.Y.Z] [--ohne-sicherung]` | sichern, Tag auschecken, neu bauen, starten |
 | `backup [ordner]` | verschlüsselte Sicherung von Datenbank und Dateiablage nach `backups/` |
@@ -15,6 +15,7 @@ Arbeitskopie heraus und zeigen mit `-h` ihre Hilfe. Schritte und Hintergründe:
 | `uninstall [--alles] [--ja]` | Dienste entfernen; mit `--alles` auch Datenbank und Dateien |
 | `export-from-vamireo --quelle DIR --ziel DATEI` | auf dem Server von VAMIREO 0.37.5: Übergabedatei erstellen |
 | `import-from-vamireo DATEI [--behalten]` | im Ziel: Übergabedatei einspielen, Protokoll nach `protokolle/` |
+| `check-vamireo-sperre --quelle DIR` | auf dem Server von VAMIREO, nur lesend: prüft, dass kein Konto mehr eine doku-Rolle hat (HL-702) |
 
 Gemeinsame Funktionen stehen in `lib.sh`. Die Tabellenliste der Übernahme steht in
 `uebernahme-tabellen.txt`; ein Test vergleicht sie mit der Anwendung.
