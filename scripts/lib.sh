@@ -50,6 +50,19 @@ compose() {
 
 build_flag() { [ "${DOKU_BUILD:-1}" = "0" ] && echo "--no-build" || echo "--build"; }
 
+# Startprüfung vor dem Start der Dienste (HL-507): Konfiguration und Datenbank-Passwort mit
+# verständlicher Meldung prüfen, statt dass die API mit einem Traceback nicht hochkommt.
+# Setzt gebaute Abbilder voraus; startet dafür nur den Dienst db.
+startpruefung() {
+  info "Konfiguration prüfen ..."
+  compose run --rm --no-deps -T --entrypoint python api -m app.startpruefung konfiguration \
+    || die "Die Konfiguration in $ENV_FILE ist fehlerhaft (siehe oben). Nichts wurde gestartet."
+  compose up -d --no-build --wait --wait-timeout "$WAIT_TIMEOUT" db
+  info "Anmeldung an der Datenbank prüfen ..."
+  compose run --rm --no-deps -T --entrypoint python api -m app.startpruefung datenbank \
+    || die "Die Datenbank ist nicht nutzbar (siehe oben). Die übrigen Dienste wurden nicht gestartet."
+}
+
 require_env() { [ -f "$ENV_FILE" ] || die "$ENV_FILE fehlt – zuerst scripts/install ausführen."; }
 
 # Datenbankbefehl im Container db mit dessen Zugangsdaten (keine Passwörter auf dem Host nötig)

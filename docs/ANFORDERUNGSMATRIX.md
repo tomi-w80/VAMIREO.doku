@@ -1,6 +1,6 @@
 # Anforderungsmatrix
 
-Stand: VAMIREO.doku 0.5.1 (13.12.2026). Erzeugt am 12.12.2026 aus dem Quelltext der Tests, seitdem je Version von Hand ergänzt.
+Stand: VAMIREO.doku 0.5.2 (14.12.2026). Erzeugt am 12.12.2026 aus dem Quelltext der Tests, seitdem je Version von Hand ergänzt.
 
 Die Matrix ordnet jeder Anforderung die Testdateien zu, die ihre Kennung nennen (im Testnamen,
 Docstring oder Kommentar). Durchsucht werden `backend/tests/**/*.py` und
@@ -210,7 +210,7 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-504 | MUSS | 0.1.0 | Das Backend wertet weitergeleitete Header nur von konfigurierten … | noch ohne Test |
 | HL-505 | MUSS | 0.1.0 | Die Adresse der Anwendung ist anpassbar und steht nur in … | `backend/tests/test_herkunft.py` |
 | HL-506 | MUSS | 0.1.0 | Für Kerberos werden in docs/INSTALLATION.md beschrieben: SPN … | `backend/tests/test_kerberos.py` (`test_installation_describes_kerberos_setup`) ² |
-| HL-507 | MUSS | 0.2.0 | Skripte install, update, backup, restore, uninstall und create-admin … | – (CI-Job `probelauf`) ³ |
+| HL-507 | MUSS | 0.2.0 | Skripte install, update, backup, restore, uninstall und create-admin … | `test_startpruefung.py`; CI-Job `probelauf` ³ |
 | HL-508 | MUSS | 0.1.0 | Das Ziel läuft parallel zur Quelle auf demselben Host, ohne Konflikte … | noch ohne Test |
 | HL-509 | MUSS | 0.1.0 | Images sind reproduzierbar gebaut. Keine CDNs, keine Webfonts von … | noch ohne Test |
 | HL-601 | MUSS | 0.4.0 | GitHub Actions: Lint, Backend- und Frontend-Tests, Build, Migration … | `.github/workflows/ci.yml`: Jobs `backend` (Lint, Tests, Migration auf PostgreSQL 17, Mailpit), `frontend`, `compose`, `skripte`, `probelauf`, `e2e` (Playwright mit axe), `images` und `trivy` (Trivy für Images und Repository) |

@@ -1,6 +1,6 @@
 # VAMIREO.doku – Administrationshandbuch
 
-Stand: Version 0.5.1 · 13.12.2026
+Stand: Version 0.5.2 · 14.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -459,8 +459,8 @@ synthetischen Testklienten, nie mit Klientendaten.
    App-Secret, dauerhaftes Zugriffstoken eines Systembenutzers, mindestens eine **freigegebene**
    Vorlage.
 2. **`.env` ergänzen:** `LH_WHATSAPP=cloud`, `LH_WHATSAPP_PHONE_NUMBER_ID`, `LH_WHATSAPP_TOKEN`,
-   `LH_WHATSAPP_APP_SECRET`, `LH_WHATSAPP_VERIFY_TOKEN` (frei gewählt). Danach `scripts/update`
-   oder `docker compose --env-file .env up -d api`. Ohne vollständige Angaben startet die API nicht.
+   `LH_WHATSAPP_APP_SECRET`, `LH_WHATSAPP_VERIFY_TOKEN` (frei gewählt). Danach `scripts/install`.
+   Ohne vollständige Angaben startet die API nicht; die Startprüfung nennt den fehlenden Wert.
 3. **Webhook bei Meta eintragen:** Rückruf-Adresse `https://<Domain>/api/webhooks/whatsapp`,
    Prüfkennwort = `LH_WHATSAPP_VERIFY_TOKEN`, Feld „messages“ abonnieren. Meta prüft die Adresse
    sofort; schlägt das fehl, leitet der vorgeschaltete nginx den Pfad nicht weiter.
@@ -521,6 +521,7 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.5.2** – Kapitel B: Änderungen an `.env` mit `scripts/install` übernehmen; Startprüfung mit verständlichen Meldungen bei fehlerhafter `.env` und falschem Datenbank-Passwort.
 - **Version 0.5.1** – Kapitel B3: erstes Konto bei der Inbetriebnahme mit leerer Datenbank; Verweis auf die Abschnitte 16.1–16.3 der Installationsanleitung (Nr. 75).
 - **Version 0.5.0** – Kapitel A3 um den Bereich „Windows-Anmeldung“ ergänzt (neues Bildschirmfoto:
   windows-anmeldung), Kapitel B5 um Betrieb, Keytab und die Browser-Einstellungen per

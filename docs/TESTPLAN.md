@@ -1,6 +1,6 @@
 # Testplan
 
-Stand: VAMIREO.doku 0.5.1. Der Plan beschreibt, was wo geprüft wird – vorhanden und
+Stand: VAMIREO.doku 0.5.2. Der Plan beschreibt, was wo geprüft wird – vorhanden und
 geplant. Ergebnisse je Version stehen im [`TESTREPORT.md`](TESTREPORT.md), die Zuordnung von
 Anforderungen zu Tests in der [`ANFORDERUNGSMATRIX.md`](ANFORDERUNGSMATRIX.md).
 
@@ -121,7 +121,10 @@ die API hochgeladener Anhang, ERP-Rolle, ERP-Recht und erp-/project-Protokollein
 4. seit 0.5.1: `check-vamireo-sperre` meldet in der Quelle noch vergebene doku-Rollen (Rückgabe 1),
    nach dem Entzug die Sperre (Rückgabe 0); andere Rollen der Quelle bleiben unverändert (HL-702);
 5. `backup`, `uninstall --alles`, `install`, seit 0.5.1 `create-admin` in der leeren Installation
-   (genau ein Konto, Nr. 75), dann `restore` und dieselbe Prüfung wie in Schritt 2.
+   (genau ein Konto, Nr. 75);
+6. seit 0.5.2: Startprüfung – `install` mit falschem `POSTGRES_PASSWORD` bricht mit verständlicher
+   Meldung ab (ohne das Passwort auszugeben), ebenso mit `LH_MAIL=enable`; danach wieder `install`;
+7. `restore` und dieselbe Prüfung wie in Schritt 2.
 Die Dauer der Schritte steht in der Zusammenfassung des CI-Laufs (TA-B06).
 
 ### 1.6 E2E mit Playwright und axe

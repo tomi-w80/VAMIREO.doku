@@ -12,11 +12,11 @@ Module bleiben im Gesamtsystem und sind von der Herauslösung nicht betroffen.
 
 ## Status
 
-**Version 0.5.1 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
+**Version 0.5.2 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
 der Umstellung (Plan in [`docs/ANFORDERUNG_HERAUSLOESUNG.md`](docs/ANFORDERUNG_HERAUSLOESUNG.md),
 Abschnitt 7). Bis dahin läuft VAMIREO.doku weiter im Gesamtsystem.
 
-Vorhanden in 0.5.1:
+Vorhanden in 0.5.2:
 
 - Alle Funktionen der Betreuungsdokumentation und der Verwaltung (sys) wie in VAMIREO 0.37.5,
   ohne VAMIREO.erp und VAMIREO.project

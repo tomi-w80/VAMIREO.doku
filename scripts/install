@@ -66,7 +66,9 @@ if [ "$ONLY_CONFIG" = 1 ]; then
 fi
 
 info "Dienste bauen und starten (beim ersten Mal einige Minuten) ..."
-compose up -d "$(build_flag)" --wait --wait-timeout "$WAIT_TIMEOUT" "${SERVICES[@]}"
+[ "${DOKU_BUILD:-1}" = "0" ] || compose build
+startpruefung
+compose up -d --no-build --wait --wait-timeout "$WAIT_TIMEOUT" "${SERVICES[@]}"
 info "VAMIREO.doku $(api_version) läuft."
 cat <<EOF
 

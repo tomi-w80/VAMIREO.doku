@@ -9,6 +9,25 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.5.2] - 2026-12-14 – Erfahrungen aus der Probeinstallation
+
+### Hinzugefügt
+
+- Startprüfung (`python -m app.startpruefung`): Vor dem Start prüfen `scripts/install`, `scripts/update` und die API selbst die Werte aus `.env` und die Anmeldung an der Datenbank. Statt eines Tracebacks kommt je Fehler eine deutsche Meldung, z. B. „LH_MAIL: „enable“ ist nicht erlaubt. Erlaubt: disabled, smtp oder memory.“ Passwörter und Schlüssel erscheinen dabei nie (HL-507, SEC-003).
+- Passt `POSTGRES_PASSWORD` nicht mehr zur vorhandenen Datenbank (z. B. nach einem neu erzeugten `.env`), bricht `scripts/install` mit einer Erklärung und dem Lösungsweg ab, bevor die übrigen Dienste starten.
+- Installationsanleitung Abschnitt 6.1: nginx auf einem eigenen Server mit `DOKU_BIND`, `UPSTREAM_PROXIES` und einer Firewall-Regel, die nur den nginx an Port 8090 lässt.
+- Installationsanleitung Abschnitt 12: Mailserver mit selbst signiertem Zertifikat.
+
+### Geändert
+
+- Änderungen an `.env` werden in der Anleitung einheitlich mit `scripts/install` übernommen (mit Startprüfung).
+- Abschnitt 7 und 13.3 der Installationsanleitung: Fachbereiche liegen unter VAMIREO.doku → Kataloge; `certs/` ist der Ordner im Installationsverzeichnis, `LH_LDAP_CA_FILE` nennt den Pfad im Container.
+
+### Behoben
+
+- Die Hinweise „noch keine Fachbereiche“ (Gruppen & Zuordnungen) und „noch keine Vorlagen“ (Mitteilungen) verwiesen auf „VAMIREO.sys → Kataloge“; die Kataloge liegen seit 0.3.0 unter VAMIREO.doku.
+- Die Meldung zur Zertifikatsdatei des Verzeichnisdienstes lautet jetzt „nicht gefunden oder nicht lesbar“ – meist liegt die Datei am falschen Ort.
+
 ## [0.5.1] - 2026-12-13 – Inbetriebnahme vorbereitet
 
 ### Hinzugefügt

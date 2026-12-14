@@ -6,6 +6,40 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 
 ---
 
+## Version 0.5.2
+
+| | |
+|---|---|
+| Version | 0.5.2 |
+| Stand | Branch `claude/doku-0.5.2` |
+| Datum | 14.12.2026 |
+| CI-Lauf | folgt mit dem Pull Request |
+| Geprüft von | Claude Code (lokal); Anlass waren Stolpersteine der Probeinstallation auf dem Server der Einrichtung |
+
+Neu: Startprüfung für `.env` und Datenbank-Passwort (`app/startpruefung.py`, im Container-Start, in
+`scripts/install` und `scripts/update`), korrigierte Hinweistexte (Kataloge unter VAMIREO.doku,
+Zertifikatsdatei „nicht gefunden oder nicht lesbar“), Installationsanleitung 6.1, 12 und 13.3.
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Backend-Tests mit SQLite | `cd backend && pytest` (mit Handbuch- und Versionsprüfung) | bestanden | 663 / 21 / 0 |
+| davon neu: Startprüfung | `tests/test_startpruefung.py`: gültige Konfiguration; unerlaubte Auswahlwerte, Prüfung über mehrere Werte, Zahl und Schalter mit deutscher Meldung; geheime Werte nie in der Ausgabe; falsches Datenbank-Passwort erklärt ohne Serverdetails; andere Datenbankfehler | bestanden | 11 / 0 / 0 |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| Frontend | `npm run lint`, `npm run typecheck`, `npx vitest run`, `npm run build` | bestanden | 180 / 0 / 0 (24 Dateien); neu je ein positiver und negativer Test für die Hinweise zu Fachbereichen und Nachrichtenvorlagen |
+| ShellCheck | Dateiliste wie im CI-Job `skripte` | bestanden | 0 Befunde |
+| Trivy | `trivy fs` wie im CI-Job | lokal nicht ausgeführt (nicht installiert); prüft die CI | – |
+| Probelauf mit Startprüfung (falsches Datenbank-Passwort, `LH_MAIL=enable`) | CI-Jobs `probelauf`, `probelauf-quelle` | lokal nicht ausgeführt (keine Docker-Images); prüft die CI | – |
+
+### Bekannte Abweichungen und offene Punkte
+
+- `scripts/restore` ruft die Startprüfung nicht auf; es stellt `.env` nicht wieder her und nutzt die
+  laufende Konfiguration.
+- Abnahme auf dem Server nach `ABNAHME.md` läuft; danach Version 1.0.0.
+
+---
+
 ## Version 0.5.1
 
 | | |

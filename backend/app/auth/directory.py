@@ -37,8 +37,9 @@ REASONS = {
     "service_bind": "Das Dienstkonto wurde abgelehnt (LH_LDAP_BIND_USER/-PASSWORD prüfen).",
     "group": "Die VAMIREO-Gruppe wurde im Verzeichnis nicht eindeutig gefunden (LH_LDAP_GROUP, "
     "LH_LDAP_BASE_DN prüfen).",
-    "ca_file": "Die Zertifikatsdatei (LH_LDAP_CA_FILE) ist nicht lesbar. Liegt sie in "
-    "certs/ und ist der Pfad /etc/vamireo/certs/<Datei> eingetragen?",
+    "ca_file": "Die Zertifikatsdatei (LH_LDAP_CA_FILE) wurde nicht gefunden oder ist nicht "
+    "lesbar. Liegt sie im Ordner certs/ der Installation und ist in .env der Pfad im Container "
+    "eingetragen (/etc/vamireo/certs/<Datei>)?",
     "ldap": "Das Verzeichnis hat die Anfrage abgelehnt.",
 }
 
@@ -145,7 +146,7 @@ class LdapDirectory:
         try:
             server = self._server()
         except LDAPSSLConfigurationError:
-            log.warning("Zertifikatsdatei für das Verzeichnis nicht lesbar.")
+            log.warning("Zertifikatsdatei für das Verzeichnis nicht gefunden oder nicht lesbar.")
             raise DirectoryError("ca_file") from None
         conn = Connection(
             server,
