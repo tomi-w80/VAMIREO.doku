@@ -255,20 +255,48 @@ def kerberos_availability(db: DbSession) -> KerberosAvailability:
     )
 
 
+def _kerberos_user_key(principal: str) -> str:
+    return f"kerberos|user|{principal.lower()}"
+
+
 def _kerberos_failed(
-    db: Session, limit_key: str, code: str, user: User | None = None
+    db: Session,
+    limit_keys: list[str],
+    code: str,
+    user: User | None = None,
+    *,
+    cause: str | None = None,
 ) -> HTTPException:
-    login_limiter.register_failure(limit_key)
+    """Fehlversuch zählen und protokollieren. ``cause`` ist nur ein Kürzel (z. B. ``wrong_kvno``),
+    nie der Fehlertext der Bibliothek oder Inhalte des Tickets (SEC-003)."""
+    for key in limit_keys:
+        login_limiter.register_failure(key)
+    details = {"method": "kerberos", "reason": code}
+    if cause:
+        details["cause"] = cause
     audit.record(
         db,
         "auth.login_failed",
         actor_id=user.id if user else None,
         entity="user" if user else None,
         entity_id=user.id if user else None,
-        details={"method": "kerberos", "reason": code},
+        details=details,
     )
     db.commit()
     return HTTPException(status.HTTP_401_UNAUTHORIZED, detail=_WINDOWS_FAILED)
+
+
+def _kerberos_blocked(db: Session, scope: str) -> HTTPException:
+    audit.record(
+        db,
+        "auth.login_blocked",
+        details={"method": "kerberos", "reason": "rate_limit", "scope": scope},
+    )
+    db.commit()
+    return HTTPException(
+        status.HTTP_429_TOO_MANY_REQUESTS,
+        detail="Zu viele Fehlversuche. Bitte später erneut versuchen.",
+    )
 
 
 @router.post(
@@ -298,32 +326,37 @@ def login_kerberos(request: Request, response: Response, db: DbSession):  # noqa
             headers=_NEGOTIATE,
         )
 
+    # Anmeldebremse (0.5.4): Fehlversuche mit bekanntem Absender zählen je Person, alle übrigen
+    # je Adresse mit eigener, höherer Grenze. So sperrt am Terminalserver ein einzelner Benutzer
+    # nicht die Windows-Anmeldung aller anderen.
     settings = get_settings()
-    limit_key = f"kerberos|{_client_ip(request)}"
-    if login_limiter.is_blocked(
-        limit_key, settings.login_max_failures, settings.login_window_minutes * 60
-    ):
-        audit.record(
-            db, "auth.login_blocked", details={"method": "kerberos", "reason": "rate_limit"}
-        )
-        db.commit()
-        raise HTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Zu viele Fehlversuche. Bitte später erneut versuchen.",
-        )
+    window = settings.login_window_minutes * 60
+    address_key = f"kerberos|ip|{_client_ip(request)}"
+    if login_limiter.is_blocked(address_key, settings.kerberos_address_max_failures, window):
+        raise _kerberos_blocked(db, "address")
     try:
         token = base64.b64decode(value.strip(), validate=True)
     except (binascii.Error, ValueError):
         token = b""
     # Jedes Ticket nur einmal – zusätzlich zur Sperre der Kerberos-Bibliothek (TA-SSO22)
     if token and not kerberos.register_token(db, token):
-        raise _kerberos_failed(db, limit_key, "replayed_ticket")
+        raise _kerberos_failed(db, [address_key], "replayed_ticket")
     try:
         result = kerberos.accept(
             token, kerberos.keytab_path(), kerberos.service_principal(), cfg.realm
         )
     except kerberos.KerberosRejected as exc:
-        raise _kerberos_failed(db, limit_key, exc.code) from None
+        keys = [address_key]
+        if exc.principal:
+            user_key = _kerberos_user_key(exc.principal)
+            if login_limiter.is_blocked(user_key, settings.login_max_failures, window):
+                raise _kerberos_blocked(db, "user") from None
+            keys.append(user_key)
+        raise _kerberos_failed(db, keys, exc.code, cause=exc.cause) from None
+
+    user_key = _kerberos_user_key(f"{result.username}@{result.realm}")
+    if login_limiter.is_blocked(user_key, settings.login_max_failures, window):
+        raise _kerberos_blocked(db, "user")
 
     # Ab hier wie die Anmeldung mit AD-Passwort: aktiv, in der Gruppe, Konto ohne Rollen
     found = directory.get_directory()
@@ -351,11 +384,11 @@ def login_kerberos(request: Request, response: Response, db: DbSession):  # noqa
             "Bitte später erneut versuchen oder die Administration informieren.",
         ) from None
     if person is None:
-        raise _kerberos_failed(db, limit_key, "not_in_group")
+        raise _kerberos_failed(db, [address_key, user_key], "not_in_group")
     if user is None or not user.is_active:
-        raise _kerberos_failed(db, limit_key, "account_blocked", user)
+        raise _kerberos_failed(db, [address_key, user_key], "account_blocked", user)
 
-    login_limiter.reset(limit_key)
+    login_limiter.reset(user_key)
     me = _start_session(db, user, response, "kerberos")
     if result.output_token:
         response.headers["WWW-Authenticate"] = "Negotiate " + base64.b64encode(

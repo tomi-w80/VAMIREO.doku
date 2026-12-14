@@ -12,11 +12,11 @@ Module bleiben im Gesamtsystem und sind von der Herauslösung nicht betroffen.
 
 ## Status
 
-**Version 0.5.3 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
+**Version 0.5.4 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
 der Umstellung (Plan in [`docs/ANFORDERUNG_HERAUSLOESUNG.md`](docs/ANFORDERUNG_HERAUSLOESUNG.md),
 Abschnitt 7). Bis dahin läuft VAMIREO.doku weiter im Gesamtsystem.
 
-Vorhanden in 0.5.3:
+Vorhanden in 0.5.4:
 
 - Alle Funktionen der Betreuungsdokumentation und der Verwaltung (sys) wie in VAMIREO 0.37.5,
   ohne VAMIREO.erp und VAMIREO.project
@@ -45,7 +45,9 @@ Vorhanden in 0.5.3:
   offline), Probelauf für Übernahme, Sicherung und Wiederherstellung, ShellCheck, Trivy für
   Repository und Images
 - Windows-Anmeldung über Kerberos für den Terminalserver und Rechner der Domäne (nur AES, ohne
-  Sys-Rechte); Einrichtung in [`docs/INSTALLATION.md`](docs/INSTALLATION.md) Abschnitt 15
+  Sys-Rechte), Sperre nach Fehlversuchen je Person, Ursache fehlgeschlagener Anmeldungen im
+  Audit-Protokoll und Selbsttest `kerberos-test`; Einrichtung in
+  [`docs/INSTALLATION.md`](docs/INSTALLATION.md) Abschnitt 15
 
 Noch **nicht** vorhanden (geplante Version):
 

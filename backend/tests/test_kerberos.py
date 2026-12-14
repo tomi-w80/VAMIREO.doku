@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from app.auth import directory as D
 from app.auth import kerberos as K
+from app.auth.ratelimit import login_limiter
 from app.core.config import get_settings
 from app.models import AuditEvent, AuthSource, KerberosReplay, Role, User, UserRole
 from tests import factories as f
@@ -235,16 +236,28 @@ def test_ntlm_and_garbage_are_rejected_and_logged(client, db, keytab, ad):
 
 
 def test_rate_limit(client, db, keytab, ad, monkeypatch):
-    """Anmeldebremse gilt auch hier (TA-SSO26)."""
+    """Anmeldebremse gilt auch hier (TA-SSO26). Fehlversuche ohne bekannten Absender zählen je
+    Adresse mit eigener, höherer Grenze (0.5.4)."""
     keytab.write_bytes(keytab_bytes(("HTTP/doku.test@VAMIREO.TEST", 2, 18)))
     configure(db)
-    limit = get_settings().login_max_failures
-    for i in range(limit):
+    # Die Grenze je Person sperrt die Adresse nicht – am Terminalserver teilen sich alle eine
+    for i in range(get_settings().login_max_failures + 1):
+        token = b"NTLMSSP\x00" + bytes([i])
+        assert client.post("/api/auth/kerberos", headers=negotiate(token)).status_code == 401
+    assert events(db, "auth.login_blocked") == []
+
+    login_limiter.reset()
+    monkeypatch.setenv("LH_KERBEROS_ADDRESS_MAX_FAILURES", "3")
+    get_settings.cache_clear()
+    for i in range(3):
         token = b"NTLMSSP\x00" + bytes([i])
         assert client.post("/api/auth/kerberos", headers=negotiate(token)).status_code == 401
     response = client.post("/api/auth/kerberos", headers=negotiate(b"NTLMSSP\x00x"))
     assert response.status_code == 429
-    assert events(db, "auth.login_blocked")[0].details["method"] == "kerberos"
+    blocked = events(db, "auth.login_blocked")
+    assert blocked[0].details == {"method": "kerberos", "reason": "rate_limit", "scope": "address"}
+    monkeypatch.delenv("LH_KERBEROS_ADDRESS_MAX_FAILURES")
+    get_settings.cache_clear()
 
 
 # ------------------------------------------------------------------ mit echten Tickets
@@ -315,6 +328,111 @@ def test_not_in_group_and_blocked_account(windows, client, make_client, db, ad):
     assert response.status_code == 401
     failed = events(db, "auth.login_failed")[-1]
     assert failed.details["reason"] == "account_blocked" and failed.entity_id == str(user.id)
+
+
+def test_rate_limit_per_person(windows, client, make_client, db, ad):
+    """0.5.4: Fehlversuche eines Benutzers sperren nur ihn – nicht die anderen Benutzer am
+    selben Terminalserver (gleiche Adresse)."""
+    limit = get_settings().login_max_failures
+    for _ in range(limit):
+        response = client.post("/api/auth/kerberos", headers=negotiate(windows.ticket("extern")))
+        assert response.status_code == 401
+    response = client.post("/api/auth/kerberos", headers=negotiate(windows.ticket("extern")))
+    assert response.status_code == 429
+    blocked = events(db, "auth.login_blocked")
+    assert [e.details["scope"] for e in blocked] == ["user"]
+    assert all("extern" not in str(e.details) for e in blocked)
+    # Andere Person, gleiche Adresse: Anmeldung klappt
+    other = make_client().post("/api/auth/kerberos", headers=negotiate(windows.ticket("mmeyer")))
+    assert other.status_code == 200, other.text
+
+
+def test_success_resets_person_counter(windows, client, make_client, db, ad):
+    limit = get_settings().login_max_failures
+    configure(db, realm="ANDERE.TEST")
+    for _ in range(limit - 1):
+        response = client.post("/api/auth/kerberos", headers=negotiate(windows.ticket("anna")))
+        assert response.status_code == 401
+    configure(db)
+    ok = make_client().post("/api/auth/kerberos", headers=negotiate(windows.ticket("anna")))
+    assert ok.status_code == 200
+    configure(db, realm="ANDERE.TEST")
+    for _ in range(limit - 1):
+        response = client.post("/api/auth/kerberos", headers=negotiate(windows.ticket("anna")))
+        assert response.status_code == 401
+    assert events(db, "auth.login_blocked") == []
+
+
+def test_invalid_ticket_logs_cause_only(windows, client, db, monkeypatch, tmp_path):
+    """0.5.4: Bei unlesbarem Ticket steht ein Kürzel der Ursache im Protokoll – kein Fehlertext
+    der Bibliothek und kein Inhalt des Tickets (SEC-003)."""
+    wrong = tmp_path / "falsch.keytab"
+    wrong.write_bytes(keytab_bytes((KDC.SERVICE, 7, 17)))
+    monkeypatch.setenv("LH_KERBEROS_KEYTAB", str(wrong))
+    get_settings.cache_clear()
+    response = client.post("/api/auth/kerberos", headers=negotiate(windows.ticket("mmeyer")))
+    assert response.status_code == 401
+    details = events(db, "auth.login_failed")[-1].details
+    assert details["reason"] == "invalid_ticket"
+    assert details["cause"] in K.CAUSE_TEXT and details["cause"] != "other"
+    assert set(details) == {"method", "reason", "cause"}
+    assert "mmeyer" not in str(details)
+
+
+@pytest.mark.parametrize(
+    ("text", "cause"),
+    [
+        ("Clock skew too great", "clock_skew"),
+        ("Key version number for principal in key table is incorrect", "wrong_kvno"),
+        (
+            "Request ticket server HTTP/x@Y kvno 4 not found in keytab; keytab is out of date",
+            "wrong_kvno",
+        ),
+        (
+            "Request ticket server HTTP/x@Y not found in keytab (ticket kvno 4)",
+            "no_matching_key",
+        ),
+        (
+            "Request ticket server HTTP/x@Y kvno 4 found in keytab but not with enctype rc4-hmac",
+            "wrong_enctype",
+        ),
+        ("Decrypt integrity check failed", "wrong_key"),
+        ("Preauthentication failed", "wrong_key"),
+        ("Cannot contact any KDC for realm 'X'", "kdc_unreachable"),
+        ("Etwas ganz anderes", "other"),
+    ],
+)
+def test_cause_of(text, cause):
+    assert K.cause_of(RuntimeError(text)) == cause
+
+
+def test_self_test_ok_and_wrong_keytab(windows, monkeypatch, tmp_path, capsys):
+    """0.5.4: python -m app.cli kerberos-test holt mit der Keytab ein Ticket und prüft es."""
+    from app import cli
+
+    kdc_addr = f"127.0.0.1:{windows.port}"
+    assert cli.main(["kerberos-test", "--kdc", kdc_addr]) == 0
+    out = capsys.readouterr().out
+    assert "Ticket vom Domänencontroller erhalten" in out and "Ergebnis: in Ordnung" in out
+    assert "FEHLER" not in out
+
+    wrong = tmp_path / "falsch.keytab"
+    wrong.write_bytes(keytab_bytes((KDC.SERVICE, 7, 17)))
+    monkeypatch.setenv("LH_KERBEROS_KEYTAB", str(wrong))
+    get_settings.cache_clear()
+    assert cli.main(["kerberos-test", "--kdc", kdc_addr]) == 1
+    out = capsys.readouterr().out
+    assert "Kein Ticket vom Domänencontroller" in out and "nicht in Ordnung" in out
+    # Konfiguration und Zwischenspeicher sind wieder weg, Umgebung unverändert
+    assert os.environ["KRB5_CONFIG"] == windows.env["KRB5_CONFIG"]
+    assert not list(tmp_path.glob("vamireo-krb5-*"))
+
+
+def test_self_test_without_keytab(keytab, capsys):
+    from app import cli
+
+    assert cli.main(["kerberos-test", "--kdc", "127.0.0.1:1"]) == 1
+    assert "Keine Keytab" in capsys.readouterr().out
 
 
 def test_directory_down_and_local_conflict(windows, client, db, ad):
@@ -398,7 +516,12 @@ def test_installation_describes_kerberos_setup():
     with open(os.path.join(root, "docs", "INSTALLATION.md"), encoding="utf-8") as fh:
         text = fh.read()
     section = text[text.index("Windows-Anmeldung über Kerberos einrichten") :]
-    assert "setspn -S HTTP/DOMAIN" in section
+    assert "setspn -S HTTP/<ADRESSE> <DIENSTKONTO>" in section
+    # 0.5.4: Platzhalter erklärt, Neu-Erzeugen nach Keytab-Tausch, Selbsttest, Rolle
+    assert "Nie wörtlich übernehmen" in section and "%USERDNSDOMAIN%" in section
+    assert "--force-recreate api worker" in section and "nach **jedem** Tausch" in section
+    assert "python -m app.cli kerberos-test" in section and "Verzeichnisadministration" in section
+    assert "no_matching_key" in section and "je Person" in section
     assert "/crypto AES256-SHA1" in section
     assert "secrets/kerberos.keytab" in section and "nur lesbar" in section
     assert "A-Record" in section and "kein CNAME" in section

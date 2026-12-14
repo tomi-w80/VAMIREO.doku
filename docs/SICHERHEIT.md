@@ -150,9 +150,9 @@ nichts); bei AD-Ausfall keine neuen AD-Anmeldungen, lokale Konten bleiben. Gleic
 ## Windows-Anmeldung über Kerberos (0.5.0, ADR 0020)
 - Nur Tickets mit AES (aes256/aes128-cts-hmac-sha1-96) für den eigenen Dienstnamen und aus dem eingestellten Kerberos-Bereich; NTLM wird abgelehnt, RC4- und DES-Einträge der Keytab werden nicht verwendet.
 - Schutz gegen Wiederholung: Der Hash jedes Tickets wird 15 Minuten gespeichert (`kerberos_replay`), ein zweites Vorzeigen wird abgewiesen. Die Tabelle wird nicht aus VAMIREO übernommen.
-- Anfragen brauchen den Kopf `X-VAMIREO-Login: 1` (kein Auslösen über fremde Seiten); Fehlversuche zählen zur Begrenzung der Anmeldeversuche.
+- Anfragen brauchen den Kopf `X-VAMIREO-Login: 1` (kein Auslösen über fremde Seiten); Fehlversuche zählen zur Begrenzung der Anmeldeversuche – seit 0.5.4 **je Person**, sobald der Absender des Tickets feststeht (5 in 15 Minuten), sonst je Adresse mit höherer Grenze (100), damit am Terminalserver nicht ein Benutzer alle anderen aussperrt.
 - Angemeldet wird nur, wer im AD in der VAMIREO-Gruppe ist; Anlage und Zuordnung wie bei der AD-Anmeldung, nie stille Übernahme eines lokalen Kontos. Windows-Konten erhalten keine Sys-Rechte (HL-402).
-- Die Keytab liegt nur lesbar als Docker-Secret im Container; angezeigt werden nur Prinzipal, Schlüsselversion und Verschlüsselungsart. Einstellungen nur für die Verzeichnisadministration, Audit `config.kerberos.updated`, `auth.login` mit `method=kerberos`, `auth.login_failed` nur mit Grund, ohne Namen.
+- Die Keytab liegt nur lesbar als Docker-Secret im Container; angezeigt werden nur Prinzipal, Schlüsselversion und Verschlüsselungsart. Einstellungen nur für die Verzeichnisadministration, Audit `config.kerberos.updated`, `auth.login` mit `method=kerberos`, `auth.login_failed` nur mit Grund und bei `invalid_ticket` einem Kürzel der Ursache (z. B. `wrong_kvno`), ohne Namen, ohne Ticket und ohne Fehlertext der Bibliothek. Der Selbsttest `python -m app.cli kerberos-test` zeigt Fehlermeldungen nur auf der Konsole des Servers; Konfiguration und Ticket-Zwischenspeicher liegen nur während des Tests in einem temporären Verzeichnis.
 
 ## Offen (geplant)
 | Thema | Paket |

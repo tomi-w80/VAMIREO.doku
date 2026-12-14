@@ -1,6 +1,6 @@
 # Testplan
 
-Stand: VAMIREO.doku 0.5.3. Der Plan beschreibt, was wo geprüft wird – vorhanden und
+Stand: VAMIREO.doku 0.5.4. Der Plan beschreibt, was wo geprüft wird – vorhanden und
 geplant. Ergebnisse je Version stehen im [`TESTREPORT.md`](TESTREPORT.md), die Zuordnung von
 Anforderungen zu Tests in der [`ANFORDERUNGSMATRIX.md`](ANFORDERUNGSMATRIX.md).
 
@@ -184,7 +184,7 @@ nur die manuellen Prüfungen der Umstellung hinzu (§3, HL-701).
   Prüfungen M1–M10 auf dem Server, Inbetriebnahme und Freigabe). Bei einer Übernahme zusätzlich
   die Stichprobe der Projektleitung (HL-701 Variante B Schritt 5).
 - Vor 1.0.0: Windows-Anmeldung auf dem Terminalserver und einem Rechner der Domäne mit der
-  echten Keytab (`docs/INSTALLATION.md` 15.7). Der lokale KDC der Tests ersetzt das Active
+  echten Keytab (`docs/INSTALLATION.md` 15.7, Selbsttest `kerberos-test`). Der lokale KDC der Tests ersetzt das Active
   Directory nicht.
 - Vor 1.0.0: Installation der App auf echten Geräten (TA-W04, HL-408): Android mit Chrome,
   iPhone/iPad mit Safari („Zum Home-Bildschirm“), Windows oder macOS mit Chrome/Edge. Je Gerät:

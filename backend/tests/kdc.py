@@ -44,6 +44,7 @@ class Kdc:
     keytab: Path
     env: dict[str, str]
     process: subprocess.Popen
+    port: int = 0
 
     def ticket(self, person: str, *, spnego: bool = True) -> bytes:
         """Holt für ``person`` ein Ticket für HTTP/doku.test – wie der Browser auf dem PC."""
@@ -142,4 +143,4 @@ def start(directory: Path) -> Kdc:
             if process.poll() is not None:
                 raise RuntimeError("krb5kdc startet nicht") from None
             time.sleep(0.1)
-    return Kdc(directory, keytab, env, process)
+    return Kdc(directory, keytab, env, process, port)

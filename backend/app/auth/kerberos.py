@@ -52,11 +52,62 @@ STRONG_ENCTYPES = frozenset({17, 18, 19, 20})
 
 
 class KerberosRejected(Exception):
-    """Ticket abgewiesen; ``code`` steht im Audit-Protokoll (ohne Inhalte)."""
+    """Ticket abgewiesen; ``code`` steht im Audit-Protokoll (ohne Inhalte).
 
-    def __init__(self, code: str) -> None:
+    ``cause`` grenzt ``invalid_ticket`` ein (z. B. ``wrong_kvno``), ohne den Fehlertext der
+    Bibliothek zu speichern. ``principal`` ist gesetzt, wenn das Ticket schon entschlüsselt war
+    und der Absender feststeht – dann gilt die Anmeldebremse je Person (0.5.4).
+    """
+
+    def __init__(
+        self, code: str, *, cause: str | None = None, principal: str | None = None
+    ) -> None:
         super().__init__(code)
         self.code = code
+        self.cause = cause
+        self.principal = principal
+
+
+#: Ursachen für ``invalid_ticket`` – Erkennung am Fehlertext der Kerberos-Bibliothek (MIT),
+#: Reihenfolge wichtig. Gespeichert wird nur der Schlüssel, nie der Text.
+_CAUSES = (
+    ("clock_skew", ("clock skew",)),
+    ("kdc_unreachable", ("cannot contact any kdc", "cannot find kdc", "cannot resolve")),
+    (
+        "no_matching_key",
+        ("not found in keytab (ticket", "no key table entry", "client not found"),
+    ),
+    ("wrong_enctype", ("not with enctype", "appropriate type to decrypt")),
+    ("wrong_kvno", ("kvno", "key version")),
+    ("keytab_unreadable", ("permission denied", "no such file", "key table file")),
+    ("wrong_key", ("integrity check", "decrypt", "preauthentication failed", "password incorrect")),
+)
+
+#: Erklärungen für Sys, Audit-Protokoll und den Selbsttest
+CAUSE_TEXT = {
+    "clock_skew": "Die Uhrzeit des Servers weicht um mehr als 5 Minuten vom Domänencontroller ab.",
+    "wrong_kvno": "Die Schlüsselversion der Keytab passt nicht zum Dienstkonto im AD – "
+    "ktpass ist danach noch einmal gelaufen oder die API sieht noch die alte Keytab.",
+    "wrong_enctype": "Das Ticket ist mit einer Verschlüsselung erstellt, die die Keytab nicht "
+    "enthält (z. B. RC4 statt AES).",
+    "no_matching_key": "Kein passender Schlüssel in der Keytab – Dienstprinzipal oder "
+    "Schlüsselversion stimmen nicht. LH_KERBEROS_SERVICE_PRINCIPAL, SPN und Keytab vergleichen; "
+    "ist ktpass danach noch einmal gelaufen?",
+    "keytab_unreadable": "Die Keytab ist für VAMIREO.doku nicht lesbar.",
+    "kdc_unreachable": "Der Domänencontroller ist vom Server aus nicht erreichbar (Port 88).",
+    "wrong_key": "Der Schlüssel der Keytab passt nicht zum Dienstkonto im AD.",
+    "other": "Unbekannte Ursache – Selbsttest auf dem Server ausführen "
+    "(python -m app.cli kerberos-test).",
+}
+
+
+def cause_of(error: Exception) -> str:
+    """Ordnet einen Fehler der Kerberos-Bibliothek einer Ursache zu (ohne Text zu behalten)."""
+    text = str(error).lower()
+    for cause, needles in _CAUSES:
+        if any(n in text for n in needles):
+            return cause
+    return "other"
 
 
 @dataclass(frozen=True)
@@ -292,8 +343,9 @@ def accept(token: bytes, keytab: Path, principal: str, realm: str) -> AcceptResu
         mech = ctx.mech.dotted_form if ctx.mech is not None else ""
         initiator = str(ctx.initiator_name) if complete else ""
     except GSSError as exc:
-        code = "replayed_ticket" if "replay" in str(exc).lower() else "invalid_ticket"
-        raise KerberosRejected(code) from None
+        if "replay" in str(exc).lower():
+            raise KerberosRejected("replayed_ticket") from None
+        raise KerberosRejected("invalid_ticket", cause=cause_of(exc)) from None
     if not complete:
         # mehrstufige Aushandlung (z. B. NTLM) wird nicht unterstützt
         raise KerberosRejected("negotiation_incomplete")
@@ -301,7 +353,104 @@ def accept(token: bytes, keytab: Path, principal: str, realm: str) -> AcceptResu
         raise KerberosRejected("ntlm_not_allowed")
     user, sep, user_realm = initiator.rpartition("@")
     if not sep or not user or "/" in user:
-        raise KerberosRejected("not_a_user_principal")
+        raise KerberosRejected("not_a_user_principal", principal=initiator.lower() or None)
     if user_realm.upper() != realm.upper():
-        raise KerberosRejected("foreign_realm")
+        raise KerberosRejected("foreign_realm", principal=initiator.lower())
     return AcceptResult(username=user.lower(), realm=user_realm, output_token=out or None)
+
+
+# ------------------------------------------------------------------ Selbsttest (0.5.4)
+
+
+def _krb5_conf(realm: str, kdc: str | None) -> str:
+    lines = [
+        "[libdefaults]",
+        f" default_realm = {realm}",
+        " rdns = false",
+        " dns_canonicalize_hostname = false",
+        " udp_preference_limit = 1",
+        f" dns_lookup_kdc = {'false' if kdc else 'true'}",
+    ]
+    if kdc:
+        lines += ["[realms]", f" {realm} = {{", f"  kdc = {kdc}", " }"]
+    return "\n".join(lines) + "\n"
+
+
+def self_test(kdc: str | None = None) -> list[tuple[bool, str]]:
+    """Prüft die Einrichtung auf dem Server: Mit der Keytab ein Ticket für den eigenen
+    Dienstprinzipal vom Domänencontroller holen und es wie ein Ticket aus dem Browser prüfen.
+
+    Ausgegeben werden nur Prinzipal, Schlüsselversion, Verschlüsselung und Fehlertexte der
+    Bibliothek – nie Schlüssel oder Tickets. Konfiguration und Ticket-Zwischenspeicher liegen in
+    einem temporären Verzeichnis und werden danach gelöscht.
+    """
+    import os
+    import shutil
+    import tempfile
+
+    results: list[tuple[bool, str]] = []
+    path = keytab_path()
+    info = read_keytab(path)
+    if not info.present or info.error or not info.entries:
+        results.append((False, info.error or "Keine Keytab hinterlegt (secrets/kerberos.keytab)."))
+        return results
+    for e in info.entries:
+        text = f"Keytab: {e.principal}, Schlüsselversion {e.kvno}, {e.enctype_name}"
+        results.append((e.strong, text))
+    principal = service_principal() or next(
+        (e.principal for e in info.entries if e.principal.upper().startswith("HTTP/")), ""
+    )
+    if not principal or "@" not in principal:
+        results.append((False, "Kein Dienstprinzipal HTTP/<Hostname>@<BEREICH> gefunden."))
+        return results
+    if not any(e.principal.lower() == principal.lower() for e in info.entries):
+        results.append(
+            (False, f"{principal} (LH_KERBEROS_SERVICE_PRINCIPAL) steht nicht in der Keytab.")
+        )
+        return results
+    realm = principal.rsplit("@", 1)[1]
+    kdc = kdc or (get_settings().ldap_host or None)
+    results.append((True, f"Domänencontroller: {kdc or 'über DNS (SRV-Einträge)'}"))
+
+    import gssapi
+    from gssapi.exceptions import GSSError
+
+    workdir = tempfile.mkdtemp(prefix="vamireo-krb5-")
+    saved = {k: os.environ.get(k) for k in ("KRB5_CONFIG", "KRB5CCNAME")}
+    try:
+        conf = Path(workdir) / "krb5.conf"
+        conf.write_text(_krb5_conf(realm, kdc), "utf-8")
+        os.environ["KRB5_CONFIG"] = str(conf)
+        os.environ["KRB5CCNAME"] = f"FILE:{workdir}/ccache"
+        name = gssapi.Name(principal, gssapi.NameType.kerberos_principal)
+        try:
+            creds = gssapi.Credentials(
+                name=name,
+                usage="initiate",
+                store={"client_keytab": str(path), "ccache": f"FILE:{workdir}/ccache"},
+            )
+            token = gssapi.SecurityContext(
+                name=name, creds=creds, usage="initiate", mech=gssapi.MechType.kerberos
+            ).step()
+        except GSSError as exc:
+            cause = cause_of(exc)
+            results.append((False, "Kein Ticket vom Domänencontroller: " + CAUSE_TEXT[cause]))
+            results.append((False, f"Meldung der Kerberos-Bibliothek: {exc}"))
+            return results
+        results.append((True, "Ticket vom Domänencontroller erhalten – die Keytab passt zum AD."))
+        try:
+            accept(token, path, principal, realm)
+        except KerberosRejected as exc:
+            if exc.code != "not_a_user_principal":  # erwartet: Absender ist der Dienst selbst
+                text = CAUSE_TEXT.get(exc.cause or "", exc.code)
+                results.append((False, f"VAMIREO.doku weist das Ticket ab: {text}"))
+                return results
+        results.append((True, "Ticket mit der Keytab geprüft – die Windows-Anmeldung passt."))
+        return results
+    finally:
+        for key, value in saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        shutil.rmtree(workdir, ignore_errors=True)
