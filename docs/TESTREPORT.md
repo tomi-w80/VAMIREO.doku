@@ -11,9 +11,9 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | | |
 |---|---|
 | Version | 0.5.3 |
-| Stand | Branch `claude/doku-0.5.3`, Pull Request folgt |
+| Stand | Branch `claude/doku-0.5.3`, Pull Request [#11](https://github.com/tomi-w80/VAMIREO.doku/pull/11) |
 | Datum | 14.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request |
+| CI-Lauf | [Lauf 49261385974](https://github.com/tomi-w80/VAMIREO.doku/actions/runs/49261385974) auf `3fbd507`: alle Jobs grün. Backend mit SQLite 663 / 21 / 0, mit PostgreSQL 17 681 / 3 / 0. Im Job `images` meldete `tools/image-rechte.sh` für alle drei Images „OK“ (gebaut aus einer nur für den Eigentümer lesbaren Arbeitskopie). Im Job `probelauf` lief der ganze Probelauf mit solchen Images, der neue Update-Schritt lief durch. Der Job `probelauf-quelle` wurde **übersprungen** (Secret `VAMIREO_QUELLE_TOKEN` in diesem Lauf nicht verfügbar) |
 | Geprüft von | Claude Code (lokal); Anlass war das erste Update auf dem Server der Einrichtung (0.5.1 → 0.5.2): API startete nicht, „docker-entrypoint.sh: Permission denied“ |
 
 Ursache: `scripts/lib.sh` setzt `umask 077`; `scripts/update` holte den neuen Stand damit nur für
@@ -30,8 +30,8 @@ gesetzt, `tools/image-rechte.sh`, Update-Schritt im Probelauf, Abhilfe in INSTAL
 | Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
 | Frontend | `npx vitest run`, `npm run build` | bestanden | 180 / 0 / 0 |
 | ShellCheck | Dateiliste wie im CI-Job `skripte`, neu mit `tools/image-rechte.sh` | bestanden | 0 Befunde |
-| Images aus nur für den Eigentümer lesbarer Arbeitskopie, `tools/image-rechte.sh` | CI-Job `images` | lokal nicht ausgeführt (Images lassen sich hier nicht bauen); folgt mit dem CI-Lauf | – |
-| Probelauf mit solchen Images und echtem Update | CI-Job `probelauf` | lokal nicht ausgeführt; folgt mit dem CI-Lauf | – |
+| Images aus nur für den Eigentümer lesbarer Arbeitskopie, `tools/image-rechte.sh` | CI-Job `images` | lokal nicht ausgeführt (Images lassen sich hier nicht bauen); in der CI bestanden | 3 Images ohne Befund, Startskript ausführbar |
+| Probelauf mit solchen Images und echtem Update | CI-Job `probelauf` | lokal nicht ausgeführt; in der CI bestanden | – |
 
 ### Bekannte Abweichungen und offene Punkte
 
