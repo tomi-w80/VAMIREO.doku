@@ -12,11 +12,11 @@ Module bleiben im Gesamtsystem und sind von der Herauslösung nicht betroffen.
 
 ## Status
 
-**Version 0.5.4 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
+**Version 0.5.5 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
 der Umstellung (Plan in [`docs/ANFORDERUNG_HERAUSLOESUNG.md`](docs/ANFORDERUNG_HERAUSLOESUNG.md),
 Abschnitt 7). Bis dahin läuft VAMIREO.doku weiter im Gesamtsystem.
 
-Vorhanden in 0.5.4:
+Vorhanden in 0.5.5:
 
 - Alle Funktionen der Betreuungsdokumentation und der Verwaltung (sys) wie in VAMIREO 0.37.5,
   ohne VAMIREO.erp und VAMIREO.project
@@ -48,12 +48,15 @@ Vorhanden in 0.5.4:
   Sys-Rechte), Sperre nach Fehlversuchen je Person, Ursache fehlgeschlagener Anmeldungen im
   Audit-Protokoll und Selbsttest `kerberos-test`; Einrichtung in
   [`docs/INSTALLATION.md`](docs/INSTALLATION.md) Abschnitt 15
+- Fachdaten entfernen für die Inbetriebnahme der Probeinstallation (`scripts/fachdaten-entfernen`):
+  Klientendaten und Demokonten weg, Einstellungen und Konten bleiben
 
 Noch **nicht** vorhanden (geplante Version):
 
 - Echtbetrieb (1.0.0) nach der Abnahme auf dem Server der Einrichtung:
-  [`docs/ABNAHME.md`](docs/ABNAHME.md). Vorgesehen ist der Start mit leerer Datenbank
-  ([`docs/INSTALLATION.md`](docs/INSTALLATION.md) Abschnitt 16.1, Nr. 75)
+  [`docs/ABNAHME.md`](docs/ABNAHME.md). Vorgesehen ist, die Probeinstallation weiterzuverwenden
+  und nur die Fachdaten zu entfernen ([`docs/INSTALLATION.md`](docs/INSTALLATION.md)
+  Abschnitt 16.4, Nr. 77)
 
 Alle Punkte von Nr. 71 sind entschieden; (e): Der Host der Einrichtung hat ausreichend
 Kapazität, auch für die lokale Spracherkennung

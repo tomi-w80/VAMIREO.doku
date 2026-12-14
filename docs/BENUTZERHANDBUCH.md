@@ -1,6 +1,6 @@
 # VAMIREO.doku – Benutzerhandbuch
 
-Stand: Version 0.5.4 · 14.12.2026
+Stand: Version 0.5.5 · 14.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.doku so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -379,6 +379,7 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Softw
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.5.5** – Keine inhaltliche Änderung; nur Betrieb (Fachdaten vor dem Echtbetrieb entfernen).
 - **Version 0.5.4** – Keine inhaltliche Änderung; nur Einrichtung und Betrieb der Windows-Anmeldung.
 - **Version 0.5.3** – Keine inhaltliche Änderung; nur Betrieb (Update-Skript).
 - **Version 0.5.2** – Keine inhaltliche Änderung am Handbuch; in der Anwendung verweisen die Hinweise bei fehlenden Fachbereichen und Nachrichtenvorlagen jetzt richtig auf VAMIREO.doku → Kataloge (Kapitel 14).

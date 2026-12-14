@@ -6,6 +6,44 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 
 ---
 
+## Version 0.5.5
+
+| | |
+|---|---|
+| Version | 0.5.5 |
+| Stand | Branch `claude/doku-0.5.5` |
+| Datum | 14.12.2026 |
+| CI-Lauf | folgt mit dem Pull Request |
+| Geprüft von | Claude Code (lokal); Anlass war die Entscheidung Nr. 77, die Probeinstallation weiterzuverwenden |
+
+Neu: `scripts/fachdaten-entfernen` (`python -m app.cli fachdaten-entfernen`) entfernt Klientendaten
+und Demokonten, Einstellungen, eigene Konten, Fachbereiche, Gruppen und das Prüfprotokoll bleiben.
+Auf PostgreSQL mit `TRUNCATE` (die unveränderlichen Tabellen lehnen `DELETE` per Trigger ab) und
+höchstens 60 Sekunden Wartezeit auf Sperren.
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Fachdaten entfernen mit SQLite | `pytest tests/test_fachdaten.py tests/test_cli.py` | bestanden; der Test zur belegten Datenbank läuft nur auf PostgreSQL | 11 / 1 / 0 |
+| Fachdaten entfernen mit PostgreSQL 16 (lokal) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden, auch `test_busy_database_aborts_without_changes` (Abbruch ohne Änderung, wenn eine andere Sitzung die Tabelle sperrt) | 12 / 0 / 0 |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch- und Versionsprüfung) | 681 / 22 / 0 |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| ShellCheck | Dateiliste wie im CI-Job `skripte`, neu mit `scripts/fachdaten-entfernen` | bestanden | 0 Befunde |
+| Frontend | – | nicht erneut ausgeführt (keine Änderung am Frontend) | – |
+
+### Bekannte Abweichungen und offene Punkte
+
+- Die vollständige Suite mit PostgreSQL 17 läuft erst in der CI; lokal liefen auf PostgreSQL 16
+  nur die Tests dieser Version.
+- `scripts/fachdaten-entfernen` selbst ist nur mit ShellCheck geprüft, nicht in einem Compose-Lauf.
+  Es ruft den getesteten Befehl und das bestehende `scripts/backup` auf.
+- Abnahme auf dem Server nach `ABNAHME.md`: M1–M8 und M10 bestanden, M4 auf Terminalserver und
+  Domänen-PC, M9 entfällt. Offen: Teil 3 mit `scripts/fachdaten-entfernen` (Nr. 77), Sperre in
+  VAMIREO und Freigabe.
+
+---
+
 ## Version 0.5.4
 
 | | |
@@ -41,7 +79,7 @@ Selbsttest `python -m app.cli kerberos-test`, Installationsanleitung Abschnitt 1
   sie nicht zuordnen kann, steht als `other`.
 - Abnahme auf dem Server nach `ABNAHME.md`: M1–M8 und M10 bestanden, M4 auf dem Terminalserver
   (Domänen-PC offen), M9 entfällt (doku wird in der Quelle nach dem ERP-Pilot entfernt). Danach
-  Neuinstallation mit leerer Datenbank und Version 1.0.0.
+  Neuinstallation mit leerer Datenbank und Version 1.0.0 (seit 0.5.5 statt dessen Nr. 77).
 
 ---
 

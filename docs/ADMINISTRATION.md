@@ -1,6 +1,6 @@
 # VAMIREO.doku – Administrationshandbuch
 
-Stand: Version 0.5.4 · 14.12.2026
+Stand: Version 0.5.5 · 14.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -534,6 +534,27 @@ Sicherung und Wiederherstellung laufen über die Skripte `scripts/backup` und `s
 - Sicherungen auf ein System außerhalb der VM kopieren und die Wiederherstellung regelmäßig auf
   einer Test-VM üben; die CI prüft sie bei jeder Änderung mit Demodaten.
 
+## B15. Fachdaten entfernen (Inbetriebnahme)
+
+Damit lässt sich die Probeinstallation in Betrieb nehmen, ohne alles neu einzurichten (Nr. 77).
+`scripts/fachdaten-entfernen` entfernt alle Klientendaten und die Demokonten; die Schritte stehen
+in `docs/INSTALLATION.md`, Abschnitt 16.4.
+
+- **Entfernt:** Klienten mit Dokumentation (auch abgeschlossene und unterschriebene Fassungen,
+  Nachträge, Unterschriften), Anhänge, Dokumente der Klientenakte, Kontakte, Notizen,
+  Einwilligungen, Telefonnummern, Mitteilungen und CSV-Importe, jeweils mit den Dateien; dazu die
+  Demokonten `demo.admin`, `olga.orga`, `anna.beispiel`, `bernd.muster` und `carla.leitung`.
+- **Bleibt:** alle Einstellungen in sys (Organisation, Logo, Links, Anbindungen, E-Mail),
+  die eigenen Konten mit Rollen, Gruppen und Zwei-Faktor, Fachbereiche, Gruppen, Kataloge und das
+  Audit-Protokoll.
+- Ohne Bestätigung zeigt der Befehl nur an, was entfernt würde. Das Skript verlangt die Eingabe
+  „LÖSCHEN“ und sichert vorher. Ein Eintrag `fachdaten.removed` im Audit-Protokoll hält fest,
+  wer es wann ausgeführt hat und wie viele Datensätze entfernt wurden – ohne Namen.
+- Hat ein Demokonto noch Verweise, die nicht zu den Klientendaten gehören, wird es nicht gelöscht,
+  sondern gesperrt: ohne Passwort, Rollen und Zwei-Faktor. Die Ausgabe nennt es.
+- **Nur vor dem Echtbetrieb.** Danach gelten die Aufbewahrungsvorgaben (KL-004); echte
+  Dokumentation wird nicht auf diese Weise gelöscht.
+
 # Anhang
 
 ## Hilfe
@@ -543,6 +564,7 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.5.5** – Neues Kapitel B15: Fachdaten entfernen, um die Probeinstallation ohne Klienten- und Demodaten in Betrieb zu nehmen.
 - **Version 0.5.4** – Kapitel A3: Keytab ist nur eine Anzeige unter „Speichern“, Ursache bei fehlgeschlagener Windows-Anmeldung im Audit-Protokoll, Sperre je Person. Kapitel B5: Container nach jedem Keytab-Tausch neu erzeugen, Anmeldebremse je Person und je Adresse, Selbsttest `kerberos-test`.
 - **Version 0.5.3** – Keine inhaltliche Änderung am Handbuch; `scripts/update` legt die Programmdateien jetzt für die Container lesbar an (Abhilfe für ältere Updates in Abschnitt 8 der Installationsanleitung).
 - **Version 0.5.2** – Kapitel B: Änderungen an `.env` mit `scripts/install` übernehmen; Startprüfung mit verständlichen Meldungen bei fehlerhafter `.env` und falschem Datenbank-Passwort.

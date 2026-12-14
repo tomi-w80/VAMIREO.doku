@@ -147,6 +147,14 @@ nichts); bei AD-Ausfall keine neuen AD-Anmeldungen, lokale Konten bleiben. Gleic
 - Zuordnungen kopieren (0.25.0): nur Systemadministration, ergänzend, mit Vorschau; Teile nur mit dem jeweiligen Recht (Doku-Gruppen `groups.manage`); Administrationsrollen und direkte Klientenzuordnungen werden nie kopiert. Audit `user.assignments_copied`.
 - Impressum und Datenschutzerklärung (0.24.0): einzige Endpunkte ohne Anmeldung neben dem Health-Check: `GET /api/public/imprint` und `/api/public/privacy` liefern nur Organisationsname und Text; Pflege nur mit `organization.manage`, Audit `organization.imprint_set` / `organization.privacy_set`. Darstellung als Text (kein HTML).
 
+## Fachdaten entfernen (0.5.5, Nr. 77)
+
+- Nur auf dem Server (`scripts/fachdaten-entfernen`, Befehl `python -m app.cli fachdaten-entfernen`), kein Endpunkt in der Anwendung. Ohne `--ja` nur Vorschau; das Skript verlangt die Eingabe „LÖSCHEN“ und sichert vorher.
+- Auf PostgreSQL leert `TRUNCATE` die Fachtabellen. Das umgeht bewusst die Zeilen-Trigger, die Fassungen, Nachträge, Unterschriften und den Klientenverlauf unveränderlich machen – nur hier und nur für die Inbetriebnahme; ohne `CASCADE`, damit keine Tabelle außerhalb der Liste mitgelöscht wird. Das Prüfprotokoll bleibt unangetastet.
+- Wartezeit auf Sperren höchstens 60 Sekunden (`lock_timeout`); danach Abbruch ohne Änderung.
+- Audit `fachdaten.removed` mit Anzahlen je Tabelle, ohne Namen und Inhalte (SEC-003). Demokonten werden über die normale Kontolöschung entfernt (Nr. 47) oder, falls noch Verweise bestehen, gesperrt.
+- Nur vor dem Echtbetrieb; danach gelten die Aufbewahrungsvorgaben (KL-004).
+
 ## Windows-Anmeldung über Kerberos (0.5.0, ADR 0020)
 - Nur Tickets mit AES (aes256/aes128-cts-hmac-sha1-96) für den eigenen Dienstnamen und aus dem eingestellten Kerberos-Bereich; NTLM wird abgelehnt, RC4- und DES-Einträge der Keytab werden nicht verwendet.
 - Schutz gegen Wiederholung: Der Hash jedes Tickets wird 15 Minuten gespeichert (`kerberos_replay`), ein zweites Vorzeigen wird abgewiesen. Die Tabelle wird nicht aus VAMIREO übernommen.
