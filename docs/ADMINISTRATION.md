@@ -1,6 +1,6 @@
 # VAMIREO.doku – Administrationshandbuch
 
-Stand: Version 0.5.2 · 14.12.2026
+Stand: Version 0.5.3 · 14.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -521,6 +521,7 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.5.3** – Keine inhaltliche Änderung am Handbuch; `scripts/update` legt die Programmdateien jetzt für die Container lesbar an (Abhilfe für ältere Updates in Abschnitt 8 der Installationsanleitung).
 - **Version 0.5.2** – Kapitel B: Änderungen an `.env` mit `scripts/install` übernehmen; Startprüfung mit verständlichen Meldungen bei fehlerhafter `.env` und falschem Datenbank-Passwort.
 - **Version 0.5.1** – Kapitel B3: erstes Konto bei der Inbetriebnahme mit leerer Datenbank; Verweis auf die Abschnitte 16.1–16.3 der Installationsanleitung (Nr. 75).
 - **Version 0.5.0** – Kapitel A3 um den Bereich „Windows-Anmeldung“ ergänzt (neues Bildschirmfoto:

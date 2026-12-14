@@ -1,6 +1,6 @@
 # Testplan
 
-Stand: VAMIREO.doku 0.5.2. Der Plan beschreibt, was wo geprüft wird – vorhanden und
+Stand: VAMIREO.doku 0.5.3. Der Plan beschreibt, was wo geprüft wird – vorhanden und
 geplant. Ergebnisse je Version stehen im [`TESTREPORT.md`](TESTREPORT.md), die Zuordnung von
 Anforderungen zu Tests in der [`ANFORDERUNGSMATRIX.md`](ANFORDERUNGSMATRIX.md).
 
@@ -124,7 +124,13 @@ die API hochgeladener Anhang, ERP-Rolle, ERP-Recht und erp-/project-Protokollein
    (genau ein Konto, Nr. 75);
 6. seit 0.5.2: Startprüfung – `install` mit falschem `POSTGRES_PASSWORD` bricht mit verständlicher
    Meldung ab (ohne das Passwort auszugeben), ebenso mit `LH_MAIL=enable`; danach wieder `install`;
-7. `restore` und dieselbe Prüfung wie in Schritt 2.
+7. `restore` und dieselbe Prüfung wie in Schritt 2;
+8. seit 0.5.3, nur in der CI: `update` auf einen eigens angelegten Stand, in dem sich eine
+   ausführbare und eine normale Datei ändern; beide müssen danach 755 bzw. 644 haben, obwohl die
+   Skripte mit `umask 077` laufen. Commit und Tag werden danach wieder entfernt.
+
+Im Job `probelauf` ist die Arbeitskopie vor dem Bauen nur für den Eigentümer lesbar (wie nach
+einem `git checkout` mit `umask 077`); der ganze Probelauf läuft also mit solchen Images.
 Die Dauer der Schritte steht in der Zusammenfassung des CI-Laufs (TA-B06).
 
 ### 1.6 E2E mit Playwright und axe
@@ -159,7 +165,9 @@ Braucht einen laufenden Stapel mit Demodaten (`seed-demo`), Ablauf in
 - Hinweis, wenn sich die Oberfläche ändert, das Handbuch aber nicht (Job `handbuch-hinweis`,
   TA-H03, nur Hinweis);
 - Trivy für Abhängigkeiten, Secrets und Konfiguration (Job `trivy`) und für die gebauten Images
-  `api`, `proxy`, `stt` (Job `images`), jeweils HIGH/CRITICAL.
+  `api`, `proxy`, `stt` (Job `images`), jeweils HIGH/CRITICAL; seit 0.5.3 werden die Images
+  dort aus einer nur für den Eigentümer lesbaren Arbeitskopie gebaut, und `tools/image-rechte.sh`
+  prüft, dass der Benutzer im Container alle Programmdateien lesen darf.
 
 Änderungen nur per Pull Request mit grüner CI (HL-007).
 

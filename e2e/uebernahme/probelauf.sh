@@ -158,6 +158,35 @@ scripts/install > /dev/null
 timed "Wiederherstellung" scripts/restore "$backup" --ja
 "${T[@]}" exec -T api python - pruefen < "$HERE/probelauf.py"
 
+step "Update legt neue Dateien für die Container lesbar an (0.5.3)"
+# lib.sh setzt umask 077; bis 0.5.2 holte scripts/update den neuen Stand damit nur für root
+# lesbar, und die API startete nicht mehr. Geprüft mit einem Update auf einen eigens angelegten
+# Stand, in dem sich eine ausführbare und eine normale Datei ändern. Nur in der CI, weil dafür
+# vorübergehend ein Commit und ein Tag entstehen und die Arbeitskopie sauber sein muss.
+if [ "${CI:-}" = true ]; then
+  alt="$(git rev-parse HEAD)"
+  tag=v99.0.0-probelauf
+  idx="$WORK/index"
+  GIT_INDEX_FILE="$idx" git read-tree HEAD
+  for f in backend/docker-entrypoint.sh README.md; do
+    blob="$( { cat "$f"; echo "# Probelauf Update"; } | git hash-object -w --stdin)"
+    GIT_INDEX_FILE="$idx" git update-index --cacheinfo "$(git ls-files -s "$f" | cut -d' ' -f1),$blob,$f"
+  done
+  neu="$(GIT_AUTHOR_NAME=Probelauf GIT_AUTHOR_EMAIL=probelauf@example.invalid \
+    GIT_COMMITTER_NAME=Probelauf GIT_COMMITTER_EMAIL=probelauf@example.invalid \
+    git commit-tree "$(GIT_INDEX_FILE="$idx" git write-tree)" -p "$alt" -m "Probelauf: Update")"
+  git tag "$tag" "$neu"
+  if ! scripts/update "$tag" --ohne-sicherung > "$WORK/update.log" 2>&1; then
+    cat "$WORK/update.log"; fail "Update auf einen neuen Stand ist gescheitert."
+  fi
+  rechte="$(stat -c '%a' backend/docker-entrypoint.sh README.md | tr '\n' ' ')"
+  git checkout --quiet "$alt"
+  git tag -d "$tag" > /dev/null
+  [ "$rechte" = "755 644 " ] || fail "Update legt Dateien mit den Rechten $rechte an (erwartet: 755 644)."
+else
+  echo "übersprungen – nur in der CI"
+fi
+
 {
   echo "### Probelauf Übernahme und Sicherung ($MODE)"
   echo

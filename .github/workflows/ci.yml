@@ -172,7 +172,7 @@ jobs:
             scripts/restore scripts/uninstall scripts/create-admin scripts/reset-2fa \
             scripts/export-from-vamireo scripts/import-from-vamireo scripts/check-vamireo-sperre \
             e2e/uebernahme/probelauf.sh \
-            tools/handbuch-hinweis.sh
+            tools/handbuch-hinweis.sh tools/image-rechte.sh
 
   probelauf:
     # Übernahme aus einer simulierten Quelle (doku-Schema mit Migrationsstand 0042 wie
@@ -183,6 +183,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Leere Keytab für die Windows-Anmeldung (nicht eingerichtet, HL-403)
         run: mkdir -p secrets && touch secrets/kerberos.keytab
+      - name: Arbeitskopie nur für den Eigentümer lesbar (wie nach git checkout mit umask 077)
+        run: chmod -R go-rwx backend frontend docs VERSION CHANGELOG.md
       - name: Abbilder bauen
         run: docker compose -f compose.yaml -f compose.test.yaml --env-file .env.example build api proxy
       - name: Probelauf Übernahme, Sicherung und Wiederherstellung (HL-301–308, HL-507)
@@ -283,12 +285,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Leere Keytab für die Windows-Anmeldung (nicht eingerichtet, HL-403)
         run: mkdir -p secrets && touch secrets/kerberos.keytab
+      - name: Arbeitskopie nur für den Eigentümer lesbar (wie nach git checkout mit umask 077)
+        run: chmod -R go-rwx backend frontend stt docs VERSION CHANGELOG.md
       - name: Images bauen
         run: |
           set -eu
           cp .env.example .env
           docker compose --env-file .env build api proxy stt
           docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep vamireo-doku
+      - name: Dateirechte in den Images (Benutzer der Container darf alles lesen, 0.5.3)
+        run: tools/image-rechte.sh
       - name: Trivy installieren
         run: |
           set -eu
