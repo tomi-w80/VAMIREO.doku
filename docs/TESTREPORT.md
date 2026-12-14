@@ -11,9 +11,9 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | | |
 |---|---|
 | Version | 0.5.2 |
-| Stand | Branch `claude/doku-0.5.2` |
+| Stand | Branch `claude/doku-0.5.2`, Pull Request [#10](https://github.com/tomi-w80/VAMIREO.doku/pull/10) |
 | Datum | 14.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request |
+| CI-Lauf | [Lauf 49238828595](https://github.com/tomi-w80/VAMIREO.doku/actions/runs/49238828595) auf `a5928f4`: alle Jobs grün. Backend mit SQLite 663 / 21 / 0, mit PostgreSQL 17 681 / 3 / 0. Im Job `probelauf` liefen die Startprüfung bei jeder Installation („Startprüfung in Ordnung: konfiguration, datenbank“) und der neue Schritt „Startprüfung meldet Fehler in .env verständlich“: `install` mit falschem `POSTGRES_PASSWORD` und mit `LH_MAIL=enable` brach mit der erwarteten Meldung ab, das Passwort erschien nicht in der Ausgabe. Der Job `probelauf-quelle` wurde **übersprungen** (Secret `VAMIREO_QUELLE_TOKEN` in diesem Lauf nicht verfügbar) |
 | Geprüft von | Claude Code (lokal); Anlass waren Stolpersteine der Probeinstallation auf dem Server der Einrichtung |
 
 Neu: Startprüfung für `.env` und Datenbank-Passwort (`app/startpruefung.py`, im Container-Start, in
@@ -29,8 +29,8 @@ Zertifikatsdatei „nicht gefunden oder nicht lesbar“), Installationsanleitung
 | Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
 | Frontend | `npm run lint`, `npm run typecheck`, `npx vitest run`, `npm run build` | bestanden | 180 / 0 / 0 (24 Dateien); neu je ein positiver und negativer Test für die Hinweise zu Fachbereichen und Nachrichtenvorlagen |
 | ShellCheck | Dateiliste wie im CI-Job `skripte` | bestanden | 0 Befunde |
-| Trivy | `trivy fs` wie im CI-Job | lokal nicht ausgeführt (nicht installiert); prüft die CI | – |
-| Probelauf mit Startprüfung (falsches Datenbank-Passwort, `LH_MAIL=enable`) | CI-Jobs `probelauf`, `probelauf-quelle` | lokal nicht ausgeführt (keine Docker-Images); prüft die CI | – |
+| Trivy | `trivy fs` und Images wie in den CI-Jobs `trivy`, `images` | lokal nicht ausgeführt (nicht installiert); in der CI bestanden | 0 Befunde |
+| Probelauf mit Startprüfung (falsches Datenbank-Passwort, `LH_MAIL=enable`) | CI-Jobs `probelauf`, `probelauf-quelle` | lokal nicht ausgeführt (keine Docker-Images); in der CI `probelauf` bestanden, `probelauf-quelle` übersprungen (siehe CI-Lauf) | – |
 
 ### Bekannte Abweichungen und offene Punkte
 
