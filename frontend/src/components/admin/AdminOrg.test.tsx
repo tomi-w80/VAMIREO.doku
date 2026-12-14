@@ -22,7 +22,7 @@ const ASSIGNMENTS = [
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-function mockApi() {
+function mockApi(departments: unknown[] = [{ id: "d1", name: "Werkstatt", is_active: true }]) {
   const posts: unknown[] = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
@@ -35,7 +35,7 @@ function mockApi() {
     if (url.includes("/admin/clients")) return json(CLIENTS);
     if (url.includes("/admin/staff")) return json(STAFF);
     if (url.includes("/admin/assignments")) return json(ASSIGNMENTS);
-    if (url.includes("/admin/departments")) return json([{ id: "d1", name: "Werkstatt", is_active: true }]);
+    if (url.includes("/admin/departments")) return json(departments);
     return json({ detail: "unbekannt" }, 404);
   });
   return posts;
@@ -115,5 +115,20 @@ describe("Gruppen & Zuordnungen", () => {
     fireEvent.click(screen.getByRole("button", { name: "+ Zuordnungen anlegen" }));
     fireEvent.change(screen.getByLabelText("Mitarbeiter"), { target: { value: "u1" } });
     expect(screen.queryByLabelText(/ohne Gruppe/)).toBeNull();
+  });
+
+  it("verweist ohne Fachbereiche auf VAMIREO.doku → Kataloge, nicht auf sys", async () => {
+    mockApi([]);
+    render(<AdminOrg />);
+    const hint = await screen.findByText(/Es sind noch keine Fachbereiche angelegt/);
+    expect(hint).toHaveTextContent("VAMIREO.doku → Kataloge → Fachbereiche");
+    expect(hint).not.toHaveTextContent("VAMIREO.sys");
+  });
+
+  it("zeigt den Hinweis nicht, wenn Fachbereiche vorhanden sind", async () => {
+    mockApi();
+    render(<AdminOrg />);
+    await screen.findByRole("button", { name: "Klienten der Gruppe Tischlerei anzeigen" });
+    expect(screen.queryByText(/Es sind noch keine Fachbereiche angelegt/)).toBeNull();
   });
 });

@@ -133,6 +133,28 @@ scripts/install --url "$URL"
 timed "Erstes Konto" scripts/create-admin probe.admin --name "Probe Administration" > /dev/null
 [ "$("${T[@]}" exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "SELECT count(*) FROM users"')" = 1 ] \
   || fail "Leere Installation hat nicht genau ein Konto."
+
+step "Startprüfung meldet Fehler in .env verständlich (HL-507)"
+cp "$ENV_FILE" "$WORK/env.richtig"
+# Falsches Datenbank-Passwort: Die Datenbank behält das Passwort vom ersten Start
+sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=probelaufFalsch4711/' "$ENV_FILE"
+if scripts/install > "$WORK/start.log" 2>&1; then
+  fail "Installation mit falschem Datenbank-Passwort wurde nicht abgebrochen."
+fi
+grep -q "lehnt das Passwort aus .env ab" "$WORK/start.log" \
+  || { cat "$WORK/start.log"; fail "Keine verständliche Meldung zum Datenbank-Passwort."; }
+! grep -q "probelaufFalsch4711" "$WORK/start.log" || fail "Passwort erscheint in der Ausgabe."
+# Unerlaubter Auswahlwert
+cp "$WORK/env.richtig" "$ENV_FILE"
+sed -i 's/^LH_MAIL=.*/LH_MAIL=enable/' "$ENV_FILE"
+if scripts/install > "$WORK/start.log" 2>&1; then
+  fail "Installation mit LH_MAIL=enable wurde nicht abgebrochen."
+fi
+grep -q 'LH_MAIL: „enable“ ist nicht erlaubt' "$WORK/start.log" \
+  || { cat "$WORK/start.log"; fail "Keine verständliche Meldung zu LH_MAIL."; }
+cp "$WORK/env.richtig" "$ENV_FILE"
+scripts/install > /dev/null
+
 timed "Wiederherstellung" scripts/restore "$backup" --ja
 "${T[@]}" exec -T api python - pruefen < "$HERE/probelauf.py"
 

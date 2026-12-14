@@ -34,5 +34,6 @@ if [ -n "$TAG" ]; then
 fi
 info "Update von $before auf $(cat VERSION) ..."
 [ "${DOKU_BUILD:-1}" = "0" ] || compose build --pull
+startpruefung
 compose up -d --no-build --wait --wait-timeout "$WAIT_TIMEOUT" "${SERVICES[@]}"
 info "VAMIREO.doku $(api_version) läuft, Migrationsstand $(db_sql 'SELECT version_num FROM alembic_version')."

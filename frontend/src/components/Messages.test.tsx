@@ -34,14 +34,16 @@ const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
 
 let posts: { url: string; body: unknown }[];
+let templates: unknown[];
 beforeEach(() => {
   posts = [];
+  templates = TEMPLATES;
   vi.spyOn(window, "confirm").mockReturnValue(true);
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
     if (init?.method === "POST" || init?.method === "PUT") posts.push({ url, body: JSON.parse(String(init.body)) });
     if (url.endsWith("/clients/overview")) return json(OVERVIEW);
-    if (url.endsWith("/message-templates")) return json(TEMPLATES);
+    if (url.endsWith("/message-templates")) return json(templates);
     if (url.endsWith("/messages/preview")) return json(PREVIEW);
     if (url.endsWith("/messages") && init?.method === "POST") return json(BATCH, 201);
     if (url.endsWith("/messages")) return json([]);
@@ -61,6 +63,21 @@ async function compose() {
 }
 
 describe("Mitteilungen", () => {
+  it("verweist ohne Vorlagen auf VAMIREO.doku → Kataloge, nicht auf sys", async () => {
+    templates = [];
+    render(<Messages enabled />);
+    const hint = await screen.findByText(/Es gibt noch keine Vorlagen/);
+    expect(hint).toHaveTextContent("VAMIREO.doku → Kataloge → Nachrichtenvorlagen");
+    expect(hint).not.toHaveTextContent("VAMIREO.sys");
+  });
+
+  it("zeigt den Hinweis nicht, wenn Vorlagen vorhanden sind", async () => {
+    render(<Messages enabled />);
+    await screen.findByRole("option", { name: "ABW" });
+    await screen.findByRole("option", { name: "Fahrdienst fällt aus (Notfallinfo)" });
+    expect(screen.queryByText(/Es gibt noch keine Vorlagen/)).toBeNull();
+  });
+
   it("zeigt Empfänger, lässt abwählen und sendet nur die Auswahl", async () => {
     render(<Messages enabled />);
     await compose();

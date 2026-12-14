@@ -273,7 +273,7 @@ function GroupsPanel({
         </select>
         {activeDepartments.length === 0 && (
           <p className="muted">
-            Es sind noch keine Fachbereiche angelegt – bitte zuerst unter VAMIREO.sys → Kataloge →
+            Es sind noch keine Fachbereiche angelegt – bitte zuerst unter VAMIREO.doku → Kataloge →
             Fachbereiche anlegen.
           </p>
         )}

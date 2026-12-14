@@ -249,7 +249,7 @@ export function Messages({ enabled, initialClientId }: { enabled: boolean; initi
           </select>
           {templates?.length === 0 && (
             <p className="muted">
-              Es gibt noch keine Vorlagen. Die Leitung legt sie unter VAMIREO.sys → Kataloge →
+              Es gibt noch keine Vorlagen. Die Leitung legt sie unter VAMIREO.doku → Kataloge →
               Nachrichtenvorlagen an.
             </p>
           )}

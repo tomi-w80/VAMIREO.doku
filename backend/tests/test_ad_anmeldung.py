@@ -423,6 +423,9 @@ def test_ldap_directory_filters_and_tls(tmp_path):
     with pytest.raises(D.DirectoryError) as err:
         missing.find("mmeyer")
     assert err.value.code == "ca_file"
+    # Die Meldung nennt beide Ursachen und den Pfad im Container
+    assert "nicht gefunden oder ist nicht lesbar" in D.REASONS["ca_file"]
+    assert "/etc/vamireo/certs/" in D.REASONS["ca_file"]
     with pytest.raises(ValueError, match="LH_LDAP_GROUP"):
         Settings(
             ldap="ad",

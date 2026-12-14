@@ -117,6 +117,20 @@ Das Skript baut die Images, startet alle Dienste und wartet, bis sie bereit sind
 dauert einige Minuten: Images bauen, Datenbank anlegen (Grundmigration), Virensignaturen laden.
 Bis `clamav` „healthy“ ist, lehnt VAMIREO.doku Datei-Uploads ab – das ist gewollt.
 
+Vor dem Start prüft das Skript `.env` und die Anmeldung an der Datenbank (**Startprüfung**). Bei
+einem Fehler startet es nichts und nennt die Ursache, z. B. `LH_MAIL: „enable“ ist nicht erlaubt.
+Erlaubt: disabled, smtp oder memory.` Passwörter und Schlüssel erscheinen dabei nie. Die API
+prüft `.env` bei jedem Start ebenso; die Meldung steht dann in
+`docker compose --env-file .env logs api`.
+
+**Änderungen an `.env` übernehmen:** `scripts/install` erneut aufrufen (ohne Angaben). `.env` bleibt
+unverändert, nur Container mit geänderten Einstellungen werden neu erzeugt; Daten bleiben erhalten.
+
+**„Die Datenbank lehnt das Passwort aus .env ab“:** Die Datenbank behält das Passwort vom ersten
+Start (`POSTGRES_PASSWORD`). Wurde `.env` danach neu angelegt oder das Passwort geändert, passt es
+nicht mehr. Das frühere Passwort wieder eintragen – oder, **nur bei einer Probeinstallation ohne
+Daten**, mit `scripts/uninstall --alles --ja` und `scripts/install` neu beginnen.
+
 Kurztest auf dem Host:
 
 ```bash
@@ -191,9 +205,8 @@ server {
 }
 ```
 
-Läuft der nginx auf einem anderen Rechner, `proxy_pass http://HOST-IP:8090;` eintragen sowie
-`DOKU_BIND=HOST-IP` und `UPSTREAM_PROXIES=<IP des nginx>` in `.env`. Steht vor dem nginx noch ein
-weiterer Proxy, dort bzw. im nginx `real_ip` einrichten.
+Läuft der nginx auf einem anderen Rechner (eigene VM oder eigener Server), siehe **6.1**. Steht vor
+dem nginx noch ein weiterer Proxy, dort bzw. im nginx `real_ip` einrichten.
 
 Danach:
 
@@ -204,6 +217,45 @@ curl -sI https://DOMAIN/ | grep -i -E 'strict-transport|content-security'
 
 Beide Header müssen **genau einmal** erscheinen. Dann im Browser `https://DOMAIN` aufrufen und mit
 dem Admin-Konto anmelden.
+
+### 6.1 nginx auf einem eigenen Server
+
+Beispiel: nginx auf `192.0.2.2`, VAMIREO.doku auf `192.0.2.3` (eigene Adressen einsetzen). Mit der
+Standardeinstellung `DOKU_BIND=127.0.0.1` ist VAMIREO.doku nur auf seinem eigenen Server erreichbar –
+der nginx bekommt dann **502 Bad Gateway**.
+
+1. In `.env` von VAMIREO.doku:
+
+   ```
+   DOKU_BIND=192.0.2.3
+   UPSTREAM_PROXIES=192.0.2.2
+   ```
+
+   `UPSTREAM_PROXIES` ist die Adresse des nginx: Nur von ihm übernimmt VAMIREO.doku die echte
+   Client-Adresse (`X-Forwarded-For`) für Anmeldesperre und Protokoll. Danach `scripts/install`.
+2. Vom nginx-Server aus prüfen: `curl -s http://192.0.2.3:8090/api/health/ready` ergibt
+   `{"status":"ok"}`.
+3. Im nginx `proxy_pass http://192.0.2.3:8090;` eintragen, sonst wie oben; `nginx -t` und neu laden.
+4. **Port 8090 nur für den nginx freigeben** – sonst ist die Anwendung im Netz am nginx vorbei ohne
+   TLS erreichbar. Docker umgeht dabei `ufw`; zwei Wege:
+   - **Firewall der Virtualisierung** (z. B. Proxmox-Firewall der VM): eingehend TCP 8090 nur von
+     `192.0.2.2`. Einfach und dauerhaft.
+   - **Auf dem Server von VAMIREO.doku** in der Docker-Kette `DOCKER-USER`:
+
+     ```bash
+     iptables -I DOCKER-USER -p tcp -m conntrack --ctorigdstport 8090 ! --ctorigsrc 192.0.2.2 -j DROP
+     ```
+
+     Wichtig ist `--ctorigsrc` (Absender der **Verbindung**). Eine Regel mit `! -s 192.0.2.2`
+     verwirft auch die Antworten der Anwendung – die Oberfläche ist dann nicht mehr erreichbar.
+     Kontrolle mit `iptables -L DOCKER-USER -n -v --line-numbers`, eine falsche Regel löschen mit
+     `iptables -D DOCKER-USER <Nummer>`. Die Regel gilt bis zum Neustart; dauerhaft z. B. mit
+     `iptables-persistent`.
+
+   Prüfen: Von einem anderen Rechner im Netz läuft `curl -m 5 http://192.0.2.3:8090/` ins Leere,
+   vom nginx-Server aus klappt Schritt 2 weiterhin.
+5. Nach der ersten Anmeldung im Audit-Protokoll prüfen: Dort steht die Adresse des Arbeitsplatzes,
+   nicht die des nginx. Sonst stimmt `UPSTREAM_PROXIES` nicht.
 
 ## 7. Erste Einrichtung in VAMIREO.doku
 
@@ -218,10 +270,11 @@ Mit dem Konto der Systemadministration (Abschnitt 5):
    Anmeldung Rollen geben. Mindestens ein Konto mit **Organisationsadministration** – getrennt vom
    Konto der Systemadministration (HL-402).
 
-Mit dem Konto der Organisationsadministration (doku):
+Mit dem Konto der Organisationsadministration, im Reiter **VAMIREO.doku** (die Systemadministration
+sieht diesen Reiter nicht, HL-402):
 
-6. **Kataloge → Fachbereiche**, danach **Gruppen & Zuordnungen:** Gruppen und Zuordnungen der
-   Mitarbeitenden.
+6. **VAMIREO.doku → Kataloge → Fachbereiche**, danach **Klienten & Gruppen → Gruppen &
+   Zuordnungen:** Gruppen und Zuordnungen der Mitarbeitenden.
 7. **Klienten:** per CSV importieren oder einzeln anlegen. Bis alle Punkte der
    [Checkliste vor echten Daten](#checkliste-vor-echten-daten) erledigt sind, nur **synthetische**
    Testklienten.
@@ -348,10 +401,10 @@ lassen sich trotzdem pflegen. Die Bezeichnungen in den Oberflächen von Meta kö
 | `LH_WHATSAPP_APP_SECRET` | App-Geheimnis aus Schritt 4 (geheim) |
 | `LH_WHATSAPP_VERIFY_TOKEN` | selbst gewähltes langes Kennwort, z. B. `openssl rand -hex 24` |
 
-Danach neu starten:
+Danach übernehmen (mit Startprüfung, Abschnitt 4):
 
 ```bash
-docker compose --env-file .env up -d
+scripts/install
 ```
 
 **Zustellstatus (Webhook) bei Meta eintragen:** in der App unter WhatsApp → Konfiguration
@@ -397,6 +450,14 @@ und das Zeitlimit.
   nicht auf eine IP-Adresse. Tragen Sie dann den Namen aus dem Zertifikat als **Zertifikatsname** ein.
   Den Namen zeigt:
   `openssl s_client -connect 192.0.2.15:587 -starttls smtp </dev/null 2>/dev/null | openssl x509 -noout -subject -ext subjectAltName`
+- **Selbst signiertes Zertifikat** (Aussteller = Inhaber, oft `CN=localhost`): Das Zertifikat des
+  Mailservers selbst als Zertifizierungsstelle eintragen und den Namen daraus (z. B. `localhost`)
+  als Zertifikatsnamen. Abholen mit
+  `openssl s_client -connect 192.0.2.15:25 -starttls smtp </dev/null 2>/dev/null | openssl x509 > mail.pem`
+  und den Inhalt von `mail.pem` in das Feld kopieren. Die Zertifizierungsstelle lässt sich nur hier
+  in der Anwendung eintragen, nicht in `.env`. Ablaufdatum des Zertifikats im Blick behalten
+  (`openssl x509 -in mail.pem -noout -dates`); dauerhaft besser ist ein Zertifikat der eigenen
+  Zertifizierungsstelle auf den Namen des Mailservers.
 - **Eigene Zertifizierungsstelle:** deren Zertifikat im PEM-Format eintragen. Nur wenn das nicht
   geht und nur im eigenen Netz: **Zertifikat prüfen** ausschalten (weiterhin verschlüsselt, aber
   ohne Prüfung, wer am anderen Ende ist).
@@ -419,7 +480,7 @@ LH_MAIL_FROM=VAMIREO.doku <vamireo-doku@example.org>
 LH_PUBLIC_URL=https://doku.example.org
 ```
 
-Danach neu starten: `docker compose --env-file .env up -d`. Das Passwort gehört nur in diese Datei,
+Danach übernehmen: `scripts/install` (mit Startprüfung, Abschnitt 4). Das Passwort gehört nur in diese Datei,
 nicht in einen Chat oder ins Repository.
 
 **Wichtig:** Wird `LH_SECRET_KEY` geändert, lässt sich das in der Anwendung gespeicherte
@@ -507,8 +568,18 @@ Die Datei `C:\ad01.cer` (nur der **öffentliche** Teil) auf den Server von VAMIR
 cd /docker/vamireo-doku && openssl x509 -inform der -in ad01.cer -out certs/ad01.pem
 ```
 
-`certs/` wird nur lesbar in den Container eingebunden (`/etc/vamireo/certs/`) und ist von Git
-ausgenommen. Bei einer eigenen Zertifizierungsstelle stattdessen deren Stammzertifikat ablegen.
+`certs/` ist der Ordner **im Installationsverzeichnis** (hier `/docker/vamireo-doku/certs/`). Er wird
+nur lesbar in den Container eingebunden (`/etc/vamireo/certs/`) und ist von Git ausgenommen. In
+`LH_LDAP_CA_FILE` steht der Pfad **im Container**, nicht der auf dem Server. Bei einer eigenen
+Zertifizierungsstelle stattdessen deren Stammzertifikat ablegen. Was der Container sieht:
+
+```bash
+docker compose --env-file .env exec api ls -l /etc/vamireo/certs/
+```
+
+Meldet der Verbindungstest „Die Zertifikatsdatei … wurde nicht gefunden oder ist nicht lesbar“,
+liegt die Datei meist am falschen Ort oder der Name in `LH_LDAP_CA_FILE` weicht ab (Groß- und
+Kleinschreibung, Endung). Rechte `644` genügen.
 
 ### 13.4 Netz
 
@@ -536,10 +607,10 @@ LH_LDAP_BASE_DN=DC=wfb-weddersleben,DC=local
 LH_LDAP_GROUP=grp_vamireo_benutzer
 ```
 
-Übernehmen (Container mit neuen Einstellungen starten):
+Übernehmen (mit Startprüfung, Abschnitt 4):
 
 ```bash
-docker compose --env-file .env up -d
+scripts/install
 ```
 
 ### 13.6 In VAMIREO.doku
