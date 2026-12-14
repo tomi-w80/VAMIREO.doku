@@ -11,9 +11,9 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | | |
 |---|---|
 | Version | 0.5.5 |
-| Stand | Branch `claude/doku-0.5.5` |
+| Stand | Branch `claude/doku-0.5.5`, Pull Request [#13](https://github.com/tomi-w80/VAMIREO.doku/pull/13) |
 | Datum | 14.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request |
+| CI-Lauf | [Lauf 49310632437](https://github.com/tomi-w80/VAMIREO.doku/actions/runs/49310632437) auf `6321b16`: alle 10 Jobs grün. Backend mit SQLite 681 / 22 / 0, mit PostgreSQL 17 und Test-KDC 700 / 3 / 0 (darin `test_fachdaten.py` mit dem Abbruch bei belegter Datenbank). ShellCheck mit `scripts/fachdaten-entfernen` ohne Befund |
 | Geprüft von | Claude Code (lokal); Anlass war die Entscheidung Nr. 77, die Probeinstallation weiterzuverwenden |
 
 Neu: `scripts/fachdaten-entfernen` (`python -m app.cli fachdaten-entfernen`) entfernt Klientendaten
@@ -34,8 +34,6 @@ höchstens 60 Sekunden Wartezeit auf Sperren.
 
 ### Bekannte Abweichungen und offene Punkte
 
-- Die vollständige Suite mit PostgreSQL 17 läuft erst in der CI; lokal liefen auf PostgreSQL 16
-  nur die Tests dieser Version.
 - `scripts/fachdaten-entfernen` selbst ist nur mit ShellCheck geprüft, nicht in einem Compose-Lauf.
   Es ruft den getesteten Befehl und das bestehende `scripts/backup` auf.
 - Abnahme auf dem Server nach `ABNAHME.md`: M1–M8 und M10 bestanden, M4 auf Terminalserver und
