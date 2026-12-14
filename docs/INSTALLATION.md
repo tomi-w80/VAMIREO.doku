@@ -294,6 +294,19 @@ startet die Dienste. Es bricht ab, wenn die Arbeitskopie lokale Änderungen hat.
 beim Start automatisch migriert. Danach unter *Software-Info* prüfen, dass **Version Oberfläche**
 und **Version Server** übereinstimmen.
 
+**Update aus 0.5.2 oder älter:** Bis 0.5.2 legte `scripts/update` die geänderten Programmdateien
+nur für root lesbar an. Ab 0.5.3 setzen die Images die Rechte selbst, das Update auf 0.5.3 läuft
+deshalb normal durch. Startet die API nach einem früheren Update nicht mehr und zeigt
+`docker compose --env-file .env logs api` „docker-entrypoint.sh: Permission denied“, die Rechte
+der Programmdateien richtigstellen und neu starten (`.env`, `secrets/`, `backups/` und `certs/`
+bleiben dabei unverändert):
+
+```bash
+chmod -R a+rX backend frontend stt docs assets scripts VERSION CHANGELOG.md README.md
+git status --short      # muss leer bleiben
+scripts/install
+```
+
 **Rollback:** alten Tag auschecken **und** die Sicherung von vor dem Update wiederherstellen:
 
 ```bash

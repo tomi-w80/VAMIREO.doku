@@ -18,6 +18,8 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/security-headers.conf /etc/nginx/vamireo/security-headers.conf
 COPY --chmod=755 docker/15-realip.sh /docker-entrypoint.d/15-realip.sh
 COPY --from=build /app/dist /usr/share/nginx/html
+# Lesbar für nginx (101), auch wenn die Arbeitskopie nur für root lesbar ist (umask 077)
+RUN chmod -R a+rX /usr/share/nginx/html /etc/nginx/conf.d /etc/nginx/vamireo
 # Das Basisabbild läuft bereits als nginx (101); hier ausdrücklich, damit es nicht verloren geht
 USER 101
 EXPOSE 8080

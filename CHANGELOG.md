@@ -9,6 +9,18 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.5.3] - 2026-12-14 – Update legt Dateien lesbar an
+
+### Behoben
+
+- Nach `scripts/update` startete die API nicht mehr („docker-entrypoint.sh: Permission denied“): Die Betriebsskripte arbeiten mit `umask 077`, damit Sicherungen und Geheimnisse nur für root lesbar sind; damit legte auch `git checkout` die geänderten Programmdateien nur für root lesbar an, und der Benutzer in den Containern durfte sie nicht lesen. `scripts/update` holt den neuen Stand jetzt mit `umask 022`; Sicherungen und Geheimnisse bleiben geschützt.
+- Die Images von API, Proxy und Spracherkennung setzen die Rechte ihrer Programmdateien selbst. Sie starten damit auch, wenn die Arbeitskopie auf dem Server nur für root lesbar ist – auch beim Update von 0.5.2 auf 0.5.3, das noch mit dem alten `scripts/update` läuft.
+
+### Hinzugefügt
+
+- CI: Die Images werden aus einer Arbeitskopie gebaut, die nur für den Eigentümer lesbar ist; `tools/image-rechte.sh` prüft danach, dass der Benutzer in jedem Container alle Programmdateien lesen darf. Der Probelauf macht zusätzlich ein echtes Update mit `scripts/update` und prüft die Rechte der geänderten Dateien.
+- Installationsanleitung Abschnitt 8: Abhilfe, falls nach einem Update aus 0.5.2 oder älter die API mit „Permission denied“ nicht startet.
+
 ## [0.5.2] - 2026-12-14 – Erfahrungen aus der Probeinstallation
 
 ### Hinzugefügt

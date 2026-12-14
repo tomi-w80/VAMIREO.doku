@@ -25,6 +25,8 @@ RUN python -c "from huggingface_hub import snapshot_download; snapshot_download(
 ENV HF_HUB_OFFLINE=1 STT_MODEL_NAME=${STT_MODEL} STT_MODEL_DIR=/models/whisper
 
 COPY app ./app
+# Lesbar für den Benutzer app, auch wenn die Arbeitskopie nur für root lesbar ist (umask 077)
+RUN chmod -R a+rX /app
 USER app
 
 EXPOSE 9000

@@ -29,10 +29,14 @@ COPY pyproject.toml ./
 COPY app ./app
 RUN pip install .
 
-COPY alembic.ini docker-entrypoint.sh ./
+COPY alembic.ini ./
+COPY --chmod=755 docker-entrypoint.sh ./
 COPY migrations ./migrations
 
-RUN mkdir -p /data/files && chown app:app /data/files
+# Lesbar für den Benutzer app, auch wenn die Arbeitskopie auf dem Server nur für root lesbar ist
+# (z. B. nach git checkout mit umask 077, Update aus 0.5.2)
+RUN mkdir -p /data/files && chown app:app /data/files \
+    && chmod -R a+rX /app /VERSION /CHANGELOG.md
 USER app
 
 EXPOSE 8000

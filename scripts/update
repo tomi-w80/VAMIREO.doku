@@ -30,7 +30,10 @@ if [ -n "$TAG" ]; then
   need git
   [ -z "$(git status --porcelain --untracked-files=no)" ] || die "Arbeitskopie hat Änderungen – bitte zuerst klären."
   git fetch --tags --quiet
-  git checkout --quiet "$TAG"
+  # lib.sh setzt umask 077 (Sicherungen, Geheimnisse). Die Programmdateien müssen aber für den
+  # Benutzer in den Containern lesbar bleiben – sonst startet die API nach dem Update nicht
+  # („docker-entrypoint.sh: Permission denied“, behoben in 0.5.3).
+  ( umask 022 && git checkout --quiet "$TAG" )
 fi
 info "Update von $before auf $(cat VERSION) ..."
 [ "${DOKU_BUILD:-1}" = "0" ] || compose build --pull
