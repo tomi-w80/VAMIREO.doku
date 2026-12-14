@@ -1,6 +1,6 @@
 # Entwicklungsplan
 
-Stand: 14.12.2026 (0.5.4). Grundlage ist Abschnitt 7 von [`ANFORDERUNG_HERAUSLOESUNG.md`](ANFORDERUNG_HERAUSLOESUNG.md).
+Stand: 14.12.2026 (0.5.5). Grundlage ist Abschnitt 7 von [`ANFORDERUNG_HERAUSLOESUNG.md`](ANFORDERUNG_HERAUSLOESUNG.md).
 Die Aufwände sind grobe Schätzungen in Arbeitstagen (AT) und werden hier fortgeschrieben.
 
 Versionen nach „Keep a Changelog“ und Semantic Versioning; die Nummer steht nur in `VERSION`
@@ -20,6 +20,7 @@ Versionen nach „Keep a Changelog“ und Semantic Versioning; die Nummer steht 
 | 0.5.2 | **fertig, Abnahme offen** | Erfahrungen aus der Probeinstallation: Startprüfung für `.env` und Datenbank-Passwort, richtige Verweise auf die Kataloge, Anleitung für nginx auf eigenem Server und selbst signierte Mailzertifikate | HL-507 | 1 AT |
 | 0.5.3 | **fertig, Abnahme offen** | Update legt Programmdateien für die Container lesbar an; Images setzen die Rechte selbst; CI prüft beides | HL-507 | 0,5 AT |
 | 0.5.4 | **fertig, Abnahme offen** | Erfahrungen aus der Abnahme M4: Sperre der Windows-Anmeldung je Person statt je Adresse, Ursache bei `invalid_ticket` im Audit-Protokoll, Selbsttest `kerberos-test`, Anleitung Abschnitt 15 überarbeitet | HL-403, 506 | 1 AT |
+| 0.5.5 | **fertig, Abnahme offen** | Probeinstallation weiterverwenden (Nr. 77): `scripts/fachdaten-entfernen` entfernt Klientendaten und Demokonten, Einstellungen und Konten bleiben; Anleitung 16.4, Abnahme Teil 3 angepasst | HL-701 | 0,5 AT |
 | 1.0.0 | Abnahme auf dem Server | Inbetriebnahme und Echtbetrieb vor dem ERP-Pilot nach `ABNAHME.md`; Sperre von doku in der Quelle (Entfernen dort nach dem Pilot). Code-Änderungen nur, wenn die Abnahme Fehler findet | HL-701–703 | 1–3 AT |
 
 Gesamt: **ca. 25–40 Arbeitstage.**

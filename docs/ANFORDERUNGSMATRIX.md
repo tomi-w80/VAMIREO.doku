@@ -1,6 +1,6 @@
 # Anforderungsmatrix
 
-Stand: VAMIREO.doku 0.5.4 (14.12.2026). Erzeugt am 12.12.2026 aus dem Quelltext der Tests, seitdem je Version von Hand ergänzt.
+Stand: VAMIREO.doku 0.5.5 (14.12.2026). Erzeugt am 12.12.2026 aus dem Quelltext der Tests, seitdem je Version von Hand ergänzt.
 
 Die Matrix ordnet jeder Anforderung die Testdateien zu, die ihre Kennung nennen (im Testnamen,
 Docstring oder Kommentar). Durchsucht werden `backend/tests/**/*.py` und
@@ -216,7 +216,7 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-601 | MUSS | 0.4.0 | GitHub Actions: Lint, Backend- und Frontend-Tests, Build, Migration … | `.github/workflows/ci.yml`: Jobs `backend` (Lint, Tests, Migration auf PostgreSQL 17, Mailpit), `frontend`, `compose`, `skripte`, `probelauf`, `e2e` (Playwright mit axe), `images` und `trivy` (Trivy für Images und Repository) |
 | HL-602 | MUSS | 0.4.0 | Die doku-Abnahmetests aus Pflichtenheft §13 laufen im Ziel und sind … | Tabelle „Abnahmetests nach Pflichtenheft §13“ je Version in `docs/TESTREPORT.md`; Zuordnung AT → Tests oben in diesem Dokument; AT-18 seit 0.4.0 über `e2e/browser/tests/mobil.spec.ts` und `offline.spec.ts` |
 | HL-603 | MUSS | 0.4.0 | Ziel ist WCAG 2.2 AA; axe meldet in den E2E-Tests keine schweren … | `e2e/browser/tests/barrierefreiheit.spec.ts` (axe WCAG 2.2 AA, hell und dunkel, keine schweren Verstöße), axe auch in `mobil.spec.ts` und `offline.spec.ts`; CI-Job `e2e` |
-| HL-701 | MUSS | 1.0.0 | Ablauf der Umstellung (Liste unter der Tabelle), als Checkliste in … | – (Ablauf in `docs/INSTALLATION.md` 16.1/16.2; Abnahme `docs/ABNAHME.md`; Teile im CI-Job `probelauf`) ³ |
+| HL-701 | MUSS | 1.0.0 | Ablauf der Umstellung (Liste unter der Tabelle), als Checkliste in … | `backend/tests/test_fachdaten.py` (16.4, Nr. 77); Ablauf in `docs/INSTALLATION.md` 16.1/16.2/16.4; Abnahme `docs/ABNAHME.md`; Teile im CI-Job `probelauf` ³ |
 | HL-702 | MUSS | 1.0.0 | ERP und project bleiben unangetastet. Bei der Umstellung wird doku in … | – (`scripts/check-vamireo-sperre`, geprüft im CI-Job `probelauf`) ³ |
 | HL-703 | SOLL | 1.0.0 | Nach der Abschaltung verweist der bisherige doku-Reiter der Quelle … | – (durch die Sperre nach HL-702: VAMIREO blendet doku ohne doku-Rolle aus; Links in der Quelle nicht vorhanden, siehe `ANFORDERUNG_HERAUSLOESUNG.md` §5) |
 | HL-801 | MUSS | 0.1.0 (ADR 0015) | React 18 statt 19, Datenabruf ohne TanStack Query, eigene Jobtabelle … | – (Abweichung, begründet in `docs/decisions/0015-abweichungen-ta.md`) |

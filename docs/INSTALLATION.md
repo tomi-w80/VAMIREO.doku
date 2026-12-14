@@ -883,11 +883,12 @@ Windows-Anmeldung angemeldete Konten erhalten keine Sys-Rechte.
 ## 16. Inbetriebnahme und Umstellung von VAMIREO (HL-701)
 
 VAMIREO.doku löst den Bereich doku im VAMIREO-Gesamtsystem ab; VAMIREO.erp und VAMIREO.project
-laufen dort unverändert weiter. **Vorgesehen ist der Start mit leerer Datenbank** (16.1, Nr. 75).
-Die Übernahme der Testdaten (16.2) bleibt möglich. In beiden Fällen wird doku danach in VAMIREO
-gesperrt (16.3). Das Abnahmeprotokoll steht in `docs/ABNAHME.md`.
+laufen dort unverändert weiter. **Vorgesehen ist, die Probeinstallation weiterzuverwenden und nur
+die Fachdaten zu entfernen** (16.4, Nr. 77); Einstellungen und Konten bleiben dabei erhalten.
+Alternativ ein Start mit leerer Datenbank (16.1, Nr. 75) oder die Übernahme der Testdaten (16.2).
+In jedem Fall wird doku danach in VAMIREO gesperrt (16.3). Das Abnahmeprotokoll steht in `docs/ABNAHME.md`.
 
-### 16.1 Inbetriebnahme mit leerer Datenbank (vorgesehen)
+### 16.1 Inbetriebnahme mit leerer Datenbank
 
 - [ ] **1. Ziel bereit:** VAMIREO.doku ist nach den Abschnitten 1–4 und 6 installiert und mit
       Demodaten abgenommen (`docs/ABNAHME.md` Teil 1 und 2; Demodaten laden siehe dort). Danach
@@ -1000,6 +1001,32 @@ ungestört weiter.
    Organisationsadministration – danach erneut prüfen.
 5. Die Pilotdaten bleiben bis nach dem ERP-Pilot in VAMIREO. Eine eigene Version von VAMIREO
    entfernt dann doku und löscht die Daten mit Löschnachweis (HL-702).
+
+### 16.4 Probeinstallation weiterverwenden: Fachdaten entfernen (vorgesehen, Nr. 77)
+
+Statt neu zu installieren, bleiben Datenbank und Einstellungen der Probeinstallation erhalten;
+entfernt werden nur Klientendaten und Demokonten (Administrationshandbuch Kapitel B15).
+
+- [ ] **1. Abnahme Teil 1 und 2** sind erledigt (`docs/ABNAHME.md`), Version mindestens 0.5.5.
+- [ ] **2. Vorschau:** Das Skript zeigt zuerst, was entfernt würde, und fragt dann nach. Ohne
+      Eingabe von `LÖSCHEN` ändert es nichts:
+
+  ```bash
+  cd /docker/vamireo-doku
+  scripts/fachdaten-entfernen
+  ```
+
+  Nach der Bestätigung legt es mit `scripts/backup` eine Sicherung an und entfernt dann die
+  Daten in einer Transaktion. Sind gerade Anfragen auf den betroffenen Tabellen offen, wartet es
+  höchstens 60 Sekunden und bricht sonst ohne Änderung ab; dann in einer ruhigen Zeit erneut
+  starten. Die Sicherung enthält Demodaten und wird nicht zurückgespielt.
+- [ ] **3. Prüfen:** In VAMIREO.doku gibt es keine Klienten mehr; die Demokonten melden sich nicht
+      mehr an; Einstellungen, eigene Konten, Fachbereiche und Gruppen sind unverändert. Im
+      Audit-Protokoll steht `fachdaten.removed`.
+- [ ] **4. Nicht benötigte Gruppen und Fachbereiche** aus den Demodaten unter
+      VAMIREO.doku → Kataloge löschen oder umbenennen.
+- [ ] **5. Weiter mit 16.1 ab Schritt 4:** erste Sicherung, Ankündigung, Freigabe, App, Sperre
+      in VAMIREO (16.3).
 
 ## Checkliste vor echten Daten
 

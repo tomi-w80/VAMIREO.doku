@@ -1,6 +1,6 @@
 # Abnahme von VAMIREO.doku 1.0.0
 
-Stand: VAMIREO.doku 0.5.4 (14.12.2026). Protokoll zur Abnahme nach Abschnitt 6 von
+Stand: VAMIREO.doku 0.5.5 (14.12.2026). Protokoll zur Abnahme nach Abschnitt 6 von
 [`ANFORDERUNG_HERAUSLOESUNG.md`](ANFORDERUNG_HERAUSLOESUNG.md). Die automatischen Nachweise stehen im
 [`TESTREPORT.md`](TESTREPORT.md); dieses Protokoll ergänzt, was nur auf dem Server der Einrichtung
 geprüft werden kann. Die Abnahme führt die Projektleitung durch, mit der IT für Server, AD und Geräte.
@@ -17,9 +17,10 @@ Ablauf:
    Der Befehl gibt das gemeinsame Passwort der Demokonten aus (`demo.admin` Systemadministration,
    `olga.orga` Organisationsadministration, `anna.beispiel`, `bernd.muster`, `carla.leitung`).
    Weil es bekannt ist, die Probeinstallation nur für die Dauer der Abnahme erreichbar lassen; der
-   Schritt 3 löscht sie samt Demokonten.
+   Schritt 3 entfernt die Demokonten.
 2. **Teil 1** und **Teil 2** prüfen und abhaken.
-3. Leer neu installieren und in Betrieb nehmen (`INSTALLATION.md` 16.1), dann **Teil 3**.
+3. Fachdaten und Demokonten entfernen (`INSTALLATION.md` 16.4, Nr. 77) – oder leer neu
+   installieren (16.1) –, in Betrieb nehmen, dann **Teil 3**.
 4. Nach der Freigabe: Version 1.0.0 mit Tag `v1.0.0` (HL-007).
 
 Nur synthetische Daten bis Teil 3 abgeschlossen ist.
@@ -68,7 +69,7 @@ bei der Abnahme.
 
 | | Punkt | Erledigt (Datum, Kürzel) |
 |---|---|---|
-| ☐ | Leer neu installiert, erstes Konto und Einrichtung nach `INSTALLATION.md` 16.1 (Nr. 75); bei Übernahme statt dessen 16.2 mit Protokoll ohne Abweichung | |
+| ☐ | Fachdaten und Demokonten entfernt nach `INSTALLATION.md` 16.4 (Nr. 77), Audit `fachdaten.removed` vorhanden; oder leer neu installiert nach 16.1 (Nr. 75); bei Übernahme statt dessen 16.2 mit Protokoll ohne Abweichung | |
 | ☐ | [Checkliste vor echten Daten](INSTALLATION.md#checkliste-vor-echten-daten) vollständig | |
 | ☐ | Erste Sicherung nach der Inbetriebnahme | |
 | ☐ | Sperre in VAMIREO: `scripts/check-vamireo-sperre` meldet „doku ist in VAMIREO gesperrt“ (HL-702, `INSTALLATION.md` 16.3) | |

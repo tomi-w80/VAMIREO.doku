@@ -16,6 +16,7 @@ Arbeitskopie heraus und zeigen mit `-h` ihre Hilfe. Schritte und Hintergründe:
 | `export-from-vamireo --quelle DIR --ziel DATEI` | auf dem Server von VAMIREO 0.37.5: Übergabedatei erstellen |
 | `import-from-vamireo DATEI [--behalten]` | im Ziel: Übergabedatei einspielen, Protokoll nach `protokolle/` |
 | `check-vamireo-sperre --quelle DIR` | auf dem Server von VAMIREO, nur lesend: prüft, dass kein Konto mehr eine doku-Rolle hat (HL-702) |
+| `fachdaten-entfernen` | auf dem Server von VAMIREO.doku, vor dem Echtbetrieb: entfernt Klientendaten und Demokonten nach Vorschau, Bestätigung und Sicherung; Einstellungen und Konten bleiben (Nr. 77) |
 
 Gemeinsame Funktionen stehen in `lib.sh`. Die Tabellenliste der Übernahme steht in
 `uebernahme-tabellen.txt`; ein Test vergleicht sie mit der Anwendung.

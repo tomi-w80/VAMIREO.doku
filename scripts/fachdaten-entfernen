@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Klientendaten und Demokonten entfernen, Einstellungen behalten (0.5.5, Nr. 77).
+#
+#   scripts/fachdaten-entfernen
+#
+# Für den Übergang von der Probeinstallation in den Echtbetrieb, ohne neu zu installieren.
+# Entfernt alle Klienten samt Dokumentation, Anhängen, Unterschriften, Fotos, Kontakten und
+# Mitteilungen sowie die Demokonten (demo.admin, olga.orga, anna.beispiel, bernd.muster,
+# carla.leitung). Es bleiben: .env, Einstellungen in sys (Mailserver, Windows-Anmeldung,
+# Organisation, Links), Benutzerkonten, Rollen, Fachbereiche, Gruppen, Kataloge und das
+# Audit-Protokoll. Vorher wird eine verschlüsselte Sicherung angelegt.
+source "$(dirname "$0")/lib.sh"
+require_env
+info "Vorschau ..."
+compose exec -T api python -m app.cli fachdaten-entfernen
+confirm "Alle oben gezählten Fachdaten und die Demokonten werden endgültig gelöscht." "LÖSCHEN"
+info "Sicherung vor dem Löschen ..."
+"$(dirname "$0")/backup"
+info "Fachdaten entfernen ..."
+compose exec -T api python -m app.cli fachdaten-entfernen --ja
+info "Fertig. Die Sicherung von eben liegt in backups/ (oder DOKU_BACKUP_DIR)."

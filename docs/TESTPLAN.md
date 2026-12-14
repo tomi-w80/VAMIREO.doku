@@ -1,6 +1,6 @@
 # Testplan
 
-Stand: VAMIREO.doku 0.5.4. Der Plan beschreibt, was wo geprüft wird – vorhanden und
+Stand: VAMIREO.doku 0.5.5. Der Plan beschreibt, was wo geprüft wird – vorhanden und
 geplant. Ergebnisse je Version stehen im [`TESTREPORT.md`](TESTREPORT.md), die Zuordnung von
 Anforderungen zu Tests in der [`ANFORDERUNGSMATRIX.md`](ANFORDERUNGSMATRIX.md).
 
@@ -56,6 +56,13 @@ cd backend && pytest
     HL-413): ausgeschaltet ohne Netzzugriff, Aufbau der Anfrage, Fehlercodes, Zeitlimit,
     Signatur der Rückmeldungen. Ein echter Versand ist damit **nicht** geprüft (Nr. 74);
   - Sicherheits-Header im Proxy (`test_proxy_header.py`, HL-410): liest `frontend/nginx.conf`.
+- Seit 0.5.5 zusätzlich: Fachdaten entfernen (`test_fachdaten.py`, Nr. 77, HL-701): Vorschau
+  ändert nichts; nach dem Entfernen sind alle Fachtabellen und Fachdateien leer, Demokonten
+  gelöscht (Anmeldung schlägt fehl), eigene Konten mit Rollen, Gruppen und Profilbild,
+  Einstellungen, Logo, Fachbereiche, Gruppen und Prüfprotokoll erhalten, Verweise auf Demokonten
+  gelöst, Audit ohne Namen, zweiter Lauf harmlos; Demokonto mit verbleibendem Verweis wird gesperrt
+  statt gelöscht; auf PostgreSQL bricht der Befehl bei belegter Datenbank nach der Wartezeit ohne
+  Änderung ab.
 - Seit 0.5.0 zusätzlich: Windows-Anmeldung über Kerberos (`test_kerberos.py`, HL-403). Echte
   Tickets stellt ein lokaler MIT-KDC aus (`tests/kdc.py`, Bereich `VAMIREO.TEST`): Anmeldung mit
   SPNEGO und reinem Kerberos, Anlage und Zuordnung über das AD, Wiederholung desselben Tickets,

@@ -9,6 +9,17 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.5.5] - 2026-12-14 – Probeinstallation weiterverwenden: Fachdaten entfernen
+
+### Hinzugefügt
+
+- `scripts/fachdaten-entfernen` (Befehl `python -m app.cli fachdaten-entfernen`): entfernt alle Klientendaten – Klienten, Dokumentation mit Fassungen, Nachträgen und Unterschriften, Anhänge, Dokumente der Klientenakte, Kontakte, Notizen, Einwilligungen, Telefonnummern, Mitteilungen, CSV-Importe – samt Dateien sowie die Demokonten mit bekanntem Passwort. Einstellungen in sys, Organisation und Logo, Anbindungen (AD, Windows-Anmeldung, E-Mail), die eigenen Konten mit Rollen und Zwei-Faktor, Fachbereiche, Gruppen, Kataloge und das Audit-Protokoll bleiben. Das Skript zeigt vorher, was entfernt würde, verlangt die Eingabe „LÖSCHEN“ und legt eine Sicherung an. Audit `fachdaten.removed` nur mit Anzahlen (Nr. 77).
+- Installationsanleitung Abschnitt 16.4 und Administrationshandbuch Kapitel B15: Inbetriebnahme mit der Probeinstallation statt Neuinstallation.
+
+### Geändert
+
+- Abnahmeprotokoll: Teil 3 erlaubt statt der leeren Neuinstallation das Entfernen der Fachdaten (Nr. 77).
+
 ## [0.5.4] - 2026-12-14 – Windows-Anmeldung: Sperre je Person, Ursachen, Selbsttest
 
 ### Geändert
