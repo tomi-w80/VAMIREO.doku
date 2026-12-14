@@ -9,6 +9,18 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [0.5.4] - 2026-12-14 – Windows-Anmeldung: Sperre je Person, Ursachen, Selbsttest
+
+### Geändert
+
+- Fehlgeschlagene Windows-Anmeldungen sperren nur noch die betroffene Person: Steht der Absender des Tickets fest (z. B. nicht in der Zugangsgruppe), gilt die Grenze von 5 Fehlversuchen in 15 Minuten je Person. Fehlversuche ohne bekannten Absender zählen je Adresse bis 100 (`LH_KERBEROS_ADDRESS_MAX_FAILURES`). Bisher sperrten 5 Fehlversuche eines Benutzers am Terminalserver die Windows-Anmeldung für alle, weil sich dort alle eine Adresse teilen.
+
+### Hinzugefügt
+
+- Bei `invalid_ticket` steht im Audit-Protokoll zusätzlich ein Kürzel der Ursache (`cause`), z. B. `no_matching_key`, `wrong_kvno`, `wrong_enctype`, `wrong_key` oder `clock_skew` – ohne Ticket und ohne Fehlertext der Bibliothek.
+- Selbsttest auf dem Server: `python -m app.cli kerberos-test` holt mit der Keytab ein Ticket vom Domänencontroller und prüft es wie ein Ticket aus dem Browser; Ausgabe nur Prinzipal, Schlüsselversion, Verschlüsselung und Fehlermeldungen.
+- Installationsanleitung Abschnitt 15 überarbeitet: Platzhalter in spitzen Klammern mit Tabelle, woher die Werte kommen; Rolle Verzeichnisadministration als Voraussetzung; Keytab ist in Sys nur eine Anzeige; API und Worker nach jedem Keytab-Tausch mit `--force-recreate` neu erzeugen; Gruppenrichtlinien mit Pfaden; Fehlersuche mit Tabelle der Ursachen, Selbsttest und `kinit -k`.
+
 ## [0.5.3] - 2026-12-14 – Update legt Dateien lesbar an
 
 ### Behoben

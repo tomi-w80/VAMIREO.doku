@@ -674,34 +674,57 @@ Windows-Anmeldung an, ohne erneute Passworteingabe (HL-403, ADR 0020). Geprüft 
 mit AES; NTLM wird abgewiesen. Auf Smartphones, Tablets und Geräten außerhalb der Domäne bleibt die
 Anmeldung mit Benutzername und Passwort.
 
-**Voraussetzung:** Die Anmeldung über das Active Directory ist eingerichtet (Abschnitt 13). Die
-Windows-Anmeldung ersetzt nur die Passworteingabe; Konto, Zugangsgruppe und Rollen kommen weiter
-aus Abschnitt 13.
+**Voraussetzungen:**
 
-Beispielwerte unten: Domäne `wfb-weddersleben.local` (Kerberos-Bereich `WFB-WEDDERSLEBEN.LOCAL`),
-Dienstkonto `vamireo-doku-http`.
+- Die Anmeldung über das Active Directory ist eingerichtet (Abschnitt 13). Die Windows-Anmeldung
+  ersetzt nur die Passworteingabe; Konto, Zugangsgruppe und Rollen kommen weiter aus Abschnitt 13.
+- Ein Konto mit der Rolle **Verzeichnisadministration** (Abschnitt 13.6). Nur dieses Konto sieht in
+  Sys den Bereich **Windows-Anmeldung**; die Systemadministration allein reicht nicht.
+
+**Werte in diesem Abschnitt.** Die Befehle unten enthalten Platzhalter in spitzen Klammern. Jeden
+Platzhalter durch den eigenen Wert ersetzen, die Klammern entfallen. Nie wörtlich übernehmen: Eine
+Keytab mit einem Platzhalter im Namen ist unbrauchbar und muss neu erzeugt werden.
+
+| Platzhalter | Bedeutung | So findet man ihn | Beispiel |
+|---|---|---|---|
+| `<ADRESSE>` | Adresse von VAMIREO.doku, wie `DOMAIN` in Abschnitt 1 | `LH_PUBLIC_URL` in `.env`, ohne `https://` | `doku.vamireo.meine-lebenshilfe.cloud` |
+| `<BEREICH>` | Kerberos-Bereich = DNS-Name der Domäne in **Großbuchstaben** | auf einem Domänen-PC `echo %USERDNSDOMAIN%` | `WFB-WEDDERSLEBEN.LOCAL` |
+| `<DIENSTKONTO>` | eigenes Dienstkonto für VAMIREO.doku | wird in 15.2 angelegt | `vamireo-doku-http` |
+| `<DC>` | ein Domänencontroller | `nltest /dsgetdc:<BEREICH>` | `ad01.wfb-weddersleben.local` |
 
 ### 15.1 DNS
 
-`DOMAIN` als **A-Record** eintragen, **kein CNAME**: Browser bilden den Dienstnamen aus dem
+`<ADRESSE>` als **A-Record** eintragen, **kein CNAME**: Browser bilden den Dienstnamen aus dem
 aufgelösten Namen. Bei einem CNAME fragt der Browser ein Ticket für den falschen Namen an.
+Prüfen auf dem Terminalserver – es darf keine Zeile „Aliases“ erscheinen:
+
+```powershell
+nslookup <ADRESSE>
+```
 
 ### 15.2 Im Active Directory (IT, als Domänen-Administration)
 
-1. Ein eigenes Dienstkonto `vamireo-doku-http` als **normales Domänenkonto ohne weitere Rechte**
-   anlegen. In den Kontoeigenschaften „Kennwort läuft nie ab“ und „Dieses Konto unterstützt
+1. Das Dienstkonto `<DIENSTKONTO>` als **normales Domänenkonto ohne weitere Rechte** anlegen. In den
+   Kontoeigenschaften „Kennwort läuft nie ab“ und „Dieses Konto unterstützt
    Kerberos-AES-256-Bit-Verschlüsselung“ ankreuzen.
-2. Den Dienstprinzipal (SPN) eintragen, in PowerShell:
+2. Den Dienstprinzipal (SPN) eintragen, in PowerShell. Am Ende muss „Aktualisiertes Objekt“ stehen:
 
 ```powershell
-setspn -S HTTP/DOMAIN WFB\vamireo-doku-http
+setspn -S HTTP/<ADRESSE> <DIENSTKONTO>
 ```
 
 3. Die Keytab **nur mit AES** erzeugen. `ktpass` setzt dabei ein neues Passwort für das
-   Dienstkonto (Eingabe bei `/pass *`):
+   Dienstkonto (Eingabe bei `/pass *`) und erhöht die Schlüsselversion:
 
 ```powershell
-ktpass /out C:\vamireo-doku.keytab /princ HTTP/DOMAIN@WFB-WEDDERSLEBEN.LOCAL /mapuser WFB\vamireo-doku-http /crypto AES256-SHA1 /ptype KRB5_NT_PRINCIPAL /pass *
+ktpass /out C:\vamireo-doku.keytab /princ HTTP/<ADRESSE>@<BEREICH> /mapuser <DIENSTKONTO> /crypto AES256-SHA1 /ptype KRB5_NT_PRINCIPAL /pass *
+```
+
+`ktpass` **nur einmal** ausführen. Jeder weitere Lauf macht die vorher erzeugte Keytab ungültig; dann
+gilt nur die zuletzt erzeugte Datei. Die aktuelle Schlüsselversion zeigt:
+
+```powershell
+Get-ADUser <DIENSTKONTO> -Properties msDS-KeyVersionNumber,userPrincipalName | Format-List
 ```
 
 Die Keytab ist ein **Geheimnis** wie ein Passwort: Wer sie hat, kann sich als VAMIREO.doku
@@ -710,8 +733,9 @@ den Server die Datei auf dem Windows-Rechner löschen.
 
 ### 15.3 Keytab auf dem Server ablegen
 
-Die Datei nach `secrets/kerberos.keytab` im Verzeichnis von VAMIREO.doku kopieren (ersetzt die
-leere Datei, die `scripts/install` angelegt hat):
+Die Keytab wird **nicht in der Anwendung hochgeladen**; sie liegt nur auf dem Server. Die Datei nach
+`secrets/kerberos.keytab` im Verzeichnis von VAMIREO.doku kopieren (ersetzt die leere Datei, die
+`scripts/install` angelegt hat):
 
 ```bash
 cd /docker/vamireo-doku && install -m 644 /root/vamireo-doku.keytab secrets/kerberos.keytab && rm /root/vamireo-doku.keytab
@@ -724,13 +748,23 @@ unter `/run/secrets/kerberos.keytab`.
 In `.env` den Dienstprinzipal eintragen:
 
 ```bash
-LH_KERBEROS_SERVICE_PRINCIPAL=HTTP/DOMAIN@WFB-WEDDERSLEBEN.LOCAL
+LH_KERBEROS_SERVICE_PRINCIPAL=HTTP/<ADRESSE>@<BEREICH>
 ```
 
-Dann die API mit der neuen Keytab starten:
+Dann API und Worker **neu erzeugen**:
 
 ```bash
-docker compose --env-file .env up -d --force-recreate api
+docker compose --env-file .env up -d --force-recreate api worker
+```
+
+> **Wichtig:** Das gilt nach **jedem** Tausch der Keytab und nach jeder Änderung an
+> `LH_KERBEROS_SERVICE_PRINCIPAL`. Ein Neustart oder `scripts/install` allein genügt nicht: Der
+> laufende Container behält sonst die alte Keytab und die alten Werte.
+
+Kontrolle, was die API sieht (zeigt nur Prinzipal, Schlüsselversion und Verschlüsselung):
+
+```bash
+docker compose --env-file .env exec api printenv LH_KERBEROS_SERVICE_PRINCIPAL
 ```
 
 ### 15.4 nginx
@@ -742,42 +776,106 @@ z. B. durch eine vorgeschaltete Basic-Anmeldung.
 ### 15.5 In VAMIREO.doku
 
 Mit dem Konto der **Verzeichnisadministration** (Abschnitt 13.6): *sys → Anbindungen →
-Verzeichnisdienst (LDAP)* → Bereich **Windows-Anmeldung**.
+Verzeichnisdienst (LDAP)* → Bereich **Windows-Anmeldung** unter „Active Directory“.
 
-1. Unter **Keytab** prüfen: Prinzipal `HTTP/DOMAIN@WFB-WEDDERSLEBEN.LOCAL`, Verschlüsselung
-   `aes256-cts-hmac-sha1-96`. Schlüssel werden nie angezeigt.
-2. **Kerberos-Bereich** `WFB-WEDDERSLEBEN.LOCAL` eintragen, **Windows-Anmeldung einschalten**,
-   **Speichern**. Der Zustand muss „eingeschaltet und nutzbar“ lauten; sonst stehen darüber die
-   Hinweise, was fehlt.
-3. **Automatisch anmelden** ist voreingestellt: Die Anmeldeseite versucht die Windows-Anmeldung
-   beim Öffnen. Ausgeschaltet bleibt nur die Schaltfläche „Mit Windows-Anmeldung anmelden“.
+1. **Kerberos-Bereich** `<BEREICH>` eintragen, **Windows-Anmeldung einschalten**, **Speichern**.
+2. Unter der Schaltfläche „Speichern“ steht die Überschrift **Keytab** mit einer Tabelle: Prinzipal
+   `HTTP/<ADRESSE>@<BEREICH>`, Schlüsselversion (muss `msDS-KeyVersionNumber` aus 15.2 entsprechen)
+   und Verschlüsselung `aes256-cts-hmac-sha1-96`. Das ist **nur eine Anzeige**; Schlüssel werden nie
+   angezeigt. Steht dort „Keine Keytab hinterlegt“, fehlt die Datei oder der Container wurde nicht
+   neu erzeugt (15.3).
+3. Der **Zustand** muss „eingeschaltet und nutzbar“ lauten. Sonst nennt der gelbe Kasten
+   „Hinweise zur Einrichtung“, was fehlt.
+4. **Automatisch anmelden** ist voreingestellt: Die Anmeldeseite versucht die Windows-Anmeldung
+   beim Öffnen. Ausgeschaltet bleibt nur die Schaltfläche „Mit Windows-Anmeldung anmelden“. Für die
+   erste Erprobung empfiehlt sich „aus“: Dann zählt nur der Klick als Versuch (15.8).
 
 ### 15.6 Browser auf Terminalserver und Domänen-PCs
 
 Browser senden das Ticket nur an freigegebene Adressen. Die Freigabe verteilt die IT per
-Gruppenrichtlinie (Administrationshandbuch, Kapitel B5):
+Gruppenrichtlinie für den Terminalserver und die Domänen-PCs (Administrationshandbuch, Kapitel B5):
 
-- Microsoft Edge und Google Chrome: Richtlinie `AuthServerAllowlist` = `DOMAIN`
-- zusätzlich `DOMAIN` in die Zone **Lokales Intranet** (Internetoptionen → Sicherheit)
-- Firefox: `network.negotiate-auth.trusted-uris` = `https://DOMAIN`
+| Browser | Richtlinie (Computerkonfiguration → Administrative Vorlagen …) | Wert |
+|---|---|---|
+| Microsoft Edge | … → Microsoft Edge → HTTP-Authentifizierung → „Liste zulässiger Authentifizierungsserver“ (`AuthServerAllowlist`) | `<ADRESSE>` |
+| Google Chrome | … → Google Chrome → HTTP-Authentifizierung → „Positivliste für Authentifizierungsserver“ (`AuthServerAllowlist`) | `<ADRESSE>` |
+| alle | … → Windows-Komponenten → Internet Explorer → Internetsystemsteuerung → Sicherheitsseite → „Liste der Site zu Zonenzuweisungen“ | `https://<ADRESSE>` mit Wert `1` (Lokales Intranet) |
+| Firefox | Richtlinie `Authentication` → `SPNEGO`, oder `network.negotiate-auth.trusted-uris` | `https://<ADRESSE>` |
+
+Die administrativen Vorlagen für Edge und Chrome stellt Microsoft bzw. Google bereit. Danach auf
+dem Terminalserver `gpupdate /force` ausführen und sich ab- und wieder anmelden.
 
 ### 15.7 Prüfen
 
-Auf dem Terminalserver `https://DOMAIN` öffnen: Die Anmeldung geschieht ohne Eingabe. Danach zeigt
+**Auf dem Server (Selbsttest).** VAMIREO.doku holt sich mit der Keytab selbst ein Ticket vom
+Domänencontroller und prüft es wie ein Ticket aus dem Browser:
+
+```bash
+docker compose --env-file .env exec api python -m app.cli kerberos-test
+```
+
+Als Domänencontroller nimmt der Test `LH_LDAP_HOST`, sonst die DNS-Einträge der Domäne; mit
+`--kdc <DC>` lässt er sich angeben. Ausgegeben werden nur Prinzipal, Schlüsselversion,
+Verschlüsselung und Fehlermeldungen, nie Schlüssel. „Ergebnis: in Ordnung“ heißt: Keytab, Dienstkonto
+und Uhrzeit passen. Bei einem Fehler nennt der Test die Ursache (Tabelle in 15.8).
+
+**Am Terminalserver** mit einem Konto aus der Zugangsgruppe (nicht als Administrator)
+`https://<ADRESSE>` öffnen: Die Anmeldung geschieht ohne Eingabe. Danach zeigt
 
 ```powershell
 klist
 ```
 
-ein Ticket für `HTTP/DOMAIN`. Jede Anmeldung steht im Audit-Protokoll (*sys → System →
-Audit-Protokoll*) als „auth.login“ mit der Anmeldeart `kerberos`.
+ein Ticket für `HTTP/<ADRESSE>` mit „AES-256-CTS-HMAC-SHA1-96“. Jede Anmeldung steht im
+Audit-Protokoll (*sys → System → Audit-Protokoll*) als „auth.login“ mit der Anmeldeart `kerberos`.
+Dasselbe auf einem Domänen-PC wiederholen.
+
+### 15.8 Fehlersuche
 
 | Meldung oder Zustand | Ursache und Abhilfe |
 |---|---|
+| Kein Bereich „Windows-Anmeldung“ in Sys | Dem Konto fehlt die Rolle Verzeichnisadministration (13.6); danach ab- und wieder anmelden. |
+| „Keine Keytab hinterlegt“ | Datei fehlt in `secrets/` oder Container nicht neu erzeugt (15.3). |
 | Anmeldeseite ohne Schaltfläche „Mit Windows-Anmeldung anmelden“ | Nicht eingeschaltet oder nicht nutzbar: Hinweise in Sys lesen (15.5). |
 | „Dieser Rechner hat keine Windows-Anmeldung mitgeschickt“ | Browser-Freigabe fehlt (15.6), Rechner nicht in der Domäne oder Adresse ist ein CNAME (15.1). |
-| „Die Windows-Anmeldung hat nicht geklappt“ | Im Audit-Protokoll steht der Grund: `invalid_ticket` (Keytab passt nicht zum Dienstkonto, z. B. nach erneutem `ktpass` – Keytab neu ablegen), `foreign_realm` (falscher Kerberos-Bereich), `not_in_group` (nicht in der VAMIREO-Gruppe), `ntlm_not_allowed` (SPN fehlt, der Browser ist auf NTLM ausgewichen). |
+| „Zu viele Fehlversuche“ | Anmeldebremse, siehe unten. |
 | Hinweis „nur RC4- oder DES-Schlüssel“ | Keytab mit `/crypto AES256-SHA1` neu erzeugen (15.2). |
+
+Bei „Die Windows-Anmeldung hat nicht geklappt“ steht im Audit-Protokoll unter `auth.login_failed`
+der Grund (`reason`) und bei `invalid_ticket` zusätzlich die Ursache (`cause`):
+
+| `reason` / `cause` | Bedeutung und Abhilfe |
+|---|---|
+| `invalid_ticket` / `no_matching_key` | Kein passender Schlüssel: Prinzipal oder Schlüsselversion der Keytab stimmen nicht. `LH_KERBEROS_SERVICE_PRINCIPAL`, SPN und Keytab vergleichen; ist `ktpass` danach noch einmal gelaufen, die zuletzt erzeugte Keytab ablegen (15.3). |
+| `invalid_ticket` / `wrong_kvno` | Schlüsselversion passt nicht zum Dienstkonto im AD – wie oben. |
+| `invalid_ticket` / `wrong_enctype` | Das Ticket ist nicht mit AES verschlüsselt: Haken „AES-256“ am Dienstkonto setzen (15.2), dann `klist purge` am Terminalserver. |
+| `invalid_ticket` / `wrong_key` | Schlüssel der Keytab passt nicht zum Dienstkonto – Keytab neu erzeugen. |
+| `invalid_ticket` / `clock_skew` | Uhrzeit des Servers weicht mehr als 5 Minuten ab (Zeitzonen spielen keine Rolle). |
+| `invalid_ticket` / `other` | Selbsttest ausführen (15.7). |
+| `foreign_realm` | Falscher Kerberos-Bereich in Sys (15.5). |
+| `not_in_group` | Person ist nicht in der VAMIREO-Gruppe (13). |
+| `ntlm_not_allowed` | SPN fehlt oder ist doppelt (`setspn -X`); der Browser ist auf NTLM ausgewichen. |
+
+Ein veraltetes Ticket am Terminalserver löscht `klist purge`; danach den Browser neu öffnen.
+
+Wer weiter suchen muss, kann die Keytab auch ohne VAMIREO.doku gegen das AD prüfen (Paket
+`krb5-user` auf dem Server, danach wieder entfernen). „Authenticated to Kerberos v5“ heißt, die
+Keytab passt:
+
+```bash
+printf '[libdefaults]\n default_realm = <BEREICH>\n[realms]\n <BEREICH> = {\n  kdc = <DC>\n }\n' > /root/krb5-test.conf
+```
+
+```bash
+KRB5_CONFIG=/root/krb5-test.conf kinit -V -k -t secrets/kerberos.keytab HTTP/<ADRESSE>@<BEREICH> && kdestroy
+```
+
+**Anmeldebremse.** Fehlgeschlagene Windows-Anmeldungen zählen **je Person**: Nach 5 Fehlversuchen
+in 15 Minuten ist die Windows-Anmeldung für diese Person 15 Minuten gesperrt, die übrigen Personen am
+selben Terminalserver können sich weiter anmelden. Fehlversuche, bei denen die Person nicht
+feststeht (z. B. ein Ticket, das die Keytab nicht lesen kann), zählen je Adresse mit einer höheren
+Grenze von 100. Ein Neustart der API (`docker compose --env-file .env restart api`) hebt alle
+Sperren sofort auf. Die Anmeldung mit Benutzername und Passwort ist davon nicht betroffen.
 
 Das lokale Administrationskonto mit Zwei-Faktor-Anmeldung bleibt immer nutzbar; über die
 Windows-Anmeldung angemeldete Konten erhalten keine Sys-Rechte.

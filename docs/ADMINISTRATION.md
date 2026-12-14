@@ -1,6 +1,6 @@
 # VAMIREO.doku – Administrationshandbuch
 
-Stand: Version 0.5.3 · 14.12.2026
+Stand: Version 0.5.4 · 14.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -84,9 +84,16 @@ Seite sieht und ändert nur die **Verzeichnisadministration**:
   Großbuchstaben gespeichert) und **Beim Öffnen der Anmeldeseite automatisch anmelden**. Speichern
   wird im Audit-Protokoll festgehalten. Hat inzwischen jemand anderes gespeichert, erscheint ein
   Hinweis; dann die Seite neu laden.
-- **Keytab:** Prinzipal, Schlüsselversion und Verschlüsselungsart jedes Eintrags. Die Schlüssel
-  selbst zeigt VAMIREO.doku nie an. Einträge mit RC4 oder DES sind als „unsicher, wird nicht
-  verwendet“ markiert.
+- **Keytab** (unter der Schaltfläche „Speichern“): Prinzipal, Schlüsselversion und
+  Verschlüsselungsart jedes Eintrags. Das ist nur eine Anzeige – die Keytab legt der Betrieb auf dem
+  Server ab, hochgeladen wird sie hier nicht. Die Schlüssel selbst zeigt VAMIREO.doku nie an.
+  Einträge mit RC4 oder DES sind als „unsicher, wird nicht verwendet“ markiert.
+
+Schlägt eine Windows-Anmeldung fehl, steht im Audit-Protokoll `auth.login_failed` mit dem Grund und
+bei `invalid_ticket` mit einem Kürzel der Ursache, z. B. `no_matching_key` (Keytab passt nicht zum
+Dienstkonto) oder `clock_skew` (Uhrzeit). Die Tabelle der Ursachen steht in Abschnitt 15.8 der
+Installationsanleitung. Nach 5 Fehlversuchen in 15 Minuten ist die Windows-Anmeldung nur für die
+betroffene Person gesperrt, nicht für alle am Terminalserver.
 
 Erst wenn der Zustand „eingeschaltet und nutzbar“ lautet, erscheint auf der Anmeldeseite die
 Schaltfläche **Mit Windows-Anmeldung anmelden**. Konten aus der Windows-Anmeldung sind AD-Konten:
@@ -310,17 +317,32 @@ Demodaten (`python -m app.cli seed-demo`) sind im Betrieb gesperrt.
   AES; NTLM wird abgewiesen. Voraussetzung ist die AD-Anbindung oben.
 - **Keytab:** `secrets/kerberos.keytab` auf dem Server, im Container als Docker-Secret unter
   `/run/secrets/kerberos.keytab`. `scripts/install` und `scripts/update` legen eine leere Datei an;
-  leer heißt „nicht eingerichtet“. Nie ins Git, nie in die Datenbank. Nach dem Austausch:
-  `docker compose --env-file .env up -d --force-recreate api`.
+  leer heißt „nicht eingerichtet“. Nie ins Git, nie in die Datenbank; in der Anwendung wird sie nur
+  angezeigt (Prinzipal, Schlüsselversion, Verschlüsselung), nicht hochgeladen. Nach **jedem**
+  Austausch und nach jeder Änderung an `LH_KERBEROS_SERVICE_PRINCIPAL`:
+  `docker compose --env-file .env up -d --force-recreate api worker` – ein einfacher Neustart
+  behält die alte Keytab.
 - `LH_KERBEROS_SERVICE_PRINCIPAL` in `.env`, z. B. `HTTP/doku.example.org@FIRMA.LOCAL`; leer = jeder
   `HTTP/`-Eintrag der Keytab.
 - Ein/aus, Kerberos-Bereich und automatische Anmeldung stellt die Verzeichnisadministration in
   Sys ein (Kapitel A3). Ohne Einrichtung antwortet `/api/auth/kerberos` mit 404.
 - Jedes Ticket gilt nur einmal (Wiederholungssperre in der Datenbank, zusätzlich in der
-  Kerberos-Bibliothek). Fehlversuche zählen zur Anmeldebremse; im Audit-Protokoll stehen
-  `auth.login` mit der Anmeldeart `kerberos` und Fehlversuche mit Grund, ohne Ticket.
-- Einrichtung im AD (SPN, Keytab mit `ktpass … /crypto AES256-SHA1`), DNS als A-Record und
-  Fehlersuche: `INSTALLATION.md`, Abschnitt 15.
+  Kerberos-Bibliothek). Im Audit-Protokoll stehen `auth.login` mit der Anmeldeart `kerberos` und
+  Fehlversuche mit Grund (`reason`), bei `invalid_ticket` zusätzlich mit einem Kürzel der Ursache
+  (`cause`, z. B. `no_matching_key`, `wrong_enctype`, `clock_skew`) – nie mit Ticket oder Fehlertext.
+- **Anmeldebremse je Person (0.5.4):** Fehlversuche mit bekannter Person (z. B. nicht in der
+  Gruppe) sperren nach `LH_LOGIN_MAX_FAILURES` (5) in `LH_LOGIN_WINDOW_MINUTES` (15) nur diese
+  Person. Fehlversuche ohne bekannte Person zählen je Adresse bis `LH_KERBEROS_ADDRESS_MAX_FAILURES`
+  (100) – am Terminalserver teilen sich alle Personen eine Adresse. Die Sperren liegen nur im
+  Arbeitsspeicher; `docker compose --env-file .env restart api` hebt sie auf. Im Audit-Protokoll
+  steht `auth.login_blocked` mit `scope: user` bzw. `scope: address`.
+- **Selbsttest auf dem Server:**
+  `docker compose --env-file .env exec api python -m app.cli kerberos-test [--kdc <Domänencontroller>]`
+  holt mit der Keytab ein Ticket vom AD und prüft es wie ein Ticket aus dem Browser. Ausgabe nur
+  Prinzipal, Schlüsselversion, Verschlüsselung und Fehlermeldungen; Rückgabe 0 = in Ordnung.
+- Einrichtung im AD (SPN, Keytab mit `ktpass … /crypto AES256-SHA1`), DNS als A-Record,
+  Gruppenrichtlinien für die Browser und Fehlersuche mit Tabelle der Ursachen: `INSTALLATION.md`,
+  Abschnitte 15.1 bis 15.8.
 
 **Browser-Einstellungen per Gruppenrichtlinie (TA-SSO27).** Browser senden das Ticket nur an
 freigegebene Adressen. Die IT verteilt für Terminalserver und Domänen-PCs:
@@ -521,6 +543,7 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 0.5.4** – Kapitel A3: Keytab ist nur eine Anzeige unter „Speichern“, Ursache bei fehlgeschlagener Windows-Anmeldung im Audit-Protokoll, Sperre je Person. Kapitel B5: Container nach jedem Keytab-Tausch neu erzeugen, Anmeldebremse je Person und je Adresse, Selbsttest `kerberos-test`.
 - **Version 0.5.3** – Keine inhaltliche Änderung am Handbuch; `scripts/update` legt die Programmdateien jetzt für die Container lesbar an (Abhilfe für ältere Updates in Abschnitt 8 der Installationsanleitung).
 - **Version 0.5.2** – Kapitel B: Änderungen an `.env` mit `scripts/install` übernehmen; Startprüfung mit verständlichen Meldungen bei fehlerhafter `.env` und falschem Datenbank-Passwort.
 - **Version 0.5.1** – Kapitel B3: erstes Konto bei der Inbetriebnahme mit leerer Datenbank; Verweis auf die Abschnitte 16.1–16.3 der Installationsanleitung (Nr. 75).

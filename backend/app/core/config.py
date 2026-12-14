@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     # Anmelde-Begrenzung (AUTH-008): Fehlversuche je Benutzername+IP im Zeitfenster
     login_max_failures: int = Field(default=5, ge=1)
     login_window_minutes: int = Field(default=15, ge=1)
+    # Windows-Anmeldung: Fehlversuche ohne bekannten Absender (z. B. unlesbares Ticket) zählen je
+    # Adresse. Am Terminalserver teilen sich alle Benutzer eine Adresse – daher großzügiger als
+    # login_max_failures, das je Person gilt (0.5.4).
+    kerberos_address_max_failures: int = Field(default=100, ge=1)
 
     password_min_length: int = Field(default=12, ge=8)
 

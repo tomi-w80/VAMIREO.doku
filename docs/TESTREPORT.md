@@ -6,6 +6,45 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 
 ---
 
+## Version 0.5.4
+
+| | |
+|---|---|
+| Version | 0.5.4 |
+| Stand | Branch `claude/doku-0.5.4`, Pull Request [#12](https://github.com/tomi-w80/VAMIREO.doku/pull/12) |
+| Datum | 14.12.2026 |
+| CI-Lauf | [Lauf 49298601575](https://github.com/tomi-w80/VAMIREO.doku/actions/runs/49298601575) auf `83fccbd`: alle Jobs grün. Backend mit SQLite 677 / 21 / 0, mit PostgreSQL 17 und Test-KDC (`LH_TEST_KDC=required`) 695 / 3 / 0. Auch `probelauf-quelle` lief und bestand |
+| Geprüft von | Claude Code (lokal); Anlass war die Abnahme M4 (Windows-Anmeldung) auf dem Server der Einrichtung |
+
+Erfahrungen aus M4: Die Windows-Anmeldung sperrte nach 5 Fehlversuchen die ganze Adresse – am
+Terminalserver also alle Benutzer; `invalid_ticket` nannte keine Ursache; Platzhalter, Rolle
+Verzeichnisadministration und das Neu-Erzeugen der Container nach einem Keytab-Tausch fehlten in
+der Anleitung. Neu: Anmeldebremse je Person (bekannter Absender) und je Adresse mit eigener Grenze
+(`LH_KERBEROS_ADDRESS_MAX_FAILURES`, Vorgabe 100), Kürzel der Ursache (`cause`) im Audit-Protokoll,
+Selbsttest `python -m app.cli kerberos-test`, Installationsanleitung Abschnitt 15 neu gegliedert
+(15.1–15.8).
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Kerberos mit echten Tickets eines lokalen MIT-KDC | `pytest tests/test_kerberos.py` | bestanden; neu u. a. `test_rate_limit_per_person` (Sperre eines Benutzers hält einen anderen an derselben Adresse nicht auf), `test_success_resets_person_counter`, `test_invalid_ticket_logs_cause_only` (Ursache `no_matching_key` bei falscher Keytab, kein Name, kein Fehlertext), `test_cause_of`, `test_self_test_ok_and_wrong_keytab` (Selbsttest gegen den KDC: in Ordnung bzw. „Kein Ticket vom Domänencontroller“ mit falscher Keytab) | 39 / 0 / 0 |
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (mit Handbuch- und Versionsprüfung) | 677 / 21 / 0 |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| ShellCheck | Dateiliste wie im CI-Job `skripte` | bestanden | 0 Befunde |
+| Frontend | – | nicht erneut ausgeführt (keine Änderung am Frontend) | – |
+
+### Bekannte Abweichungen und offene Punkte
+
+- Selbsttest und Ursachen sind gegen den lokalen MIT-KDC geprüft, nicht gegen das Active Directory
+  der Einrichtung. Die Erkennung der Ursache beruht auf den Fehlertexten der MIT-Bibliothek; was
+  sie nicht zuordnen kann, steht als `other`.
+- Abnahme auf dem Server nach `ABNAHME.md`: M1–M8 und M10 bestanden, M4 auf dem Terminalserver
+  (Domänen-PC offen), M9 entfällt (doku wird in der Quelle nach dem ERP-Pilot entfernt). Danach
+  Neuinstallation mit leerer Datenbank und Version 1.0.0.
+
+---
+
 ## Version 0.5.3
 
 | | |

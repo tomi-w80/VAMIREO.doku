@@ -1,6 +1,6 @@
 # Anforderungsmatrix
 
-Stand: VAMIREO.doku 0.5.3 (14.12.2026). Erzeugt am 12.12.2026 aus dem Quelltext der Tests, seitdem je Version von Hand ergänzt.
+Stand: VAMIREO.doku 0.5.4 (14.12.2026). Erzeugt am 12.12.2026 aus dem Quelltext der Tests, seitdem je Version von Hand ergänzt.
 
 Die Matrix ordnet jeder Anforderung die Testdateien zu, die ihre Kennung nennen (im Testnamen,
 Docstring oder Kommentar). Durchsucht werden `backend/tests/**/*.py` und
@@ -193,7 +193,7 @@ Compose-Dateien oder die CI und werden nicht durch eine Testdatei nachgewiesen.
 | HL-308 | SOLL | 0.2.0 | Die Übergabedatei wird nach erfolgreicher Übernahme gelöscht; das … | – (CI-Job `probelauf`) ³ |
 | HL-401 | MUSS | 0.3.0 | Lokale Administration mit nicht abschaltbarer Zwei-Faktor-Anmeldung … | `backend/tests/test_zwei_faktor.py`, `backend/tests/test_cli.py`, `frontend/src/components/Mfa.test.tsx`, `Header.test.tsx` |
 | HL-402 | MUSS | 0.3.0 | Sys-Rechte nur für lokale Konten. AD-Konten erhalten keine … | `backend/tests/test_sys_rechte.py`, `backend/tests/test_admin.py` |
-| HL-403 | MUSS | 0.5.0 | Windows-Anmeldung über Kerberos (nur AES, ohne Sys-Rechte) für … | `backend/tests/test_kerberos.py` (echte Tickets eines lokalen MIT-KDC), `test_endpunkte.py`, `frontend/src/components/Login.test.tsx`, `admin/WindowsLogin.test.tsx`; ADR 0020. Prüfung mit dem echten AD: manuell vor 1.0.0 (TESTPLAN §3) |
+| HL-403 | MUSS | 0.5.0 | Windows-Anmeldung über Kerberos (nur AES, ohne Sys-Rechte) für … | `backend/tests/test_kerberos.py` (echte Tickets eines lokalen MIT-KDC), `test_endpunkte.py`, `frontend/src/components/Login.test.tsx`, `admin/WindowsLogin.test.tsx`; ADR 0020; seit 0.5.4 Sperre je Person (`test_rate_limit_per_person`), Ursache im Audit (`test_invalid_ticket_logs_cause_only`), Selbsttest (`test_self_test_ok_and_wrong_keytab`). Prüfung mit dem echten AD: Abnahme M4 auf dem Terminalserver bestanden (14.12.2026), Domänen-PC offen |
 | HL-404 | MUSS | 0.3.0 | Sys-Bereich in der Pflichtgliederung nach TA §5.1. Bisherige … | `frontend/src/navigation.test.tsx`, `backend/tests/test_system.py`, `test_anpassungen_024.py` |
 | HL-405 | MUSS | 0.3.0 | Links zu anderen VAMIREO-Anwendungen in Sys → Einstellungen frei … | `backend/tests/test_system.py`, `frontend/src/components/Sidebar.test.tsx`, `admin/AdminSystem.test.tsx` |
 | HL-406 | MUSS | 0.4.0 | Info: Software-Info aus VERSION, Changelog-Seite aus CHANGELOG.md. … | `backend/tests/test_handbuch.py`, `frontend/src/help/help.test.tsx`, `frontend/src/navigation.test.tsx` (TA-H09), CI-Hinweis TA-H03 im Job `frontend`; ADR 0019 |

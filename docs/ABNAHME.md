@@ -1,6 +1,6 @@
 # Abnahme von VAMIREO.doku 1.0.0
 
-Stand: VAMIREO.doku 0.5.3 (14.12.2026). Protokoll zur Abnahme nach Abschnitt 6 von
+Stand: VAMIREO.doku 0.5.4 (14.12.2026). Protokoll zur Abnahme nach Abschnitt 6 von
 [`ANFORDERUNG_HERAUSLOESUNG.md`](ANFORDERUNG_HERAUSLOESUNG.md). Die automatischen Nachweise stehen im
 [`TESTREPORT.md`](TESTREPORT.md); dieses Protokoll ergänzt, was nur auf dem Server der Einrichtung
 geprüft werden kann. Die Abnahme führt die Projektleitung durch, mit der IT für Server, AD und Geräte.

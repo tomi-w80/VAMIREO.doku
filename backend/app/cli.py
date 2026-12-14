@@ -383,6 +383,21 @@ def import_vamireo(protocol_path: str | None) -> int:
     return 0
 
 
+def kerberos_test(kdc: str | None) -> int:
+    """Windows-Anmeldung auf dem Server prüfen: Keytab lesen, Ticket vom AD holen, prüfen (0.5.4).
+
+    Gibt nur Prinzipal, Schlüsselversion, Verschlüsselung und Fehlermeldungen aus – nie Schlüssel.
+    """
+    from app.auth import kerberos
+
+    ok = True
+    for passed, text_ in kerberos.self_test(kdc):
+        print(("  OK      " if passed else "  FEHLER  ") + text_)
+        ok = ok and passed
+    print("Ergebnis: in Ordnung" if ok else "Ergebnis: nicht in Ordnung")
+    return 0 if ok else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -400,7 +415,16 @@ def main(argv: list[str] | None = None) -> int:
         "import-vamireo", help="Übernahme aus VAMIREO 0.37.5 (Tar-Paket von stdin, HL-305)"
     )
     p_imp.add_argument("--protokoll", help="Protokoll zusätzlich in diese Datei schreiben")
+    p_krb = sub.add_parser(
+        "kerberos-test", help="Windows-Anmeldung prüfen: Keytab, Ticket vom AD, Prüfung (0.5.4)"
+    )
+    p_krb.add_argument(
+        "--kdc", help="Domänencontroller (Name[:Port]); Vorgabe: LH_LDAP_HOST, sonst DNS"
+    )
     args = parser.parse_args(argv)
+
+    if args.command == "kerberos-test":
+        return kerberos_test(args.kdc)
 
     if args.command == "import-vamireo":
         return import_vamireo(args.protokoll)
