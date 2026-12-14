@@ -11,9 +11,9 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | | |
 |---|---|
 | Version | 0.5.4 |
-| Stand | Branch `claude/doku-0.5.4`, Pull Request folgt |
+| Stand | Branch `claude/doku-0.5.4`, Pull Request [#12](https://github.com/tomi-w80/VAMIREO.doku/pull/12) |
 | Datum | 14.12.2026 |
-| CI-Lauf | folgt mit dem Pull Request |
+| CI-Lauf | [Lauf 49298601575](https://github.com/tomi-w80/VAMIREO.doku/actions/runs/49298601575) auf `83fccbd`: alle Jobs grün. Backend mit SQLite 677 / 21 / 0, mit PostgreSQL 17 und Test-KDC (`LH_TEST_KDC=required`) 695 / 3 / 0. Auch `probelauf-quelle` lief und bestand |
 | Geprüft von | Claude Code (lokal); Anlass war die Abnahme M4 (Windows-Anmeldung) auf dem Server der Einrichtung |
 
 Erfahrungen aus M4: Die Windows-Anmeldung sperrte nach 5 Fehlversuchen die ganze Adresse – am
