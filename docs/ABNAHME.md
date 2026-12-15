@@ -54,7 +54,7 @@ bei der Abnahme.
 | ☑ | Software-Info mit Release-Stand, Changelog, Handbuch durchsuchbar und druckbar (TA §9) | `test_handbuch.py`, `help.test.tsx` | Suche und Druckansicht ausprobieren |
 | ☑ | Als App installierbar auf Android, iOS und PC (TA-W01–W05) | `pwa.test.tsx`, `offline.spec.ts` | Teil 2, M6 |
 | ☑ | Sicherheits-Header, Uploads, Audit-Protokoll (TA §12) | `test_proxy_header.py`, `test_attachments.py`, `test_endpunkte.py`, CI-Job `compose` | Teil 2, M1 |
-| ☐ | CI grün, Pflichttests vorhanden, Testreport ehrlich (TA §13) | CI-Lauf der Version, `TESTREPORT.md` (1.0.0: CI-Lauf des Pull Requests, siehe Testreport) | – |
+| ☑ | CI grün, Pflichttests vorhanden, Testreport ehrlich (TA §13) | CI-Lauf der Version, `TESTREPORT.md` (1.0.0: Lauf 49581019672, alle Jobs grün) | – |
 
 ## Teil 2 – Manuelle Prüfungen auf dem Server (mit Demodaten)
 

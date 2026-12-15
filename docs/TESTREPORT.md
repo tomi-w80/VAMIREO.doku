@@ -13,7 +13,7 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 | Version | 1.0.0 |
 | Stand | Branch `claude/determined-fermi-dp7kbu` |
 | Datum | 15.12.2026 |
-| CI-Lauf | wird nach dem Lauf des Pull Requests eingetragen |
+| CI-Lauf | [Lauf 49581019672](https://github.com/tomi-w80/VAMIREO.doku/actions/runs/49581019672) auf `07a3515`: alle 10 Jobs grün. Backend mit SQLite 698 / 22 / 0, mit PostgreSQL 17 und Test-KDC 717 / 3 / 0, Mailpit 3 / 0 / 0; E2E 52 / 0 / 0. Der Job `probelauf-quelle` lief ohne die echte Quelle (Secret `VAMIREO_QUELLE_TOKEN` nicht eingerichtet) |
 | Geprüft von | Claude Code (lokal); Anlass war der Lasttest NFR-001 als letzter offener Punkt vor 1.0.0 |
 
 Neu: Lasttest nach NFR-001 (`tools/lasttest.py`, Lastdaten mit `python -m app.cli lastdaten`).
