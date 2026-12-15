@@ -1,6 +1,6 @@
 # Entwicklungsplan
 
-Stand: 14.12.2026 (0.5.5). Grundlage ist Abschnitt 7 von [`ANFORDERUNG_HERAUSLOESUNG.md`](ANFORDERUNG_HERAUSLOESUNG.md).
+Stand: 15.12.2026 (0.5.5). Grundlage ist Abschnitt 7 von [`ANFORDERUNG_HERAUSLOESUNG.md`](ANFORDERUNG_HERAUSLOESUNG.md).
 Die Aufwände sind grobe Schätzungen in Arbeitstagen (AT) und werden hier fortgeschrieben.
 
 Versionen nach „Keep a Changelog“ und Semantic Versioning; die Nummer steht nur in `VERSION`
@@ -21,7 +21,7 @@ Versionen nach „Keep a Changelog“ und Semantic Versioning; die Nummer steht 
 | 0.5.3 | **fertig, Abnahme offen** | Update legt Programmdateien für die Container lesbar an; Images setzen die Rechte selbst; CI prüft beides | HL-507 | 0,5 AT |
 | 0.5.4 | **fertig, Abnahme offen** | Erfahrungen aus der Abnahme M4: Sperre der Windows-Anmeldung je Person statt je Adresse, Ursache bei `invalid_ticket` im Audit-Protokoll, Selbsttest `kerberos-test`, Anleitung Abschnitt 15 überarbeitet | HL-403, 506 | 1 AT |
 | 0.5.5 | **fertig, Abnahme offen** | Probeinstallation weiterverwenden (Nr. 77): `scripts/fachdaten-entfernen` entfernt Klientendaten und Demokonten, Einstellungen und Konten bleiben; Anleitung 16.4, Abnahme Teil 3 angepasst | HL-701 | 0,5 AT |
-| 1.0.0 | Abnahme auf dem Server | Inbetriebnahme und Echtbetrieb vor dem ERP-Pilot nach `ABNAHME.md`; Sperre von doku in der Quelle (Entfernen dort nach dem Pilot). Code-Änderungen nur, wenn die Abnahme Fehler findet | HL-701–703 | 1–3 AT |
+| 1.0.0 | **Abnahme läuft** (Teil 2 bestanden, Teil 3 offen; siehe „Offen“) | Inbetriebnahme und Echtbetrieb vor dem ERP-Pilot nach `ABNAHME.md`; Sperre von doku in der Quelle (Entfernen dort nach dem Pilot). Code-Änderungen nur, wenn die Abnahme Fehler findet | HL-701–703 | 1–3 AT |
 
 Gesamt: **ca. 25–40 Arbeitstage.**
 
@@ -49,3 +49,30 @@ nach 1.0.0 eingeplant; Reihenfolge und Aufwand sind noch nicht geschätzt.
 
 ## Offen
 
+Stand 15.12.2026. Version 1.0.0 wird freigegeben, wenn alle Punkte unter „Vor 1.0.0“ erledigt sind
+([Checkliste vor echten Daten](INSTALLATION.md#checkliste-vor-echten-daten)).
+
+### Vor 1.0.0
+
+| Punkt | Stand | Zuständig |
+|---|---|---|
+| Abnahme Teil 1: Sichtprüfungen auf dem Server (Kopfzeile, Navigation, Links, Sys-Gliederung, Logo, Software-Info) | nicht protokolliert ([`ABNAHME.md`](ABNAHME.md)) | Projektleitung |
+| Abnahme Teil 2: Datum und Kürzel zu M1–M8, M10 | bestanden laut Testreport 0.5.4/0.5.5, Einträge fehlen | Projektleitung |
+| Abnahme Teil 3: Fachdaten und Demokonten entfernen (`scripts/fachdaten-entfernen`, Nr. 77), Demo-Gruppen und -Fachbereiche aufräumen, erste Sicherung, Sperre in VAMIREO (`scripts/check-vamireo-sperre`, HL-702), Freigabe | offen | Projektleitung, IT |
+| Nr. 6: Backup-Speicherort, Wiederherstellungsziele, Patchverantwortung festhalten (TECH-004, NFR-005) | Sicherung außerhalb der VM und Wiederherstellung auf dem Server bestanden (M8); in [`OFFENE_ENTSCHEIDUNGEN.md`](OFFENE_ENTSCHEIDUNGEN.md) noch „teilweise entschieden“ | Projektleitung, IT |
+| Risikoanalyse, DSFA-Prüfung, Verzeichnis der Verarbeitungstätigkeiten, TOM, unabhängiger Sicherheitstest (SEC-006) | offen, im Repository nicht dokumentiert | Projektleitung, Datenschutz |
+| Offene Fragen Nr. 1–8 ([`OFFENE_ENTSCHEIDUNGEN.md`](OFFENE_ENTSCHEIDUNGEN.md)) | offen: 1, 2, 4, 7, 8; teilweise: 3, 6; entschieden: 5 | Projektleitung |
+| Lasttest mit synthetischen Daten (NFR-001: 50 gleichzeitige Nutzer, 10.000 Klienten) | offen, noch kein Werkzeug im Repository | Entwicklung |
+| Nr. 75 endgültig festhalten (Start ohne Übernahme, weiterentwickelt durch Nr. 77) | vorläufig, endgültig mit der Inbetriebnahme | Projektleitung |
+| Pull Request für 1.0.0: `VERSION`, `CHANGELOG.md`, Handbücher, Abnahmeprotokoll im Testreport, README-Status, Tag `v1.0.0` (HL-007) | nach der Freigabe | Entwicklung |
+
+### Nach 1.0.0 (kein Hindernis für die Freigabe)
+
+- Angleichung an die TA (Abschnitt oben, HL-801, ADR 0015).
+- Benachrichtigungen per E-Mail (Nr. 72) und Empfängerkreis der Update-Mitteilung (Nr. 73);
+  bis dahin als Abweichung geführt (ADR 0018).
+- Erprobung der WhatsApp-Anbindung (Nr. 74); bis dahin `LH_WHATSAPP=disabled`.
+- Liste der benötigten CSV-Exporte statt SQL-Browser (Nr. 61).
+- In der [`ANFORDERUNGSMATRIX.md`](ANFORDERUNGSMATRIX.md) stehen 60 Kennungen „noch ohne Test“,
+  davon 45 MUSS (kein Test nennt die Kennung). Für die MUSS-Anforderungen Tests zuordnen oder
+  ergänzen.
