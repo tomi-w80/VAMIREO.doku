@@ -6,8 +6,9 @@ und genau einem Port (HL-501 bis HL-509). VAMIREO (mit VAMIREO.erp) kann auf dem
 weiterlaufen: eigener Projektname `vamireo-doku`, eigene Netze, Volumes und ein anderer Port.
 
 > **Testdaten:** Bis Version 1.0.0 nur **synthetische** Klientendaten verwenden
-> (z. B. „Monika Meyer“, Kundennummer `0815`). Vor echten Daten fehlen noch unter anderem die
-> Abnahme von Version 1.0.0 (siehe `docs/ENTWICKLUNGSPLAN.md`).
+> (z. B. „Monika Meyer“, Kundennummer `0815`). Vor echten Daten muss die
+> [Checkliste vor echten Daten](#checkliste-vor-echten-daten) erledigt sein; was noch offen ist,
+> steht in `docs/ENTWICKLUNGSPLAN.md` unter „Offen“.
 
 Platzhalter in dieser Anleitung – durch eure Werte ersetzen:
 
@@ -1033,10 +1034,10 @@ entfernt werden nur Klientendaten und Demokonten (Administrationshandbuch Kapite
 Version **1.0.0** wird erst freigegeben und echte Klientendaten erst erfasst, wenn alle Punkte
 erledigt sind:
 
-- [ ] Abnahme nach `docs/ABNAHME.md` vollständig (Grundausstattung nach TA §15, manuelle Prüfungen)
-- [ ] Sicherung mit Verschlüsselung (`scripts/backup`, vorhanden seit 0.2.0) und **Ablage außerhalb der VM** eingerichtet; **Wiederherstellung auf dem Server real getestet** (TECH-004)
+- [ ] Abnahme nach `docs/ABNAHME.md` vollständig (Grundausstattung nach TA §15, manuelle Prüfungen) – Stand 15.12.2026: Teil 2 bestanden; Sichtprüfungen in Teil 1 und Teil 3 offen
+- [ ] Sicherung mit Verschlüsselung (`scripts/backup`, vorhanden seit 0.2.0) und **Ablage außerhalb der VM** eingerichtet; **Wiederherstellung auf dem Server real getestet** (TECH-004) – bestanden bei der Abnahme (M8); Speicherort und Wiederherstellungsziele noch in Nr. 6 festhalten
 - [x] Zwei-Faktor-Anmeldung für privilegierte Zugänge (AUTH-008): Pflicht für die Systemadministration seit 0.3.0; für die Organisationsadministration und andere fachliche Rollen freiwillig (Nr. 76, entschieden 13.12.2026) – **erledigt**
 - [ ] Risikoanalyse, DSFA-Prüfung, Verzeichnis der Verarbeitungstätigkeiten, TOM, unabhängiger Sicherheitstest (SEC-006)
-- [ ] Offene Fragen Nr. 1–8 entschieden (`docs/OFFENE_ENTSCHEIDUNGEN.md`), insbesondere Aufbewahrungs-/Löschfristen und Pilotumfang
-- [ ] Lasttest mit synthetischen Daten (NFR-001)
-- [ ] Rollen- und Rechtemodell mit dem Datenschutzbeauftragten abgestimmt (SEC-001) – **erledigt**
+- [ ] Offene Fragen Nr. 1–8 entschieden (`docs/OFFENE_ENTSCHEIDUNGEN.md`), insbesondere Aufbewahrungs-/Löschfristen und Pilotumfang – Stand 15.12.2026: offen Nr. 1, 2, 4, 7, 8; teilweise Nr. 3, 6
+- [ ] Lasttest mit synthetischen Daten (NFR-001) – noch kein Werkzeug vorhanden
+- [x] Rollen- und Rechtemodell mit dem Datenschutzbeauftragten abgestimmt (SEC-001) – **erledigt**
