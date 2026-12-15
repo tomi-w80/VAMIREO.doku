@@ -1,6 +1,6 @@
 # VAMIREO.doku – Benutzerhandbuch
 
-Stand: Version 0.5.5 · 14.12.2026
+Stand: Version 1.0.0 · 15.12.2026
 
 Dieses Handbuch beschreibt die Arbeit mit VAMIREO.doku so, wie sie in der genannten Version
 tatsächlich vorhanden ist. Es wird mit jeder neuen Version ergänzt. Alle Bildschirmfotos zeigen
@@ -377,7 +377,13 @@ fachlichen Rollen legt die Systemadministration unter „Rollen und Rechte“ fe
 Bei Fragen wenden Sie sich zuerst an Ihre Leitung oder Administration. Technische Unterstützung:
 VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter Info → Software-Info.
 
+Erscheint die Meldung „Der Server ist gerade ausgelastet. Bitte in einem Moment erneut
+versuchen.“, wurde Ihre Anfrage nicht ausgeführt. Warten Sie einen Moment und wiederholen Sie den
+Vorgang. Kommt die Meldung öfter, informieren Sie die Administration.
+
 ## Änderungen an diesem Handbuch
+
+- **Version 1.0.0** – Echtbetrieb. Anhang „Hilfe“: Meldung „Der Server ist gerade ausgelastet“.
 
 - **Version 0.5.5** – Keine inhaltliche Änderung; nur Betrieb (Fachdaten vor dem Echtbetrieb entfernen).
 - **Version 0.5.4** – Keine inhaltliche Änderung; nur Einrichtung und Betrieb der Windows-Anmeldung.

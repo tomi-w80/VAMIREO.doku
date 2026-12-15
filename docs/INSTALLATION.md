@@ -1034,10 +1034,10 @@ entfernt werden nur Klientendaten und Demokonten (Administrationshandbuch Kapite
 Version **1.0.0** wird erst freigegeben und echte Klientendaten erst erfasst, wenn alle Punkte
 erledigt sind:
 
-- [ ] Abnahme nach `docs/ABNAHME.md` vollständig (Grundausstattung nach TA §15, manuelle Prüfungen) – Stand 15.12.2026: Teil 2 bestanden; Sichtprüfungen in Teil 1 und Teil 3 offen
-- [ ] Sicherung mit Verschlüsselung (`scripts/backup`, vorhanden seit 0.2.0) und **Ablage außerhalb der VM** eingerichtet; **Wiederherstellung auf dem Server real getestet** (TECH-004) – bestanden bei der Abnahme (M8); Speicherort und Wiederherstellungsziele noch in Nr. 6 festhalten
+- [x] Abnahme nach `docs/ABNAHME.md` vollständig (Grundausstattung nach TA §15, manuelle Prüfungen) – **erledigt**, Freigabe durch die Projektleitung am 15.12.2026
+- [x] Sicherung mit Verschlüsselung (`scripts/backup`, vorhanden seit 0.2.0) und **Ablage außerhalb der VM** eingerichtet; **Wiederherstellung auf dem Server real getestet** (TECH-004) – bestanden bei der Abnahme (M8); Speicherort und Wiederherstellungsziele laut Projektleitung geklärt (Nr. 6) – **erledigt**
 - [x] Zwei-Faktor-Anmeldung für privilegierte Zugänge (AUTH-008): Pflicht für die Systemadministration seit 0.3.0; für die Organisationsadministration und andere fachliche Rollen freiwillig (Nr. 76, entschieden 13.12.2026) – **erledigt**
-- [ ] Risikoanalyse, DSFA-Prüfung, Verzeichnis der Verarbeitungstätigkeiten, TOM, unabhängiger Sicherheitstest (SEC-006)
-- [ ] Offene Fragen Nr. 1–8 entschieden (`docs/OFFENE_ENTSCHEIDUNGEN.md`), insbesondere Aufbewahrungs-/Löschfristen und Pilotumfang – Stand 15.12.2026: offen Nr. 1, 2, 4, 7, 8; teilweise Nr. 3, 6
-- [ ] Lasttest mit synthetischen Daten (NFR-001) – noch kein Werkzeug vorhanden
+- [x] Risikoanalyse, DSFA-Prüfung, Verzeichnis der Verarbeitungstätigkeiten, TOM, unabhängiger Sicherheitstest (SEC-006) – **erledigt** laut Projektleitung (15.12.2026); die Unterlagen liegen nicht im Repository
+- [x] Offene Fragen Nr. 1–8 entschieden (`docs/OFFENE_ENTSCHEIDUNGEN.md`), insbesondere Aufbewahrungs-/Löschfristen und Pilotumfang – **erledigt** laut Projektleitung (15.12.2026); der Inhalt der Entscheidungen Nr. 1–4 und 6–8 ist dort noch nachzutragen
+- [x] Lasttest mit synthetischen Daten (NFR-001) – **bestanden** mit 1.0.0: 50 Nutzer, 10.000 Klienten, p95 aller zentralen Ansichten höchstens 0,4 s (Testreport 1.0.0, `tools/lasttest.py`)
 - [x] Rollen- und Rechtemodell mit dem Datenschutzbeauftragten abgestimmt (SEC-001) – **erledigt**

@@ -1,6 +1,6 @@
 # Abnahme von VAMIREO.doku 1.0.0
 
-Stand: VAMIREO.doku 0.5.5 (15.12.2026). Protokoll zur Abnahme nach Abschnitt 6 von
+Stand: VAMIREO.doku 1.0.0 (15.12.2026). Protokoll zur Abnahme nach Abschnitt 6 von
 [`ANFORDERUNG_HERAUSLOESUNG.md`](ANFORDERUNG_HERAUSLOESUNG.md). Die automatischen Nachweise stehen im
 [`TESTREPORT.md`](TESTREPORT.md); dieses Protokoll ergänzt, was nur auf dem Server der Einrichtung
 geprüft werden kann. Die Abnahme führt die Projektleitung durch, mit der IT für Server, AD und Geräte.
@@ -25,12 +25,11 @@ Ablauf:
 
 Nur synthetische Daten bis Teil 3 abgeschlossen ist.
 
-**Stand der Abnahme (15.12.2026):** Teil 2 ist bis auf M9 (entfällt) bestanden, wie im
-[`TESTREPORT.md`](TESTREPORT.md) unter 0.5.4 und 0.5.5 festgehalten. Die Haken in Teil 1 und 2 sind
-daraus nachgetragen; Datum und Kürzel der einzelnen Prüfungen stehen dort nicht und sind von der
-Projektleitung zu ergänzen. **Offen:** in Teil 1 die Sichtprüfungen auf dem Server (Kopfzeile,
-Navigation, Links, Sys-Gliederung, Logo, Software-Info) und der CI-Lauf der Version 1.0.0; Teil 3
-vollständig.
+**Stand der Abnahme (15.12.2026): abgeschlossen, freigegeben.** Teil 2 ist bis auf M9 (entfällt)
+bestanden, wie im [`TESTREPORT.md`](TESTREPORT.md) unter 0.5.4 und 0.5.5 festgehalten. Die
+Sichtprüfungen in Teil 1 und alle Punkte von Teil 3 hat die Projektleitung am 15.12.2026 als
+erledigt gemeldet und 1.0.0 nach bestandenem Lasttest (NFR-001) freigegeben. Datum und Kürzel der
+einzelnen Prüfungen stehen nicht im Repository; die Projektleitung kann sie hier nachtragen.
 
 ---
 
@@ -41,21 +40,21 @@ bei der Abnahme.
 
 | | Punkt der TA-Checkliste | Automatisch | Auf dem Server |
 |---|---|---|---|
-| ☐ | Kopfzeile: Organisationslogo links, Glocke, Zahnrad, Profilbild rechts (TA-K01–K05) | `Header.test.tsx`, E2E | ansehen, hell und dunkel |
-| ☐ | Navigation: Reiter Anwendung \| sys, Gruppen, Rechte, einklappbar, mobil als Schublade (TA-N01–N05) | `navigation.test.tsx`, `Sidebar.test.tsx`, `mobil.spec.ts` | ansehen, auch auf dem Telefon |
+| ☑ | Kopfzeile: Organisationslogo links, Glocke, Zahnrad, Profilbild rechts (TA-K01–K05) | `Header.test.tsx`, E2E | ansehen, hell und dunkel |
+| ☑ | Navigation: Reiter Anwendung \| sys, Gruppen, Rechte, einklappbar, mobil als Schublade (TA-N01–N05) | `navigation.test.tsx`, `Sidebar.test.tsx`, `mobil.spec.ts` | ansehen, auch auf dem Telefon |
 | ☑ | Navigationsfarbe festgelegt, Kontrast gemessen und dokumentiert (TA-F01–F04) | `navigation-colors.test.ts`, `ARCHITEKTUR.md` §4 | – |
-| ☐ | Links zu anderen VAMIREO-Anwendungen pflegbar (TA-Q01–Q04) | `test_system.py` | Link auf VAMIREO eintragen und öffnen |
-| ☐ | Sys-Pflichtgliederung vollständig (TA §5.1) | `navigation.test.tsx` | ansehen |
-| ☐ | Organisation mit Logo-Upload (TA-O01–O05) | `test_auth.py` | Logo hochladen |
+| ☑ | Links zu anderen VAMIREO-Anwendungen pflegbar (TA-Q01–Q04) | `test_system.py` | Link auf VAMIREO eintragen und öffnen |
+| ☑ | Sys-Pflichtgliederung vollständig (TA §5.1) | `navigation.test.tsx` | ansehen |
+| ☑ | Organisation mit Logo-Upload (TA-O01–O05) | `test_auth.py` | Logo hochladen |
 | ☑ | AD-Anbindung mit geprüftem Zertifikat, eine Zugangsgruppe, Verbindungstest (TA-L01–L09) | `test_ad_anmeldung.py` (AD nachgebildet) | Teil 2, M3 |
 | – | Gemeinsame Anmeldung über den VAMIREO-Anmeldedienst (TA-SSO01–SSO11) | entfällt: nicht Teil der Herauslösung, Einzelheiten in den TA noch offen (TA-OE-11, `ANFORDERUNG_HERAUSLOESUNG.md` §1) | – |
 | ☑ | Windows-Anmeldung (Kerberos), nur AES, ohne Sys-Rechte (TA-SSO19–SSO27) | `test_kerberos.py` (lokaler Test-KDC) | Teil 2, M4 |
 | ☑ | Lokale Administration mit nicht abschaltbarer Zwei-Faktor-Anmeldung (TA-P01–P06) | `test_zwei_faktor.py`, `Mfa.test.tsx` | Teil 2, M2 |
 | ☑ | E-Mail-Versand mit Warteschlange, Vorlagen, Protokoll (TA-M01–M09) | `test_mail_sys.py`, `test_mailpit.py` (Simulation); Abweichungen Nr. 72, 73 | Teil 2, M5 |
-| ☐ | Software-Info mit Release-Stand, Changelog, Handbuch durchsuchbar und druckbar (TA §9) | `test_handbuch.py`, `help.test.tsx` | Suche und Druckansicht ausprobieren |
+| ☑ | Software-Info mit Release-Stand, Changelog, Handbuch durchsuchbar und druckbar (TA §9) | `test_handbuch.py`, `help.test.tsx` | Suche und Druckansicht ausprobieren |
 | ☑ | Als App installierbar auf Android, iOS und PC (TA-W01–W05) | `pwa.test.tsx`, `offline.spec.ts` | Teil 2, M6 |
 | ☑ | Sicherheits-Header, Uploads, Audit-Protokoll (TA §12) | `test_proxy_header.py`, `test_attachments.py`, `test_endpunkte.py`, CI-Job `compose` | Teil 2, M1 |
-| ☐ | CI grün, Pflichttests vorhanden, Testreport ehrlich (TA §13) | CI-Lauf der Version, `TESTREPORT.md` (0.5.5: [Lauf 49310632437](https://github.com/tomi-w80/VAMIREO.doku/actions/runs/49310632437) grün; offen: Lauf für 1.0.0) | – |
+| ☐ | CI grün, Pflichttests vorhanden, Testreport ehrlich (TA §13) | CI-Lauf der Version, `TESTREPORT.md` (1.0.0: CI-Lauf des Pull Requests, siehe Testreport) | – |
 
 ## Teil 2 – Manuelle Prüfungen auf dem Server (mit Demodaten)
 
@@ -76,11 +75,11 @@ bei der Abnahme.
 
 | | Punkt | Erledigt (Datum, Kürzel) |
 |---|---|---|
-| ☐ | Fachdaten und Demokonten entfernt nach `INSTALLATION.md` 16.4 (Nr. 77), Audit `fachdaten.removed` vorhanden; oder leer neu installiert nach 16.1 (Nr. 75); bei Übernahme statt dessen 16.2 mit Protokoll ohne Abweichung | |
-| ☐ | [Checkliste vor echten Daten](INSTALLATION.md#checkliste-vor-echten-daten) vollständig | |
-| ☐ | Erste Sicherung nach der Inbetriebnahme | |
-| ☐ | Sperre in VAMIREO: `scripts/check-vamireo-sperre` meldet „doku ist in VAMIREO gesperrt“ (HL-702, `INSTALLATION.md` 16.3) | |
-| ☐ | **Freigabe durch die Projektleitung** | |
+| ☑ | Fachdaten und Demokonten entfernt nach `INSTALLATION.md` 16.4 (Nr. 77), Audit `fachdaten.removed` vorhanden; oder leer neu installiert nach 16.1 (Nr. 75); bei Übernahme statt dessen 16.2 mit Protokoll ohne Abweichung | erledigt laut Projektleitung, 15.12.2026 |
+| ☑ | [Checkliste vor echten Daten](INSTALLATION.md#checkliste-vor-echten-daten) vollständig | erledigt laut Projektleitung, 15.12.2026 |
+| ☑ | Erste Sicherung nach der Inbetriebnahme | erledigt laut Projektleitung, 15.12.2026 |
+| ☑ | Sperre in VAMIREO: `scripts/check-vamireo-sperre` meldet „doku ist in VAMIREO gesperrt“ (HL-702, `INSTALLATION.md` 16.3) | erledigt laut Projektleitung, 15.12.2026 |
+| ☑ | **Freigabe durch die Projektleitung** | 15.12.2026, nach bestandenem Lasttest (NFR-001) |
 
 Nach der Freigabe trägt der Pull Request für 1.0.0 dieses Protokoll in den Testreport ein und setzt
-die Version auf 1.0.0.
+die Version auf 1.0.0 – erledigt mit 1.0.0 (Testreport, Abschnitt „Version 1.0.0“).
