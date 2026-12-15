@@ -1,6 +1,6 @@
 # Testplan
 
-Stand: VAMIREO.doku 0.5.5. Der Plan beschreibt, was wo geprüft wird – vorhanden und
+Stand: VAMIREO.doku 1.0.0. Der Plan beschreibt, was wo geprüft wird – vorhanden und
 geplant. Ergebnisse je Version stehen im [`TESTREPORT.md`](TESTREPORT.md), die Zuordnung von
 Anforderungen zu Tests in der [`ANFORDERUNGSMATRIX.md`](ANFORDERUNGSMATRIX.md).
 
@@ -157,7 +157,22 @@ Braucht einen laufenden Stapel mit Demodaten (`seed-demo`), Ablauf in
   Übertragung (HL-412, AT-18).
 - Der Einrichtungsschritt richtet die Zwei-Faktor-Anmeldung für `demo.admin` ein.
 
-### 1.7 CI
+### 1.7 Lasttest (NFR-001)
+
+`tools/lasttest.py` (nur Standardbibliothek) gegen eine Testinstanz mit Lastdaten aus
+`python -m app.cli lastdaten` (10.000 Klienten, 50 Konten, 100.000 abgeschlossene
+Dokumentationen; im Betrieb gesperrt). 50 virtuelle Nutzer melden sich an und rufen in zufälliger
+Folge mit 2–8 s Denkpause die zentralen Ansichten auf – mit denselben Anfragen wie die Oberfläche,
+bis zu sechs gleichzeitig wie der Browser –, ein Teil legt Dokumentationen an und schließt sie ab.
+Gemessen wird nach dem Anlauf; bestanden, wenn jede zentrale Ansicht im 95. Perzentil höchstens
+3 s braucht und keine Anfrage fehlschlägt. Ablauf in [`tools/README.md`](../tools/README.md).
+Nicht in der CI: Der Lauf braucht mehrere Minuten und eine eigene Datenbank. Mit kürzerer Denkzeit
+(`--denkzeit 0.5 1`) prüft er das Verhalten bei Überlast.
+
+`tests/test_lasttest.py` prüft Lastdaten (Umfang, Rechte, Sperre im Betrieb) und Auswertung,
+`tests/test_parallelitaet.py` die Begrenzung gleichzeitiger Anfragen (`app/core/concurrency.py`).
+
+### 1.8 CI
 
 `.github/workflows/ci.yml` führt bei jedem Pull Request und auf `main` aus:
 - Backend: Lint, Format, pytest mit SQLite, pytest mit PostgreSQL 17, Migrationen hoch/runter
@@ -180,8 +195,9 @@ Braucht einen laufenden Stapel mit Demodaten (`seed-demo`), Ablauf in
 
 ## 2. Geplant – noch nicht vorhanden
 
-Alle bis 1.0.0 geplanten automatischen Prüfungen sind seit 0.5.0 vorhanden. Mit 1.0.0 kommen
-nur die manuellen Prüfungen der Umstellung hinzu (§3, HL-701).
+Alle bis 1.0.0 geplanten Prüfungen sind vorhanden; mit 1.0.0 kam der Lasttest (§1.7) hinzu.
+Offen: den Lasttest auf der Hardware der Einrichtung wiederholen (auf einer Testinstanz, nicht im
+Echtbetrieb), sobald dort eine zweite Instanz bereitsteht.
 
 ## 3. Manuelle Prüfungen
 

@@ -170,4 +170,4 @@ nichts); bei AD-Ausfall keine neuen AD-Anmeldungen, lokale Konten bleiben. Gleic
 | Upload-Prüfung, ClamAV, Quarantäne | P4 |
 | MFA für privilegierte Zugänge – erledigt: Pflicht für die Systemadministration (0.3.0), für fachliche Rollen freiwillig (Nr. 76) | – |
 | Swagger-UI (`/api/docs`) lädt Skripte von einem CDN – nur Entwicklung, in Produktion abgeschaltet | – |
-| Unabhängiger Sicherheitstest, DSFA, TOM | vor Go-live (SEC-006) |
+| Unabhängiger Sicherheitstest, DSFA, TOM – laut Projektleitung vor 1.0.0 erledigt (15.12.2026); die Unterlagen liegen nicht im Repository | – |

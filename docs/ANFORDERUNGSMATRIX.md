@@ -1,6 +1,6 @@
 # Anforderungsmatrix
 
-Stand: VAMIREO.doku 0.5.5 (14.12.2026). Erzeugt am 12.12.2026 aus dem Quelltext der Tests, seitdem je Version von Hand ergänzt.
+Stand: VAMIREO.doku 1.0.0 (15.12.2026). Erzeugt am 12.12.2026 aus dem Quelltext der Tests, seitdem je Version von Hand ergänzt.
 
 Die Matrix ordnet jeder Anforderung die Testdateien zu, die ihre Kennung nennen (im Testnamen,
 Docstring oder Kommentar). Durchsucht werden `backend/tests/**/*.py` und
@@ -25,7 +25,7 @@ grep -rhoE "\b(AT-[0-9]{2}|HL-[0-9]{3}|[A-Z]{2,4}-[0-9]{3})\b" backend/tests fro
 
 | Gruppe | mit Test | gesamt |
 |---|---:|---:|
-| Pflichtenheft-Anforderungen | 42 | 83 |
+| Pflichtenheft-Anforderungen | 43 | 83 |
 | Abnahmetests (Pflichtenheft §13) | 17 | 20 |
 | Anforderungen der Herauslösung (HL) ¹ | 16 | 54 |
 
@@ -116,7 +116,7 @@ des Anforderungstextes.
 | SEC-004 | MUSS | Verschlüsselung bei Übertragung; Schutz der Daten im Ruhezustand durch … | noch ohne Test |
 | SEC-005 | MUSS | Definierte Lösch-, Sperr-, Berichtigungs- und Auskunftsprozesse; gesetzliche … | noch ohne Test |
 | SEC-006 | MUSS | Vor Produktivfreigabe: Risikoanalyse, Prüfung einer erforderlichen … | noch ohne Test |
-| NFR-001 | MUSS | Bei typischer Pilotlast von 50 gleichzeitig angemeldeten Nutzern und 10.000 … | noch ohne Test |
+| NFR-001 | MUSS | Bei typischer Pilotlast von 50 gleichzeitig angemeldeten Nutzern und 10.000 … | `backend/tests/test_lasttest.py`, `backend/tests/test_parallelitaet.py`; Lasttest `tools/lasttest.py` (Ergebnis im Testreport 1.0.0) |
 | NFR-002 | MUSS | Fehler beim Speichern werden verständlich angezeigt und führen weder zu stiller … | noch ohne Test |
 | NFR-003 | MUSS | Automatisierte Tests: Unit-Tests für Import und Fachlogik, Integrationstests … | noch ohne Test |
 | NFR-004 | MUSS | Administrationsdokumentation, Betriebshandbuch, Datenmodell, API-Dokumentation … | noch ohne Test |

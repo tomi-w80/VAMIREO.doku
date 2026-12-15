@@ -10,6 +10,10 @@ python -m app.cli reset-2fa <benutzername>
 
 python -m app.cli seed-demo
     Legt SYNTHETISCHE Demodaten an (Gruppen, Klienten, Testkonten). In Produktion gesperrt.
+
+python -m app.cli lastdaten [--klienten 10000] [--nutzer 50] [--dokumentationen 10]
+    Legt SYNTHETISCHE Daten für den Lasttest an (NFR-001, tools/lasttest.py). In Produktion
+    gesperrt; nur für eine Test-Datenbank, die danach verworfen wird.
 """
 
 import argparse
@@ -460,7 +464,20 @@ def main(argv: list[str] | None = None) -> int:
         help="Klientendaten und Demokonten entfernen, Einstellungen behalten (0.5.5)",
     )
     p_fach.add_argument("--ja", action="store_true", help="wirklich löschen (sonst nur zählen)")
+    p_last = sub.add_parser(
+        "lastdaten", help="Synthetische Daten für den Lasttest (NFR-001, nicht in Produktion)"
+    )
+    p_last.add_argument("--klienten", type=int, default=10_000)
+    p_last.add_argument("--nutzer", type=int, default=50)
+    p_last.add_argument(
+        "--dokumentationen", type=int, default=10, help="abgeschlossene Dokumentationen je Klient"
+    )
     args = parser.parse_args(argv)
+
+    if args.command == "lastdaten":
+        from app import lastdaten
+
+        return lastdaten.main(args.klienten, args.nutzer, args.dokumentationen)
 
     if args.command == "fachdaten-entfernen":
         return fachdaten_entfernen(args.ja)

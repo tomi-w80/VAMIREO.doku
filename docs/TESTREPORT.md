@@ -6,6 +6,108 @@ beschreibt der [`TESTPLAN.md`](TESTPLAN.md).
 
 ---
 
+## Version 1.0.0
+
+| | |
+|---|---|
+| Version | 1.0.0 |
+| Stand | Branch `claude/determined-fermi-dp7kbu` |
+| Datum | 15.12.2026 |
+| CI-Lauf | wird nach dem Lauf des Pull Requests eingetragen |
+| Geprüft von | Claude Code (lokal); Anlass war der Lasttest NFR-001 als letzter offener Punkt vor 1.0.0 |
+
+Neu: Lasttest nach NFR-001 (`tools/lasttest.py`, Lastdaten mit `python -m app.cli lastdaten`).
+Der Lasttest fand einen Deadlock unter starker Last; behoben durch eine Begrenzung gleichzeitiger
+Anfragen (`app/core/concurrency.py`, Einstellungen `LH_DB_POOL_SIZE`, `LH_DB_MAX_OVERFLOW`,
+`LH_REQUEST_QUEUE_TIMEOUT_S`).
+
+### Automatische Prüfungen
+
+| Prüfung | Befehl / Ort | Ergebnis | Anzahl (bestanden / übersprungen / fehlgeschlagen) |
+|---|---|---|---|
+| Backend-Tests mit SQLite | `cd backend && pytest` | bestanden (neu: `test_lasttest.py`, `test_parallelitaet.py`) | 687 / 33 / 0 |
+| Backend-Tests mit PostgreSQL 17 (lokal, Docker) | wie oben mit `LH_TEST_DATABASE_URL` | bestanden; übersprungen nur Test-KDC und Mailpit (lokal nicht vorhanden, in der CI vorhanden) | 706 / 14 / 0 |
+| Lint und Format im Backend | `ruff check . && ruff format --check .` | bestanden | – |
+| Frontend | `npm run lint && npm run typecheck && npm test && npm run build` | bestanden; keine Änderung am Frontend, aber `VERSION` und `CHANGELOG.md` werden beim Bau eingelesen | 180 / 0 / 0 |
+
+### Lasttest NFR-001
+
+**Aufbau:** Testrechner mit 4 Kernen und 15 GB Arbeitsspeicher (Linux-Container). PostgreSQL 17 im
+Docker-Container `db` aus `compose.yaml`; die API lief direkt auf dem Rechner mit demselben Befehl
+wie im Image (ein uvicorn-Prozess, `LH_ENVIRONMENT=development` wie im Teststapel). Die Images
+`api` und `proxy` ließen sich in dieser Umgebung nicht bauen, weil die Paketquellen von Debian und
+Alpine nicht erreichbar waren; gemessen wurde deshalb **ohne** den Proxy-Container und ohne den
+nginx der Einrichtung. Lastdaten: 10.000 Klienten in 200 Gruppen, 50 Konten (2
+Organisationsadministration in je 40 Gruppen = 2.000 Klienten, 8 Leitung, 40 Betreuungskräfte),
+100.000 abgeschlossene Dokumentationen mit Fassung, 150 Entwürfe; Anlage in 238 s. Der Lastgenerator
+lief auf demselben Rechner.
+
+**Ablauf:** 50 Nutzer, Anmeldungen über 30 s verteilt, danach 300 s Messung; je Nutzer zufällig
+gewichtete Ansichten mit 2–8 s Denkpause, Anfragen einer Ansicht wie im Browser bis zu sechs
+gleichzeitig. Gemessen wird die Ladezeit je Ansicht bis zur letzten Antwort. Ziel: je zentraler
+Ansicht p95 ≤ 3 s, keine fehlgeschlagene Anfrage.
+
+**Ergebnis mit 1.0.0: bestanden.** 10.264 Anfragen, keine fehlgeschlagen.
+
+| Ansicht | Anzahl | Fehler | Median (s) | p95 (s) | Maximum (s) |
+|---|---|---|---|---|---|
+| Startseite | 561 | 0 | 0,124 | 0,314 | 0,624 |
+| Meine Klienten | 404 | 0 | 0,074 | 0,217 | 0,682 |
+| Klientensuche | 386 | 0 | 0,038 | 0,137 | 0,298 |
+| Klientenakte | 496 | 0 | 0,072 | 0,223 | 0,411 |
+| Dokumentationen | 230 | 0 | 0,080 | 0,178 | 0,289 |
+| Dokumentation anzeigen | 250 | 0 | 0,028 | 0,145 | 0,363 |
+| Neue Dokumentation | 300 | 0 | 0,054 | 0,175 | 0,466 |
+| *Dokumentation speichern (anlegen und abschließen)* | 305 | 0 | 0,070 | 0,331 | 0,782 |
+| *Anmeldung* | 50 | 0 | 0,064 | 0,136 | 0,212 |
+
+Langsamste Anfrage: `GET /api/clients/overview` mit p95 0,252 s (die beiden Konten der
+Organisationsadministration sehen je 2.000 Klienten).
+
+**Überlast und gefundener Fehler.** Mit kürzerer Denkpause steigt die Last. Vor der Korrektur:
+
+| Lauf (50 Nutzer, 120 s) | Anfragen | fehlgeschlagen | Befund |
+|---|---|---|---|
+| Denkpause 1–3 s (etwa dreifache Last) | 467 | 423 | Deadlock: fast alle Anfragen nach 30 s mit 500 bzw. Zeitüberschreitung |
+| Denkpause 0,5–1 s (etwa sechsfache Last) | 352 | 317 | wie oben; die API brauchte nach dem Lauf Minuten, bis sie wieder antwortete |
+
+Ursache: Abhängigkeiten, Endpunkt und Prüfung der Antwort laufen in FastAPI als getrennte Schritte
+im Thread-Pool (40 Threads). Dazwischen hielt eine Anfrage ihre Datenbankverbindung (Pool 5 + 10)
+und wartete auf einen Thread, während neue Anfragen alle Threads belegten und auf eine Verbindung
+warteten (`QueuePool limit … reached`, Stapel der Threads mit `py-spy` geprüft). Korrektur: höchstens
+`LH_DB_POOL_SIZE` (10) Anfragen gleichzeitig in der Anwendung, weitere warten in der
+Ereignisschleife; Pool 10 + 10. Nach der Korrektur:
+
+| Lauf (50 Nutzer, 120 s) | Anfragen | fehlgeschlagen | p95 der langsamsten Ansicht |
+|---|---|---|---|
+| Denkpause 1–3 s | 8.814 | 0 | Startseite 1,30 s (übrige ≤ 0,80 s) |
+| Denkpause 0,5–1 s | 9.056 | 0 | Startseite 3,09 s (übrige ≤ 1,85 s) |
+
+Bei sechsfacher Last bleibt die API also ohne Fehler erreichbar; die Ladezeiten steigen
+gleichmäßig. Der Durchsatz lag dabei bei etwa 75 Anfragen pro Sekunde, im NFR-Lauf bei etwa 31.
+
+### Abnahme nach `ABNAHME.md`
+
+| Teil | Ergebnis |
+|---|---|
+| Teil 1 – Grundausstattung nach TA §15 | abgehakt; Sichtprüfungen auf dem Server laut Projektleitung erledigt (15.12.2026); CI-Lauf 1.0.0 siehe oben |
+| Teil 2 – Manuelle Prüfungen M1–M10 | M1–M8 und M10 bestanden (Testreport 0.5.4 und 0.5.5), M9 entfällt |
+| Teil 3 – Inbetriebnahme und Freigabe | laut Projektleitung erledigt (15.12.2026); Freigabe 1.0.0 am 15.12.2026 nach bestandenem Lasttest |
+
+### Bekannte Abweichungen und offene Punkte
+
+- Der Lasttest lief nicht auf der Hardware der Einrichtung und ohne Proxy-Container und nginx; der
+  Lastgenerator teilte sich den Rechner mit API und Datenbank. Die Werte sind deshalb ein Nachweis
+  „unter Testbedingungen“ (NFR-001), keine Zusage für den Server. Wiederholung auf einer
+  Testinstanz der Einrichtung: `tools/README.md`.
+- Der Lasttest läuft nicht in der CI (Laufzeit, eigene Datenbank). Die CI prüft Lastdaten,
+  Auswertung und Begrenzung mit `test_lasttest.py` und `test_parallelitaet.py`.
+- Die Punkte von Teil 3 der Abnahme, SEC-006 und die Entscheidungen Nr. 1–4 und 6–8 sind laut
+  Projektleitung erledigt; Nachweise und Inhalte liegen nicht im Repository (Entwicklungsplan,
+  „Nachzutragen“).
+
+---
+
 ## Version 0.5.5
 
 | | |

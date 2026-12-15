@@ -15,6 +15,12 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "production"] = "development"
     secret_key: str = Field(default="dev-only-not-for-production", min_length=16)
     database_url: str = "postgresql+psycopg://vamireo:vamireo@localhost:5432/vamireo"
+    # Verbindungen der API zur Datenbank. LH_DB_POOL_SIZE ist zugleich die Zahl der Anfragen, die
+    # gleichzeitig bearbeitet werden; weitere warten höchstens LH_REQUEST_QUEUE_TIMEOUT_S Sekunden
+    # (app/core/concurrency.py). Unter 40, den Threads von FastAPI für synchrone Endpunkte.
+    db_pool_size: int = Field(default=10, ge=2, le=30)
+    db_max_overflow: int = Field(default=10, ge=0, le=30)
+    request_queue_timeout_s: int = Field(default=30, ge=1, le=300)
     log_level: str = "INFO"
     enable_api_docs: bool = True
     timezone_display: str = "Europe/Berlin"

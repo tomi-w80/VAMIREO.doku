@@ -1,6 +1,6 @@
 # VAMIREO.doku – Administrationshandbuch
 
-Stand: Version 0.5.5 · 14.12.2026
+Stand: Version 1.0.0 · 15.12.2026
 
 Dieses Handbuch richtet sich an die Systemadministration und den Betrieb. **Teil A** beschreibt die
 Verwaltung in der Anwendung (Bereich sys), **Teil B** den Betrieb auf dem Server. Die Installation
@@ -514,6 +514,9 @@ synthetischen Testklienten, nie mit Klientendaten.
 | `LH_PHOTO_MAX_BYTES` | 10485760 | Maximale Fotogröße beim Hochladen |
 | `LH_PHOTO_SIZE_PX` | 512 | Kantenlänge des gespeicherten Fotos |
 | `LH_ATTACHMENT_MAX_BYTES` | 26214400 | Maximale Größe eines Anhangs |
+| `LH_DB_POOL_SIZE` | 10 | Datenbankverbindungen der API und zugleich Zahl der Anfragen, die gleichzeitig bearbeitet werden (2–30, Kapitel B16) |
+| `LH_DB_MAX_OVERFLOW` | 10 | Zusätzliche Verbindungen bei Spitzen (0–30) |
+| `LH_REQUEST_QUEUE_TIMEOUT_S` | 30 | Längste Wartezeit einer Anfrage, bevor „Der Server ist gerade ausgelastet“ kommt (Kapitel B16) |
 
 Diese Variablen stehen nicht in `compose.yaml`; wer sie ändern will, muss sie dort im Abschnitt
 `environment` der API ergänzen.
@@ -555,6 +558,26 @@ in `docs/INSTALLATION.md`, Abschnitt 16.4.
 - **Nur vor dem Echtbetrieb.** Danach gelten die Aufbewahrungsvorgaben (KL-004); echte
   Dokumentation wird nicht auf diese Weise gelöscht.
 
+## B16. Last und Antwortzeiten (NFR-001)
+
+Die API bearbeitet höchstens `LH_DB_POOL_SIZE` Anfragen (Vorgabe 10) gleichzeitig. Weitere warten
+der Reihe nach, ohne Thread und Datenbankverbindung zu belegen; wer länger als
+`LH_REQUEST_QUEUE_TIMEOUT_S` Sekunden (Vorgabe 30) wartet, erhält „Der Server ist gerade
+ausgelastet. Bitte in einem Moment erneut versuchen.“ (HTTP 503, im Protokoll der API sichtbar).
+Ohne diese Grenze konnte sich die API bei starker Last festfahren und antwortete minutenlang mit
+Fehlern; das fand der Lasttest vor 1.0.0.
+
+- **Lasttest:** `tools/lasttest.py` mit synthetischen Lastdaten (`python -m app.cli lastdaten`,
+  im Betrieb gesperrt). Ablauf in `tools/README.md`; **nur auf einer Testinstanz**, nie im
+  Echtbetrieb, denn der Test legt Dokumentationen an. Ergebnisse stehen im Testreport.
+- **Ergebnis 1.0.0** (Testrechner mit 4 Kernen, 10.000 Klienten, 100.000 Dokumentationen): Mit 50
+  gleichzeitigen Nutzern laden alle zentralen Ansichten in 95 % der Fälle in höchstens 0,4 s
+  (Ziel 3 s). Bei etwa sechsfacher Last gab es keine Fehler; die Ladezeiten stiegen auf etwa 3 s.
+- **Häufige Meldung „ausgelastet“:** Last und Antwortzeiten im Protokoll der API prüfen
+  (`docker compose --env-file .env logs api`). `LH_DB_POOL_SIZE` nur erhöhen, wenn der Host
+  Reserven hat; die Datenbank erlaubt höchstens 100 Verbindungen für API, Worker und Werkzeuge.
+  Die Variablen wie in Kapitel B13 in `compose.yaml` ergänzen.
+
 # Anhang
 
 ## Hilfe
@@ -564,6 +587,7 @@ VAMIREO@warnecke.cloud. Die installierte Version finden Sie unter sys → Info �
 
 ## Änderungen an diesem Handbuch
 
+- **Version 1.0.0** – Neues Kapitel B16: Begrenzung gleichzeitiger Anfragen mit Meldung „ausgelastet“ und Lasttest (NFR-001); Kapitel B13 um `LH_DB_POOL_SIZE`, `LH_DB_MAX_OVERFLOW` und `LH_REQUEST_QUEUE_TIMEOUT_S`.
 - **Version 0.5.5** – Neues Kapitel B15: Fachdaten entfernen, um die Probeinstallation ohne Klienten- und Demodaten in Betrieb zu nehmen.
 - **Version 0.5.4** – Kapitel A3: Keytab ist nur eine Anzeige unter „Speichern“, Ursache bei fehlgeschlagener Windows-Anmeldung im Audit-Protokoll, Sperre je Person. Kapitel B5: Container nach jedem Keytab-Tausch neu erzeugen, Anmeldebremse je Person und je Adresse, Selbsttest `kerberos-test`.
 - **Version 0.5.3** – Keine inhaltliche Änderung am Handbuch; `scripts/update` legt die Programmdateien jetzt für die Container lesbar an (Abhilfe für ältere Updates in Abschnitt 8 der Installationsanleitung).

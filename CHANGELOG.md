@@ -9,6 +9,22 @@ Abschnitte (`### Hinzugefügt`, `### Geändert`, `### Entfernt`, `### Behoben`, 
 mit Aufzählungspunkten. Die Software-Info der Anwendung und der E-Mail-Hinweis nach einem Update
 lesen diese Datei; ein Aufzählungspunkt ist ein Absatz und steht in einer Zeile.
 
+## [1.0.0] - 2026-12-15 – Echtbetrieb
+
+### Geändert
+
+- VAMIREO.doku ist für den Echtbetrieb freigegeben: Die Abnahme nach `docs/ABNAHME.md` ist abgeschlossen, die Checkliste vor echten Daten erledigt (Freigabe durch die Projektleitung am 15.12.2026, HL-701).
+- Die API bearbeitet höchstens `LH_DB_POOL_SIZE` Anfragen gleichzeitig (Vorgabe 10); weitere warten der Reihe nach. Wer länger als `LH_REQUEST_QUEUE_TIMEOUT_S` Sekunden (Vorgabe 30) wartet, erhält „Der Server ist gerade ausgelastet. Bitte in einem Moment erneut versuchen.“
+
+### Hinzugefügt
+
+- Lasttest nach NFR-001: `tools/lasttest.py` meldet 50 Nutzer an und ruft die zentralen Ansichten so auf wie die Oberfläche; `python -m app.cli lastdaten` legt dafür synthetische Daten an (10.000 Klienten, 50 Konten, 100.000 Dokumentationen) und ist im Betrieb gesperrt. Ergebnis: Alle zentralen Ansichten laden in 95 % der Fälle in höchstens 0,4 s (Ziel 3 s), ohne Fehler.
+- Administrationshandbuch Kapitel B16 „Last und Antwortzeiten“; neue Einstellungen `LH_DB_POOL_SIZE`, `LH_DB_MAX_OVERFLOW` und `LH_REQUEST_QUEUE_TIMEOUT_S` in Kapitel B13.
+
+### Behoben
+
+- Unter starker Last (im Lasttest ab etwa dreifacher Pilotlast) konnte sich die API festfahren: Anfragen warteten gegenseitig auf Threads und Datenbankverbindungen und endeten nach 30 Sekunden mit Fehler 500, bis die Last minutenlang nachließ. Die Begrenzung gleichzeitiger Anfragen verhindert das; bei sechsfacher Pilotlast gab es im Lasttest keine Fehler mehr.
+
 ## [0.5.5] - 2026-12-14 – Probeinstallation weiterverwenden: Fachdaten entfernen
 
 ### Hinzugefügt

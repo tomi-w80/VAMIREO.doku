@@ -12,11 +12,13 @@ Module bleiben im Gesamtsystem und sind von der Herauslösung nicht betroffen.
 
 ## Status
 
-**Version 0.5.5 – lauffähig, noch nicht im Echtbetrieb.** Der Echtbetrieb beginnt mit 1.0.0 nach
-der Umstellung (Plan in [`docs/ANFORDERUNG_HERAUSLOESUNG.md`](docs/ANFORDERUNG_HERAUSLOESUNG.md),
-Abschnitt 7). Bis dahin läuft VAMIREO.doku weiter im Gesamtsystem.
+**Version 1.0.0 – abgenommen und für den Echtbetrieb freigegeben (15.12.2026).** Abnahme nach
+[`docs/ABNAHME.md`](docs/ABNAHME.md), Umstellung nach
+[`docs/ANFORDERUNG_HERAUSLOESUNG.md`](docs/ANFORDERUNG_HERAUSLOESUNG.md) Abschnitt 7; in VAMIREO ist
+der Bereich doku gesperrt (HL-702). Was noch nachzutragen ist und was nach 1.0.0 kommt, steht in
+[`docs/ENTWICKLUNGSPLAN.md`](docs/ENTWICKLUNGSPLAN.md).
 
-Vorhanden in 0.5.5:
+Vorhanden in 1.0.0:
 
 - Alle Funktionen der Betreuungsdokumentation und der Verwaltung (sys) wie in VAMIREO 0.37.5,
   ohne VAMIREO.erp und VAMIREO.project
@@ -50,13 +52,13 @@ Vorhanden in 0.5.5:
   [`docs/INSTALLATION.md`](docs/INSTALLATION.md) Abschnitt 15
 - Fachdaten entfernen für die Inbetriebnahme der Probeinstallation (`scripts/fachdaten-entfernen`):
   Klientendaten und Demokonten weg, Einstellungen und Konten bleiben
+- Lasttest nach NFR-001 (`tools/lasttest.py`, synthetische Lastdaten mit
+  `python -m app.cli lastdaten`): 50 Nutzer, 10.000 Klienten, p95 aller zentralen Ansichten
+  höchstens 0,4 s; Begrenzung gleichzeitiger Anfragen gegen Überlast (Administrationshandbuch B16)
 
-Noch **nicht** vorhanden (geplante Version):
-
-- Echtbetrieb (1.0.0) nach der Abnahme auf dem Server der Einrichtung:
-  [`docs/ABNAHME.md`](docs/ABNAHME.md). Vorgesehen ist, die Probeinstallation weiterzuverwenden
-  und nur die Fachdaten zu entfernen ([`docs/INSTALLATION.md`](docs/INSTALLATION.md)
-  Abschnitt 16.4, Nr. 77)
+Noch **nicht** vorhanden (nach 1.0.0, siehe Entwicklungsplan): Angleichung an die TA (React 19,
+TanStack Query, Celery/Redis, Paketstruktur; HL-801), E-Mail-Benachrichtigungen nach TA-M08
+(Nr. 72), erprobte WhatsApp-Anbindung (Nr. 74).
 
 Alle Punkte von Nr. 71 sind entschieden; (e): Der Host der Einrichtung hat ausreichend
 Kapazität, auch für die lokale Spracherkennung

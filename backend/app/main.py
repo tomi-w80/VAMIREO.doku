@@ -29,6 +29,7 @@ from app.api import (
 from app.auth import mfa_router
 from app.auth import router as auth
 from app.auth.deps import require_doku
+from app.core.concurrency import ConcurrencyLimitMiddleware
 from app.core.config import get_settings
 from app.core.logging import AccessLogMiddleware, configure_logging
 from app.core.origin import OriginCheckMiddleware
@@ -49,6 +50,13 @@ def create_app() -> FastAPI:
         openapi_url="/api/openapi.json" if docs else None,
     )
     app.add_middleware(OriginCheckMiddleware, public_url=settings.public_url)
+    # Unterhalb von Protokoll und Sicherheits-Headern (die zuletzt hinzugefügte Middleware liegt
+    # außen): Auch die Meldung 503 bekommt die Header und erscheint im Protokoll.
+    app.add_middleware(
+        ConcurrencyLimitMiddleware,
+        limit=settings.db_pool_size,
+        timeout=settings.request_queue_timeout_s,
+    )
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(AccessLogMiddleware)
     for module in (
