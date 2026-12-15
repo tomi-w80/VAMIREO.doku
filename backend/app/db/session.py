@@ -14,7 +14,13 @@ def get_engine() -> Engine:
     if url.startswith("sqlite"):
         # Nur für schnelle lokale Tests: eine gemeinsame In-Memory-Verbindung.
         return create_engine(url, connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    return create_engine(url, pool_pre_ping=True)
+    settings = get_settings()
+    return create_engine(
+        url,
+        pool_pre_ping=True,
+        pool_size=settings.db_pool_size,
+        max_overflow=settings.db_max_overflow,
+    )
 
 
 @lru_cache
